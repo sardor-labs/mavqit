@@ -10,18 +10,22 @@ import {
 } from '../types';
 
 const ADHAN_CHANNEL_ID = 'adhan-channel-v2';
-const DROP_CHANNEL_ID = 'notif-drop-channel';
-const CHIME_CHANNEL_ID = 'notif-chime-channel';
-const SOFT_CHANNEL_ID = 'notif-soft-channel';
+const DROP_CHANNEL_ID = 'notif-drop-channel-v2';
+const CHIME_CHANNEL_ID = 'notif-chime-channel-v2';
+const SOFT_CHANNEL_ID = 'notif-soft-channel-v2';
 const VIBRATE_CHANNEL_ID = 'vibrate-channel';
 const SILENT_CHANNEL_ID = 'silent-channel';
 const TAHAJJUD_ALARM_CHANNEL_ID = 'tahajjud-alarm-channel-v2';
-const REMINDER_CHANNEL_ID = 'reminder-channel-v2';
+const REMINDER_CHANNEL_ID = 'reminder-channel-v3';
 
 const DEPRECATED_CHANNELS = [
   'adhan-channel',
   'tone-channel',
   'reminder-channel',
+  'reminder-channel-v2',
+  'notif-drop-channel',
+  'notif-chime-channel',
+  'notif-soft-channel',
   'tahajjud-alarm-channel',
 ];
 
@@ -62,8 +66,8 @@ export async function ensureNotificationChannels(): Promise<void> {
   });
 
   await Notifications.setNotificationChannelAsync(DROP_CHANNEL_ID, {
-    name: 'Namoz vaqtlari (Tomchi)',
-    description: 'Qisqa zamonaviy tomchi bildirishnoma ovozi',
+    name: 'Namoz vaqtlari (Klassik)',
+    description: 'Klassik MIUI bildirishnoma ovozi',
     importance: Notifications.AndroidImportance.HIGH,
     sound: 'notif_drop.ogg',
     vibrationPattern: [0, 180, 120, 180],
@@ -72,8 +76,8 @@ export async function ensureNotificationChannels(): Promise<void> {
   });
 
   await Notifications.setNotificationChannelAsync(CHIME_CHANNEL_ID, {
-    name: 'Namoz vaqtlari (Tiniq)',
-    description: 'Qisqa tiniq qo‘ng‘iroqcha bildirishnoma ovozi',
+    name: 'Namoz vaqtlari (Ksilofon)',
+    description: 'Ravshan ksilofon bildirishnoma ovozi',
     importance: Notifications.AndroidImportance.HIGH,
     sound: 'notif_chime.ogg',
     vibrationPattern: [0, 180, 120, 180],
@@ -82,8 +86,8 @@ export async function ensureNotificationChannels(): Promise<void> {
   });
 
   await Notifications.setNotificationChannelAsync(SOFT_CHANNEL_ID, {
-    name: 'Namoz vaqtlari (Mayin)',
-    description: 'Qisqa mayin bildirishnoma ovozi',
+    name: 'Namoz vaqtlari (Yorqin)',
+    description: 'Yorqin zamonaviy bildirishnoma ovozi',
     importance: Notifications.AndroidImportance.HIGH,
     sound: 'notif_soft.ogg',
     vibrationPattern: [0, 180, 120, 180],

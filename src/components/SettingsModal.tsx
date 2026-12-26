@@ -51,9 +51,9 @@ const SHORT_ADHAN_LABELS: Record<AdhanSoundKey, { title: string; sub: string }> 
 
 const PRAYER_SOUND_OPTIONS: Array<{ key: PrayerAlertMode; label: string }> = [
   { key: 'adhan', label: 'Azon' },
-  { key: 'drop', label: 'Tomchi' },
-  { key: 'chime', label: 'Tiniq' },
-  { key: 'soft', label: 'Mayin' },
+  { key: 'drop', label: 'Klassik' },
+  { key: 'chime', label: 'Ksilofon' },
+  { key: 'soft', label: 'Yorqin' },
 ];
 
 const PRE_REMINDER_OPTIONS: Array<{ val: PreReminderMinutes; label: string }> = [
@@ -74,7 +74,7 @@ const TAHAJJUD_OFFSETS: Array<{ val: TahajjudReminderOffset; label: string }> = 
 const TAHAJJUD_SOUNDS: Array<{ key: TahajjudSoundKey; label: string }> = [
   { key: 'alarm', label: 'Budilnik' },
   { key: 'adhan', label: 'Azon' },
-  { key: 'chime', label: 'Tiniq' },
+  { key: 'chime', label: 'Ksilofon' },
   { key: 'vibrate', label: 'Tebr.' },
 ];
 
