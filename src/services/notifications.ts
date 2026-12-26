@@ -9,12 +9,21 @@ import {
   TahajjudSoundKey,
 } from '../types';
 
-const ADHAN_CHANNEL_ID = 'adhan-channel';
-const TONE_CHANNEL_ID = 'tone-channel';
+const ADHAN_CHANNEL_ID = 'adhan-channel-v2';
+const DROP_CHANNEL_ID = 'notif-drop-channel';
+const CHIME_CHANNEL_ID = 'notif-chime-channel';
+const SOFT_CHANNEL_ID = 'notif-soft-channel';
 const VIBRATE_CHANNEL_ID = 'vibrate-channel';
 const SILENT_CHANNEL_ID = 'silent-channel';
 const TAHAJJUD_ALARM_CHANNEL_ID = 'tahajjud-alarm-channel-v2';
-const REMINDER_CHANNEL_ID = 'reminder-channel';
+const REMINDER_CHANNEL_ID = 'reminder-channel-v2';
+
+const DEPRECATED_CHANNELS = [
+  'adhan-channel',
+  'tone-channel',
+  'reminder-channel',
+  'tahajjud-alarm-channel',
+];
 
 let handlerConfigured = false;
 
@@ -34,35 +43,57 @@ export function configureNotifications(): void {
 export async function ensureNotificationChannels(): Promise<void> {
   if (Platform.OS !== 'android') return;
 
+  for (const oldId of DEPRECATED_CHANNELS) {
+    try {
+      await Notifications.deleteNotificationChannelAsync(oldId);
+    } catch {
+      // Old channel may not exist on fresh installs
+    }
+  }
+
   await Notifications.setNotificationChannelAsync(ADHAN_CHANNEL_ID, {
-    name: 'Namoz vaqtlari (Azon)',
-    description: 'Har bir namoz vaqti kirganda azon va bildirishnoma yuboradi',
+    name: 'Namoz vaqtlari (Zamonaviy Azon)',
+    description: 'Har bir namoz vaqti kirganda zamonaviy azon bilan eslatadi',
     importance: Notifications.AndroidImportance.HIGH,
-    sound: 'adhan.wav',
+    sound: 'adhan_modern.mp3',
     vibrationPattern: [0, 250, 250, 250],
     lightColor: '#065F46',
     enableVibrate: true,
   });
 
-  await Notifications.setNotificationChannelAsync(TONE_CHANNEL_ID, {
-    name: 'Namoz vaqtlari (Oddiy ovoz)',
-    description: 'Namoz vaqti kirganda mayin qo‘ng‘iroqcha ovozi bilan eslatadi',
+  await Notifications.setNotificationChannelAsync(DROP_CHANNEL_ID, {
+    name: 'Namoz vaqtlari (Tomchi)',
+    description: 'Qisqa zamonaviy tomchi bildirishnoma ovozi',
     importance: Notifications.AndroidImportance.HIGH,
-    sound: 'chime_tone.wav',
-    vibrationPattern: [0, 200, 150, 200],
+    sound: 'notif_drop.ogg',
+    vibrationPattern: [0, 180, 120, 180],
     lightColor: '#C9962B',
     enableVibrate: true,
   });
 
-  try {
-    await Notifications.deleteNotificationChannelAsync('tahajjud-alarm-channel');
-  } catch {
-    // Old channel may not exist
-  }
+  await Notifications.setNotificationChannelAsync(CHIME_CHANNEL_ID, {
+    name: 'Namoz vaqtlari (Tiniq)',
+    description: 'Qisqa tiniq qo‘ng‘iroqcha bildirishnoma ovozi',
+    importance: Notifications.AndroidImportance.HIGH,
+    sound: 'notif_chime.ogg',
+    vibrationPattern: [0, 180, 120, 180],
+    lightColor: '#C9962B',
+    enableVibrate: true,
+  });
+
+  await Notifications.setNotificationChannelAsync(SOFT_CHANNEL_ID, {
+    name: 'Namoz vaqtlari (Mayin)',
+    description: 'Qisqa mayin bildirishnoma ovozi',
+    importance: Notifications.AndroidImportance.HIGH,
+    sound: 'notif_soft.ogg',
+    vibrationPattern: [0, 180, 120, 180],
+    lightColor: '#C9962B',
+    enableVibrate: true,
+  });
 
   await Notifications.setNotificationChannelAsync(TAHAJJUD_ALARM_CHANNEL_ID, {
     name: 'Tahajjud budilnigi',
-    description: 'Tahajjud vaqtida uyg‘otuvchi kuchli budilnik ovozi',
+    description: 'Tahajjud vaqtida uyg‘otuvchi haqiqiy budilnik ovozi',
     importance: Notifications.AndroidImportance.MAX,
     sound: 'alarm_clock.mp3',
     bypassDnd: true,
@@ -99,9 +130,9 @@ export async function ensureNotificationChannels(): Promise<void> {
 
   await Notifications.setNotificationChannelAsync(REMINDER_CHANNEL_ID, {
     name: 'Qo‘shimcha eslatmalar',
-    description: 'Namozdan oldingi, Tahajjud, Juma va Saharlik eslatmalari',
+    description: 'Namozdan oldingi, Juma va Saharlik eslatmalari',
     importance: Notifications.AndroidImportance.DEFAULT,
-    sound: 'default',
+    sound: 'notif_soft.ogg',
     lightColor: '#C9962B',
     enableVibrate: true,
   });
@@ -130,30 +161,34 @@ function buildPrayerDate(day: DayPrayerTimes, hhmm: string): Date {
 
 function mapAlertMode(mode: PrayerAlertMode): {
   channelId: string;
-  sound: 'adhan.wav' | 'chime_tone.wav' | undefined;
+  sound: 'adhan_modern.mp3' | 'notif_drop.ogg' | 'notif_chime.ogg' | 'notif_soft.ogg' | undefined;
 } {
   switch (mode) {
-    case 'tone':
-      return { channelId: TONE_CHANNEL_ID, sound: 'chime_tone.wav' };
+    case 'drop':
+      return { channelId: DROP_CHANNEL_ID, sound: 'notif_drop.ogg' };
+    case 'chime':
+      return { channelId: CHIME_CHANNEL_ID, sound: 'notif_chime.ogg' };
+    case 'soft':
+      return { channelId: SOFT_CHANNEL_ID, sound: 'notif_soft.ogg' };
     case 'vibrate':
       return { channelId: VIBRATE_CHANNEL_ID, sound: undefined };
     case 'silent':
       return { channelId: SILENT_CHANNEL_ID, sound: undefined };
     case 'adhan':
     default:
-      return { channelId: ADHAN_CHANNEL_ID, sound: 'adhan.wav' };
+      return { channelId: ADHAN_CHANNEL_ID, sound: 'adhan_modern.mp3' };
   }
 }
 
 function mapTahajjudSound(key: TahajjudSoundKey): {
   channelId: string;
-  sound: 'alarm_clock.mp3' | 'adhan.wav' | 'chime_tone.wav' | undefined;
+  sound: 'alarm_clock.mp3' | 'adhan_modern.mp3' | 'notif_chime.ogg' | undefined;
 } {
   switch (key) {
     case 'adhan':
-      return { channelId: ADHAN_CHANNEL_ID, sound: 'adhan.wav' };
-    case 'tone':
-      return { channelId: TONE_CHANNEL_ID, sound: 'chime_tone.wav' };
+      return { channelId: ADHAN_CHANNEL_ID, sound: 'adhan_modern.mp3' };
+    case 'chime':
+      return { channelId: CHIME_CHANNEL_ID, sound: 'notif_chime.ogg' };
     case 'vibrate':
       return { channelId: VIBRATE_CHANNEL_ID, sound: undefined };
     case 'alarm':
@@ -240,7 +275,7 @@ export async function schedulePrayerNotifications(
               content: {
                 title: `${prayerName} namoziga ${settings.preReminderMinutes} daqiqa qoldi`,
                 body: `${cityName} · Namoz vaqti: ${prayerTimeStr}`,
-                sound: 'default',
+                sound: 'notif_soft.ogg',
                 color: '#C9962B',
                 data: { prayerKey, type: 'reminder' },
               },
@@ -315,7 +350,7 @@ export async function schedulePrayerNotifications(
             content: {
               title: 'Juma muborak!',
               body: `Juma namoziga 1 soat qoldi (${day.timings.Dhuhr}). Kahf surasi va salavotni unutmang.`,
-              sound: 'default',
+              sound: 'notif_soft.ogg',
               color: '#34D399',
               data: { type: 'juma', dateKey: day.dateKey },
             },
@@ -340,7 +375,7 @@ export async function schedulePrayerNotifications(
               content: {
                 title: `Saharlik eslatmasi · ${fInfo.label}`,
                 body: `Saharlik tugashiga 30 daqiqa qoldi (Bomdod: ${day.timings.Fajr}).`,
-                sound: 'default',
+                sound: 'notif_soft.ogg',
                 color: '#E5B94C',
                 data: { type: 'fasting', dateKey: day.dateKey },
               },
@@ -372,13 +407,13 @@ export async function sendTestNotification(cityName: string): Promise<boolean> {
       content: {
         title: 'Mavqit · Sinov',
         body: `${cityName} uchun bildirishnomalar muvaffaqiyatli sozlandi.`,
-        sound: 'adhan.wav',
+        sound: 'notif_chime.ogg',
         color: '#065F46',
       },
       trigger: {
         type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL,
         seconds: 2,
-        channelId: ADHAN_CHANNEL_ID,
+        channelId: CHIME_CHANNEL_ID,
       },
     });
     return true;

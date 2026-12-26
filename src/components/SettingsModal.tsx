@@ -44,16 +44,16 @@ interface SettingsModalProps {
 }
 
 const SHORT_ADHAN_LABELS: Record<AdhanSoundKey, { title: string; sub: string }> = {
+  modern: { title: 'Zamonaviy', sub: 'Oflayn · Aniq' },
   makkah: { title: 'Makka', sub: 'Onlayn' },
   madinah: { title: 'Madina', sub: 'Onlayn' },
-  chime: { title: 'Oflayn', sub: 'Mayin ovoz' },
 };
 
-const ALERT_MODES: Array<{ key: PrayerAlertMode; label: string }> = [
+const PRAYER_SOUND_OPTIONS: Array<{ key: PrayerAlertMode; label: string }> = [
   { key: 'adhan', label: 'Azon' },
-  { key: 'tone', label: 'Ovoz' },
-  { key: 'vibrate', label: 'Tebr.' },
-  { key: 'silent', label: 'Jim' },
+  { key: 'drop', label: 'Tomchi' },
+  { key: 'chime', label: 'Tiniq' },
+  { key: 'soft', label: 'Mayin' },
 ];
 
 const PRE_REMINDER_OPTIONS: Array<{ val: PreReminderMinutes; label: string }> = [
@@ -74,7 +74,7 @@ const TAHAJJUD_OFFSETS: Array<{ val: TahajjudReminderOffset; label: string }> = 
 const TAHAJJUD_SOUNDS: Array<{ key: TahajjudSoundKey; label: string }> = [
   { key: 'alarm', label: 'Budilnik' },
   { key: 'adhan', label: 'Azon' },
-  { key: 'tone', label: 'Ovoz' },
+  { key: 'chime', label: 'Tiniq' },
   { key: 'vibrate', label: 'Tebr.' },
 ];
 
@@ -177,8 +177,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ visible, onClose }
   const handlePreviewAlertMode = (mode: PrayerAlertMode) => {
     if (mode === 'adhan') {
       void adhanPlayer.play(settings.adhanSound);
-    } else if (mode === 'tone') {
-      void adhanPlayer.play('tone');
+    } else if (mode === 'drop') {
+      void adhanPlayer.play('drop');
+    } else if (mode === 'chime') {
+      void adhanPlayer.play('chime');
+    } else if (mode === 'soft') {
+      void adhanPlayer.play('soft');
     } else if (mode === 'vibrate') {
       previewVibration();
     } else {
@@ -192,8 +196,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ visible, onClose }
       void adhanPlayer.play('alarm');
     } else if (key === 'adhan') {
       void adhanPlayer.play(settings.adhanSound);
-    } else if (key === 'tone') {
-      void adhanPlayer.play('tone');
+    } else if (key === 'chime') {
+      void adhanPlayer.play('chime');
     } else {
       previewVibration();
     }
@@ -669,49 +673,130 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ visible, onClose }
                           </Text>
                         ) : null}
                       </View>
-                      <TouchableOpacity
-                        activeOpacity={0.75}
-                        onPress={() =>
-                          void ensureNotifThenUpdate({
-                            prayerNotifications: {
-                              ...settings.prayerNotifications,
-                              [pk]: !enabled,
-                            },
-                          })
-                        }
-                        style={[
-                          styles.bellChip,
-                          {
-                            backgroundColor: enabled && settings.notificationsEnabled ? colors.goldSoft : colors.surfaceAlt,
-                            borderColor: enabled && settings.notificationsEnabled ? colors.gold : colors.border,
-                          },
-                        ]}
-                      >
-                        <Ionicons
-                          name={enabled && settings.notificationsEnabled ? 'notifications' : 'notifications-off-outline'}
-                          size={14}
-                          color={enabled && settings.notificationsEnabled ? colors.gold : colors.textMuted}
-                        />
-                        <Text
+                      <View style={styles.prayerHeaderRight}>
+                        {enabled && (
+                          <>
+                            <TouchableOpacity
+                              activeOpacity={0.78}
+                              onPress={() => {
+                                updateSettings({
+                                  prayerAlertModes: {
+                                    ...settings.prayerAlertModes,
+                                    [pk]: 'vibrate',
+                                  },
+                                });
+                                handlePreviewAlertMode('vibrate');
+                              }}
+                              hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
+                              style={[
+                                styles.quickIconPill,
+                                {
+                                  backgroundColor:
+                                    activeMode === 'vibrate'
+                                      ? colors.primary
+                                      : colors.surfaceAlt,
+                                  borderColor:
+                                    activeMode === 'vibrate'
+                                      ? colors.gold
+                                      : colors.border,
+                                },
+                              ]}
+                            >
+                              <Ionicons
+                                name="phone-portrait-outline"
+                                size={13}
+                                color={
+                                  activeMode === 'vibrate'
+                                    ? colors.primaryText
+                                    : colors.textMuted
+                                }
+                              />
+                            </TouchableOpacity>
+                            <TouchableOpacity
+                              activeOpacity={0.78}
+                              onPress={() => {
+                                updateSettings({
+                                  prayerAlertModes: {
+                                    ...settings.prayerAlertModes,
+                                    [pk]: 'silent',
+                                  },
+                                });
+                                handlePreviewAlertMode('silent');
+                              }}
+                              hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
+                              style={[
+                                styles.quickIconPill,
+                                {
+                                  backgroundColor:
+                                    activeMode === 'silent'
+                                      ? colors.primary
+                                      : colors.surfaceAlt,
+                                  borderColor:
+                                    activeMode === 'silent'
+                                      ? colors.gold
+                                      : colors.border,
+                                },
+                              ]}
+                            >
+                              <Ionicons
+                                name="volume-mute-outline"
+                                size={13}
+                                color={
+                                  activeMode === 'silent'
+                                    ? colors.primaryText
+                                    : colors.textMuted
+                                }
+                              />
+                            </TouchableOpacity>
+                          </>
+                        )}
+                        <TouchableOpacity
+                          activeOpacity={0.75}
+                          onPress={() =>
+                            void ensureNotifThenUpdate({
+                              prayerNotifications: {
+                                ...settings.prayerNotifications,
+                                [pk]: !enabled,
+                              },
+                            })
+                          }
                           style={[
-                            styles.bellChipText,
+                            styles.bellChip,
                             {
-                              color:
-                                enabled && settings.notificationsEnabled
-                                  ? colors.goldText
-                                  : colors.textMuted,
+                              backgroundColor: enabled && settings.notificationsEnabled ? colors.goldSoft : colors.surfaceAlt,
+                              borderColor: enabled && settings.notificationsEnabled ? colors.gold : colors.border,
                             },
                           ]}
                         >
-                          {enabled ? 'Yoqilgan' : 'O‘chiq'}
-                        </Text>
-                      </TouchableOpacity>
+                          <Ionicons
+                            name={enabled && settings.notificationsEnabled ? 'notifications' : 'notifications-off-outline'}
+                            size={14}
+                            color={enabled && settings.notificationsEnabled ? colors.gold : colors.textMuted}
+                          />
+                          <Text
+                            style={[
+                              styles.bellChipText,
+                              {
+                                color:
+                                  enabled && settings.notificationsEnabled
+                                    ? colors.goldText
+                                    : colors.textMuted,
+                              },
+                            ]}
+                          >
+                            {enabled ? 'Yoqilgan' : 'O‘chiq'}
+                          </Text>
+                        </TouchableOpacity>
+                      </View>
                     </View>
 
                     {enabled && (
                       <View style={styles.modeRow}>
-                        {ALERT_MODES.map((m) => {
+                        {PRAYER_SOUND_OPTIONS.map((m) => {
                           const selected = activeMode === m.key;
+                          const isPlayingThis =
+                            (m.key === 'adhan' && playingKey === settings.adhanSound) ||
+                            (m.key !== 'adhan' && playingKey === m.key);
                           return (
                             <TouchableOpacity
                               key={m.key}
@@ -727,12 +812,20 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ visible, onClose }
                               }}
                               style={[
                                 styles.modePill,
+                                styles.soundChipRow,
                                 {
                                   backgroundColor: selected ? colors.primary : colors.surfaceAlt,
                                   borderColor: selected ? colors.gold : colors.border,
                                 },
                               ]}
                             >
+                              {isPlayingThis && selected && (
+                                <Ionicons
+                                  name="volume-high"
+                                  size={11}
+                                  color={colors.primaryText}
+                                />
+                              )}
                               <Text
                                 style={[
                                   styles.modePillText,
@@ -996,7 +1089,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ visible, onClose }
                   const active = currentSound === s.key;
                   const isPlayingThis =
                     (s.key === 'alarm' && playingKey === 'alarm') ||
-                    (s.key === 'tone' && playingKey === 'tone') ||
+                    (s.key === 'chime' && playingKey === 'chime') ||
                     (s.key === 'adhan' && playingKey === settings.adhanSound);
                   return (
                     <TouchableOpacity
@@ -1395,6 +1488,19 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     borderRadius: 99,
     borderWidth: 1,
+  },
+  prayerHeaderRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  quickIconPill: {
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   bellChipText: {
     fontSize: 11,

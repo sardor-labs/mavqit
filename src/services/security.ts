@@ -90,14 +90,23 @@ export function sanitizeCity(raw: unknown): City | null {
 }
 
 function sanitizeAlertMode(val: unknown, fallback: PrayerAlertMode): PrayerAlertMode {
-  if (val === 'adhan' || val === 'tone' || val === 'vibrate' || val === 'silent') {
+  if (val === 'tone') return 'chime';
+  if (
+    val === 'adhan' ||
+    val === 'drop' ||
+    val === 'chime' ||
+    val === 'soft' ||
+    val === 'vibrate' ||
+    val === 'silent'
+  ) {
     return val;
   }
   return fallback;
 }
 
 function sanitizeTahajjudSound(val: unknown, fallback: TahajjudSoundKey): TahajjudSoundKey {
-  if (val === 'alarm' || val === 'adhan' || val === 'tone' || val === 'vibrate') {
+  if (val === 'tone') return 'chime';
+  if (val === 'alarm' || val === 'adhan' || val === 'chime' || val === 'vibrate') {
     return val;
   }
   return fallback;
@@ -135,10 +144,12 @@ export function sanitizeSettings(raw: unknown, defaults: AppSettings): AppSettin
       ? obj.tahajjudReminderOffset
       : defaults.tahajjudReminderOffset;
   const adhanSound =
+    obj.adhanSound === 'modern' ||
     obj.adhanSound === 'makkah' ||
-    obj.adhanSound === 'madinah' ||
-    obj.adhanSound === 'chime'
+    obj.adhanSound === 'madinah'
       ? obj.adhanSound
+      : obj.adhanSound === 'chime'
+      ? 'modern'
       : defaults.adhanSound;
   const themeMode =
     obj.themeMode === 'light' || obj.themeMode === 'dark'

@@ -30,15 +30,15 @@ export interface DayPrayerTimes {
   source: 'islomuz' | 'aladhan' | 'offline';
 }
 
-export type AdhanSoundKey = 'makkah' | 'madinah' | 'chime';
+export type AdhanSoundKey = 'modern' | 'makkah' | 'madinah';
 
-export type PrayerAlertMode = 'adhan' | 'tone' | 'vibrate' | 'silent';
+export type PrayerAlertMode = 'adhan' | 'drop' | 'chime' | 'soft' | 'vibrate' | 'silent';
 
 export type PreReminderMinutes = 0 | 5 | 10 | 15 | 30;
 
 export type TahajjudReminderOffset = 0 | 30 | 45 | 60;
 
-export type TahajjudSoundKey = 'alarm' | 'adhan' | 'tone' | 'vibrate';
+export type TahajjudSoundKey = 'alarm' | 'adhan' | 'chime' | 'vibrate';
 
 export interface AppSettings {
   themeMode: 'light' | 'dark';

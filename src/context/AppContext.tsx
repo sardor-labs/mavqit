@@ -50,7 +50,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   jumaReminderEnabled: false,
   fastingReminderEnabled: false,
   islomUzDefaultApplied: true,
-  adhanSound: 'makkah',
+  adhanSound: 'modern',
   tasbihSound: true,
   tasbihHaptic: true,
 };

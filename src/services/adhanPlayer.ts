@@ -3,7 +3,7 @@ import * as Haptics from 'expo-haptics';
 import { AdhanSoundKey } from '../types';
 import { isSafeHttpsUrl } from './security';
 
-export type PreviewSoundKey = AdhanSoundKey | 'tone' | 'alarm';
+export type PreviewSoundKey = AdhanSoundKey | 'drop' | 'chime' | 'soft' | 'alarm';
 
 export interface AdhanSoundOption {
   key: AdhanSoundKey;
@@ -13,6 +13,11 @@ export interface AdhanSoundOption {
 }
 
 export const ADHAN_SOUNDS: AdhanSoundOption[] = [
+  {
+    key: 'modern',
+    label: 'Zamonaviy (Oflayn)',
+    subtitle: 'Mishary Alafasy studiya azoni',
+  },
   {
     key: 'makkah',
     label: 'Makka azoni',
@@ -25,17 +30,14 @@ export const ADHAN_SOUNDS: AdhanSoundOption[] = [
     subtitle: 'Masjidun Nabaviy uslubi (onlayn)',
     remoteUrl: 'https://www.islamcan.com/audio/adhan/azan2.mp3',
   },
-  {
-    key: 'chime',
-    label: 'Sokin eslatma (Oflayn)',
-    subtitle: 'Ilova ichidagi mayin tovush',
-  },
 ];
 
-// Bundled offline notification & preview sounds
-const LOCAL_CHIME = require('../../assets/sounds/adhan.wav');
-const LOCAL_TONE = require('../../assets/sounds/chime_tone.wav');
+// Bundled offline real acoustic notification & preview sounds
+const LOCAL_ADHAN_MODERN = require('../../assets/sounds/adhan_modern.mp3');
 const LOCAL_ALARM = require('../../assets/sounds/alarm_clock.mp3');
+const LOCAL_DROP = require('../../assets/sounds/notif_drop.ogg');
+const LOCAL_CHIME = require('../../assets/sounds/notif_chime.ogg');
+const LOCAL_SOFT = require('../../assets/sounds/notif_soft.ogg');
 
 class AdhanPlayerService {
   private player: AudioPlayer | null = null;
@@ -84,10 +86,14 @@ class AdhanPlayerService {
       let source: string | number;
       if (soundKey === 'alarm') {
         source = LOCAL_ALARM;
-      } else if (soundKey === 'tone') {
-        source = LOCAL_TONE;
+      } else if (soundKey === 'drop') {
+        source = LOCAL_DROP;
       } else if (soundKey === 'chime') {
         source = LOCAL_CHIME;
+      } else if (soundKey === 'soft') {
+        source = LOCAL_SOFT;
+      } else if (soundKey === 'modern') {
+        source = LOCAL_ADHAN_MODERN;
       } else {
         const option = ADHAN_SOUNDS.find((o) => o.key === soundKey);
         const safeRemote =
@@ -95,7 +101,7 @@ class AdhanPlayerService {
           isSafeHttpsUrl(option.remoteUrl, ['www.islamcan.com'])
             ? option.remoteUrl
             : null;
-        source = safeRemote ?? LOCAL_CHIME;
+        source = safeRemote ?? LOCAL_ADHAN_MODERN;
       }
 
       // Toggle off if already playing same sound (default behavior)
@@ -128,9 +134,9 @@ class AdhanPlayerService {
       this.player.play();
       this.emit(true, soundKey);
     } catch {
-      // Fallback to local offline chime if streaming fails
+      // Fallback to local offline modern Adhan if streaming fails
       if (soundKey === 'makkah' || soundKey === 'madinah') {
-        await this.play('chime', options);
+        await this.play('modern', options);
       } else {
         this.emit(false, null);
       }
