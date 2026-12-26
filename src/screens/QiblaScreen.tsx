@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Animated,
   ScrollView,
   StyleSheet,
   Text,
@@ -10,7 +11,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
 import { Magnetometer } from 'expo-sensors';
 import { Ionicons } from '@expo/vector-icons';
-import { IslamicPatternHeader } from '../components/IslamicPatternHeader';
 import { QiblaCompassSvg } from '../components/QiblaCompassSvg';
 import { useApp } from '../context/AppContext';
 import {
@@ -22,21 +22,20 @@ import {
   shortestAngleDiff,
   smoothAngle,
 } from '../services/qibla';
-import { getActiveSkyState } from '../theme/skyThemes';
 import { useTheme } from '../theme/ThemeContext';
 
 const ALIGN_TOLERANCE_DEG = 5;
 
 export const QiblaScreen: React.FC = () => {
   const insets = useSafeAreaInsets();
-  const { colors, isDark } = useTheme();
-  const { city, todayTimes, setCityPickerVisible } = useApp();
-  const skyTheme = getActiveSkyState(todayTimes).theme;
+  const { colors } = useTheme();
+  const { city, setCityPickerVisible } = useApp();
 
   const [sensorAvailable, setSensorAvailable] = useState<boolean>(true);
   const [heading, setHeading] = useState<number>(0);
   const smoothedRef = useRef<number | null>(null);
   const wasAlignedRef = useRef<boolean>(false);
+  const glowAnim = useRef(new Animated.Value(0)).current;
 
   const qiblaBearing = useMemo(
     () => calculateQiblaDirection(city.latitude, city.longitude),
@@ -61,7 +60,7 @@ export const QiblaScreen: React.FC = () => {
           return;
         }
         setSensorAvailable(true);
-        Magnetometer.setUpdateInterval(65);
+        Magnetometer.setUpdateInterval(60);
         subscription = Magnetometer.addListener((data) => {
           const raw = magnetometerToHeading(data.x, data.y);
           if (smoothedRef.current === null) {
@@ -86,146 +85,134 @@ export const QiblaScreen: React.FC = () => {
   const isAligned = sensorAvailable && Math.abs(angleDiff) <= ALIGN_TOLERANCE_DEG;
 
   useEffect(() => {
+    Animated.timing(glowAnim, {
+      toValue: isAligned ? 1 : 0,
+      duration: 280,
+      useNativeDriver: true,
+    }).start();
+
     if (isAligned && !wasAlignedRef.current) {
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     }
     wasAlignedRef.current = isAligned;
-  }, [isAligned]);
+  }, [isAligned, glowAnim]);
 
   const turnHint = useMemo(() => {
-    if (!sensorAvailable) return "Magnetometr datchigi topilmadi — quyidagi burchakdan foydalaning";
-    if (Math.abs(angleDiff) <= ALIGN_TOLERANCE_DEG) {
-      return 'Qibla yo‘nalishi topildi!';
-    }
+    if (!sensorAvailable) return 'Datchik topilmadi';
+    if (isAligned) return 'Topildi! ✓';
     const abs = Math.round(Math.abs(angleDiff));
-    return angleDiff > 0
-      ? `Telefonni o‘ngga ${abs}° buring`
-      : `Telefonni chapga ${abs}° buring`;
-  }, [sensorAvailable, angleDiff]);
+    return angleDiff > 0 ? `${abs}° o‘ngga →` : `← ${abs}° chapga`;
+  }, [sensorAvailable, isAligned, angleDiff]);
 
   return (
     <View style={[styles.root, { backgroundColor: colors.bg }]}>
-      <IslamicPatternHeader
-        gradientColors={skyTheme.headerGradient}
-        style={{
-          paddingTop: insets.top + 12,
-          paddingHorizontal: 18,
-          paddingBottom: 18,
-          borderBottomLeftRadius: 28,
-          borderBottomRightRadius: 28,
-        }}
+      {/* Subtle full-screen emerald lock glow when aligned */}
+      <Animated.View
+        pointerEvents="none"
+        style={[
+          StyleSheet.absoluteFill,
+          {
+            backgroundColor: '#10B981',
+            opacity: glowAnim.interpolate({
+              inputRange: [0, 1],
+              outputRange: [0, 0.09],
+            }),
+          },
+        ]}
+      />
+
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={[
+          styles.content,
+          { paddingTop: insets.top + 14, paddingBottom: 112 + insets.bottom },
+        ]}
       >
-        <View style={styles.headerRow}>
+        {/* Minimal Luxury Header */}
+        <View style={styles.topRow}>
           <View>
-            <Text style={styles.headerTitle}>Qibla kompasi</Text>
-            <Text style={styles.headerSub}>Ka‘ba yo‘nalishi (Makka)</Text>
+            <Text style={[styles.title, { color: colors.text }]}>Qibla Yo‘nalishi</Text>
+            <Text style={[styles.subtitle, { color: colors.textMuted }]}>
+              Usturlob Medalyon · {cardinalDirectionUz(qiblaBearing)}
+            </Text>
           </View>
           <TouchableOpacity
+            activeOpacity={0.8}
             onPress={() => setCityPickerVisible(true)}
-            style={styles.cityChip}
+            style={[
+              styles.cityPill,
+              { backgroundColor: colors.surface, borderColor: colors.border },
+            ]}
           >
-            <Ionicons name="location" size={14} color="#FDE68A" />
-            <Text style={styles.cityChipText} numberOfLines={1}>
+            <Ionicons name="location" size={14} color={colors.gold} />
+            <Text style={[styles.cityText, { color: colors.text }]} numberOfLines={1}>
               {city.uzName}
             </Text>
           </TouchableOpacity>
         </View>
-      </IslamicPatternHeader>
 
-      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: 112 + insets.bottom }]}>
-        {/* Status Banner */}
-        <View
-          style={[
-            styles.statusBanner,
-            {
-              backgroundColor: isAligned
-                ? isDark
-                  ? '#0E4233'
-                  : '#DCFCE7'
-                : colors.surface,
-              borderColor: isAligned ? '#10B981' : colors.border,
-            },
-          ]}
-        >
-          <Ionicons
-            name={isAligned ? 'checkmark-circle' : 'compass'}
-            size={20}
-            color={isAligned ? '#10B981' : colors.gold}
-          />
-          <Text
-            style={[
-              styles.statusText,
-              { color: isAligned ? (isDark ? '#6EE7B7' : '#065F46') : colors.text },
-            ]}
-          >
-            {turnHint}
-          </Text>
-        </View>
-
-        {/* Compass Dial */}
+        {/* Radiant Modernized 1D Usturlob Medalyon Compass */}
         <View style={styles.compassWrap}>
           <QiblaCompassSvg
             heading={sensorAvailable ? heading : 0}
             qiblaBearing={qiblaBearing}
             isAligned={isAligned}
-            size={290}
+            size={308}
           />
         </View>
 
-        {/* Readout cards */}
-        <View style={styles.statsRow}>
-          <View
-            style={[styles.statCard, { backgroundColor: colors.surface, borderColor: colors.border }]}
-          >
-            <Text style={[styles.statLabel, { color: colors.textMuted }]}>Qibla burchagi</Text>
-            <Text style={[styles.statValue, { color: colors.goldText }]}>
-              {Math.round(qiblaBearing)}°
+        {/* Primary Lock & Distance Bar */}
+        <View
+          style={[
+            styles.readoutCard,
+            {
+              backgroundColor: isAligned ? 'rgba(16, 185, 129, 0.14)' : colors.surface,
+              borderColor: isAligned ? '#34D399' : colors.border,
+            },
+          ]}
+        >
+          <View>
+            <Text style={[styles.bigBearing, { color: isAligned ? '#34D399' : colors.text }]}>
+              {Math.round(qiblaBearing)}° · {formatDistanceKm(distanceKm)}
             </Text>
-            <Text style={[styles.statSub, { color: colors.textMuted }]}>
-              {cardinalDirectionUz(qiblaBearing)}
+            <Text style={[styles.subBearing, { color: colors.textMuted }]}>
+              {sensorAvailable
+                ? `Telefon yo‘nalishi: ${Math.round(heading)}° (${cardinalDirectionUz(heading)})`
+                : 'Telefonni shimolga qaratib burchakni o‘lchang'}
             </Text>
           </View>
 
           <View
-            style={[styles.statCard, { backgroundColor: colors.surface, borderColor: colors.border }]}
+            style={[
+              styles.statusPill,
+              {
+                backgroundColor: isAligned ? '#34D399' : colors.goldSoft,
+                borderColor: isAligned ? '#34D399' : colors.gold,
+              },
+            ]}
           >
-            <Text style={[styles.statLabel, { color: colors.textMuted }]}>Ka‘bagacha masofa</Text>
-            <Text style={[styles.statValue, { color: colors.primaryLight }]}>
-              {formatDistanceKm(distanceKm)}
-            </Text>
-            <Text style={[styles.statSub, { color: colors.textMuted }]}>
-              {city.uzName}dan
+            <Text
+              style={[
+                styles.statusText,
+                { color: isAligned ? '#050507' : colors.goldText },
+              ]}
+            >
+              {turnHint}
             </Text>
           </View>
         </View>
 
-        {sensorAvailable && (
-          <View
-            style={[
-              styles.headingRow,
-              { backgroundColor: colors.surface, borderColor: colors.border },
-            ]}
-          >
-            <Text style={[styles.headingLabel, { color: colors.textMuted }]}>
-              Telefon yo‘nalishi (shimolga nisbatan)
-            </Text>
-            <Text style={[styles.headingVal, { color: colors.text }]}>
-              {Math.round(heading)}° · {cardinalDirectionUz(heading)}
-            </Text>
-          </View>
-        )}
-
-        {/* Calibration tip */}
+        {/* Minimal Calibration Note */}
         <View
           style={[
             styles.tipCard,
-            { backgroundColor: colors.surfaceAlt, borderColor: colors.border },
+            { backgroundColor: colors.surface, borderColor: colors.border },
           ]}
         >
-          <Ionicons name="information-circle-outline" size={20} color={colors.primary} />
+          <Ionicons name="infinite-outline" size={19} color={colors.gold} />
           <Text style={[styles.tipText, { color: colors.textMuted }]}>
-            Aniq natija uchun telefonni tekis ushlab, metall buyumlardan uzoqroqda turing. Agar
-            kompas adashsa, telefonni havoda «8» shaklida bir necha marta aylantirib sozlang.
+            Telefonni tekis ushlang. Agar kompas og‘sa, havoda «8» shaklida bir necha marta
+            aylantirib sozlang.
           </Text>
         </View>
       </ScrollView>
@@ -235,122 +222,90 @@ export const QiblaScreen: React.FC = () => {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  headerRow: {
+  content: {
+    paddingHorizontal: 18,
+    alignItems: 'center',
+  },
+  topRow: {
+    width: '100%',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 10,
   },
-  headerTitle: {
-    color: '#FFFFFF',
-    fontSize: 20,
+  title: {
+    fontSize: 22,
     fontWeight: '800',
+    letterSpacing: 0.2,
   },
-  headerSub: {
-    color: 'rgba(236,253,245,0.82)',
-    fontSize: 13,
+  subtitle: {
+    fontSize: 12.5,
     marginTop: 2,
   },
-  cityChip: {
+  cityPill: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    backgroundColor: 'rgba(255,255,255,0.14)',
-    paddingHorizontal: 11,
+    paddingHorizontal: 12,
     paddingVertical: 7,
     borderRadius: 99,
+    borderWidth: 1,
     maxWidth: 145,
   },
-  cityChipText: {
-    color: '#FFFFFF',
+  cityText: {
     fontSize: 13,
     fontWeight: '700',
   },
-  content: {
-    padding: 16,
-    paddingBottom: 32,
-    alignItems: 'center',
-  },
-  statusBanner: {
-    width: '100%',
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    borderRadius: 14,
-    borderWidth: 1.4,
-    paddingVertical: 11,
-    paddingHorizontal: 14,
-  },
-  statusText: {
-    fontSize: 14.5,
-    fontWeight: '700',
-    textAlign: 'center',
-  },
   compassWrap: {
-    marginVertical: 20,
+    marginTop: 28,
+    marginBottom: 24,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  statsRow: {
+  readoutCard: {
     width: '100%',
-    flexDirection: 'row',
-    gap: 12,
-  },
-  statCard: {
-    flex: 1,
-    borderRadius: 16,
-    borderWidth: 1,
-    padding: 14,
-    alignItems: 'center',
-  },
-  statLabel: {
-    fontSize: 11.5,
-    fontWeight: '600',
-  },
-  statValue: {
-    fontSize: 22,
-    fontWeight: '800',
-    marginTop: 4,
-    fontVariant: ['tabular-nums'],
-  },
-  statSub: {
-    fontSize: 11.5,
-    marginTop: 2,
-  },
-  headingRow: {
-    width: '100%',
-    marginTop: 12,
-    borderRadius: 14,
-    borderWidth: 1,
-    paddingVertical: 11,
-    paddingHorizontal: 14,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 8,
+    gap: 10,
+    borderRadius: 20,
+    borderWidth: 1.4,
+    paddingVertical: 14,
+    paddingHorizontal: 16,
   },
-  headingLabel: {
+  bigBearing: {
+    fontSize: 18,
+    fontWeight: '800',
+    fontVariant: ['tabular-nums'],
+  },
+  subBearing: {
+    fontSize: 11.5,
+    marginTop: 2,
+  },
+  statusPill: {
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 99,
+    borderWidth: 1,
+  },
+  statusText: {
     fontSize: 12.5,
-    flex: 1,
-  },
-  headingVal: {
-    fontSize: 13.5,
-    fontWeight: '700',
+    fontWeight: '800',
   },
   tipCard: {
     width: '100%',
     flexDirection: 'row',
-    alignItems: 'flex-start',
+    alignItems: 'center',
     gap: 10,
-    marginTop: 14,
-    borderRadius: 14,
+    marginTop: 12,
+    borderRadius: 16,
     borderWidth: 1,
-    padding: 13,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
   },
   tipText: {
     flex: 1,
-    fontSize: 12.5,
-    lineHeight: 18,
+    fontSize: 12,
+    lineHeight: 17,
   },
 });

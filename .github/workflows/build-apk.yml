@@ -61,7 +61,7 @@ jobs:
         run: |
           if gh release view latest >/dev/null 2>&1; then
             gh release upload latest Mavqit.apk --clobber
-            gh release edit latest --title "Mavqit v2.0 (Android APK)" --notes "Mavqit v2.0 — Tirik osmon dizayni, Quyosh/Oy harakat yoyi, suzuvchi menyu, kunlik namoz belgilagich, Tasbeh to'lqin animatsiyasi va Duolar shrift boshqaruvi."
+            gh release edit latest --title "Mavqit v3.0 (AMOLED Qora & Oltin)" --notes "Mavqit v3.0 — Ulug'bek Usturlobi soati (2C-1), oltin munchoqli tasbeh (2C-3), Usturlob Medalyon Qibla (1D, yashil nurli), Oy fazali taqvim (T-A) va Bento Duolar (D-B)."
           else
-            gh release create latest Mavqit.apk --title "Mavqit v2.0 (Android APK)" --notes "Mavqit v2.0 — Tirik osmon dizayni, Quyosh/Oy harakat yoyi, suzuvchi menyu, kunlik namoz belgilagich, Tasbeh to'lqin animatsiyasi va Duolar shrift boshqaruvi."
+            gh release create latest Mavqit.apk --title "Mavqit v3.0 (AMOLED Qora & Oltin)" --notes "Mavqit v3.0 — Ulug'bek Usturlobi soati (2C-1), oltin munchoqli tasbeh (2C-3), Usturlob Medalyon Qibla (1D, yashil nurli), Oy fazali taqvim (T-A) va Bento Duolar (D-B)."
           fi

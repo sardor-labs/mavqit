@@ -19,15 +19,6 @@ interface PrayerRowProps {
   school?: 1 | 0;
 }
 
-const PRAYER_ICONS: Record<PrayerKey, keyof typeof Ionicons.glyphMap> = {
-  Fajr: 'moon-outline',
-  Sunrise: 'sunny-outline',
-  Dhuhr: 'sunny',
-  Asr: 'partly-sunny-outline',
-  Maghrib: 'cloudy-night-outline',
-  Isha: 'moon',
-};
-
 export const PrayerRow: React.FC<PrayerRowProps> = ({
   prayerKey,
   time,
@@ -45,29 +36,23 @@ export const PrayerRow: React.FC<PrayerRowProps> = ({
   const subtitle =
     prayerKey === 'Asr'
       ? school === 1
-        ? 'Ikkinchi yarmi · Hanafiy'
-        : 'Ikkinchi yarmi · Shafi‘iy'
+        ? 'Hanafiy'
+        : 'Shafi‘iy'
       : PRAYER_SUBTITLES_UZ[prayerKey];
 
   const rowBg = isNext
     ? isDark
-      ? '#0D382C'
-      : '#E9F7EF'
-    : isPrayed && !isSunrise
-    ? isDark
-      ? '#0A2820'
-      : '#F2FAF5'
+      ? 'rgba(229, 185, 76, 0.12)'
+      : '#FDF5DE'
     : colors.surface;
 
   const rowBorder = isNext
     ? colors.gold
     : isPrayed && !isSunrise
     ? isDark
-      ? '#1B5A48'
-      : '#B7E4CC'
-    : isDark
-    ? 'rgba(255,255,255,0.05)'
-    : 'rgba(6,78,59,0.06)';
+      ? 'rgba(52, 211, 153, 0.35)'
+      : '#86EFAC'
+    : colors.border;
 
   const handleToggleCheck = () => {
     if (isSunrise || !onTogglePrayed) return;
@@ -82,22 +67,15 @@ export const PrayerRow: React.FC<PrayerRowProps> = ({
         {
           backgroundColor: rowBg,
           borderColor: rowBorder,
-          borderWidth: isNext ? 1.6 : 1,
-          shadowColor: isNext ? colors.gold : '#064E3B',
-          shadowOpacity: isNext ? 0.18 : isDark ? 0.25 : 0.06,
-          opacity: isPassed && !isNext && !isPrayed ? 0.72 : 1,
+          borderWidth: isNext ? 1.4 : 1,
+          opacity: isPassed && !isNext && !isPrayed ? 0.62 : 1,
         },
       ]}
     >
-      {/* Left Interactive Check Circle for 5 Fard Prayers */}
+      {/* Left Interactive Check Dot / Icon */}
       {isSunrise ? (
-        <View
-          style={[
-            styles.iconCircle,
-            { backgroundColor: isDark ? '#2B2412' : '#FEF3C7' },
-          ]}
-        >
-          <Ionicons name={PRAYER_ICONS[prayerKey]} size={19} color={colors.gold} />
+        <View style={[styles.dotWrap, { backgroundColor: colors.goldSoft }]}>
+          <Ionicons name="sunny-outline" size={16} color={colors.gold} />
         </View>
       ) : (
         <TouchableOpacity
@@ -105,38 +83,35 @@ export const PrayerRow: React.FC<PrayerRowProps> = ({
           onPress={handleToggleCheck}
           hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}
           style={[
-            styles.checkCircle,
+            styles.dotWrap,
             {
               backgroundColor: isPrayed
-                ? '#10B981'
-                : isNext
-                ? colors.primary
-                : isDark
-                ? '#14362D'
-                : '#EFF6F2',
-              borderColor: isPrayed
-                ? '#10B981'
+                ? '#34D399'
                 : isNext
                 ? colors.gold
                 : isDark
-                ? '#27594A'
-                : '#CBE0D5',
+                ? 'rgba(255,255,255,0.06)'
+                : colors.surfaceAlt,
+              borderColor: isPrayed
+                ? '#34D399'
+                : isNext
+                ? colors.gold
+                : colors.border,
+              borderWidth: isPrayed || isNext ? 0 : 1,
             },
           ]}
         >
           {isPrayed ? (
-            <Ionicons name="checkmark" size={19} color="#FFFFFF" />
+            <Ionicons name="checkmark" size={15} color="#050507" />
+          ) : isNext ? (
+            <View style={styles.activeInnerDot} />
           ) : (
-            <Ionicons
-              name={PRAYER_ICONS[prayerKey]}
-              size={18}
-              color={isNext ? '#FFFFFF' : colors.primary}
-            />
+            <View style={[styles.emptyInnerDot, { backgroundColor: colors.textMuted }]} />
           )}
         </TouchableOpacity>
       )}
 
-      {/* Middle Name + Subtitle */}
+      {/* Name + subtitle */}
       <TouchableOpacity
         style={styles.info}
         activeOpacity={isSunrise ? 1 : 0.7}
@@ -147,9 +122,8 @@ export const PrayerRow: React.FC<PrayerRowProps> = ({
             style={[
               styles.name,
               {
-                color: isNext ? (isDark ? '#ECFDF5' : colors.primaryDark) : colors.text,
-                fontWeight: isNext ? '800' : '700',
-                textDecorationLine: 'none',
+                color: isNext ? (isDark ? '#FFFBEB' : colors.text) : colors.text,
+                fontWeight: isNext ? '800' : '600',
               },
             ]}
           >
@@ -161,16 +135,7 @@ export const PrayerRow: React.FC<PrayerRowProps> = ({
             </View>
           )}
           {!isNext && isPrayed && !isSunrise && (
-            <View
-              style={[
-                styles.prayedBadge,
-                { backgroundColor: isDark ? 'rgba(16,185,129,0.2)' : '#DCFCE7' },
-              ]}
-            >
-              <Text style={[styles.prayedBadgeText, { color: isDark ? '#6EE7B7' : '#047857' }]}>
-                O‘qildi
-              </Text>
-            </View>
+            <Text style={styles.prayedText}>✓</Text>
           )}
         </View>
         <Text style={[styles.subtitle, { color: colors.textMuted }]} numberOfLines={1}>
@@ -183,7 +148,7 @@ export const PrayerRow: React.FC<PrayerRowProps> = ({
         style={[
           styles.time,
           {
-            color: isNext ? (isDark ? colors.gold : colors.primaryDark) : colors.text,
+            color: isNext ? colors.goldText : colors.text,
             fontWeight: isNext ? '800' : '700',
           },
         ]}
@@ -193,24 +158,12 @@ export const PrayerRow: React.FC<PrayerRowProps> = ({
 
       {/* Notification Bell */}
       {isSunrise ? (
-        <View style={styles.bellPlaceholder}>
-          <Ionicons name="sunny-outline" size={16} color={colors.textMuted} style={{ opacity: 0.45 }} />
-        </View>
+        <View style={styles.bellPlaceholder} />
       ) : (
         <TouchableOpacity
           activeOpacity={0.7}
           onPress={() => onToggleNotification?.(prayerKey)}
-          style={[
-            styles.bellBtn,
-            {
-              backgroundColor:
-                isNotificationEnabled && notificationsMasterEnabled
-                  ? isDark
-                    ? 'rgba(16,185,129,0.22)'
-                    : '#E2F3EA'
-                  : 'transparent',
-            },
-          ]}
+          style={styles.bellBtn}
           hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
         >
           <Ionicons
@@ -219,10 +172,10 @@ export const PrayerRow: React.FC<PrayerRowProps> = ({
                 ? 'notifications'
                 : 'notifications-off-outline'
             }
-            size={18}
+            size={17}
             color={
               isNotificationEnabled && notificationsMasterEnabled
-                ? colors.primaryLight
+                ? colors.gold
                 : colors.textMuted
             }
           />
@@ -236,30 +189,30 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderRadius: 20,
-    paddingVertical: 13,
+    borderRadius: 16,
+    paddingVertical: 12,
     paddingHorizontal: 14,
-    marginBottom: 10,
-    elevation: 2,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 3 },
+    marginBottom: 8,
   },
-  iconCircle: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
+  dotWrap: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 12,
   },
-  checkCircle: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
-    borderWidth: 1.4,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 12,
+  activeInnerDot: {
+    width: 9,
+    height: 9,
+    borderRadius: 4.5,
+    backgroundColor: '#050507',
+  },
+  emptyInnerDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    opacity: 0.5,
   },
   info: {
     flex: 1,
@@ -271,48 +224,42 @@ const styles = StyleSheet.create({
     gap: 7,
   },
   name: {
-    fontSize: 16,
+    fontSize: 15.5,
   },
   nextBadge: {
-    paddingHorizontal: 7,
-    paddingVertical: 2,
-    borderRadius: 6,
+    paddingHorizontal: 6,
+    paddingVertical: 1.5,
+    borderRadius: 5,
   },
   nextBadgeText: {
-    color: '#0B1F19',
-    fontSize: 9.5,
+    color: '#050507',
+    fontSize: 9,
     fontWeight: '800',
     letterSpacing: 0.4,
   },
-  prayedBadge: {
-    paddingHorizontal: 7,
-    paddingVertical: 2,
-    borderRadius: 6,
-  },
-  prayedBadgeText: {
-    fontSize: 10,
-    fontWeight: '700',
+  prayedText: {
+    color: '#34D399',
+    fontSize: 13,
+    fontWeight: '800',
   },
   subtitle: {
-    fontSize: 12,
-    marginTop: 2,
+    fontSize: 11.5,
+    marginTop: 1,
   },
   time: {
-    fontSize: 18.5,
+    fontSize: 17.5,
     fontVariant: ['tabular-nums'],
     marginRight: 8,
   },
   bellBtn: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
     alignItems: 'center',
     justifyContent: 'center',
   },
   bellPlaceholder: {
-    width: 34,
-    height: 34,
-    alignItems: 'center',
-    justifyContent: 'center',
+    width: 32,
+    height: 32,
   },
 });

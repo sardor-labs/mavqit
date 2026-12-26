@@ -121,13 +121,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ visible, onClose }
                       },
                     ]}
                   >
-                    <Text style={[styles.segLabel, { color: active ? '#FFFFFF' : colors.text }]}>
+                    <Text style={[styles.segLabel, { color: active ? colors.primaryText : colors.text }]}>
                       {opt.label}
                     </Text>
                     <Text
                       style={[
                         styles.segSub,
-                        { color: active ? 'rgba(255,255,255,0.8)' : colors.textMuted },
+                        { color: active ? colors.primaryText : colors.textMuted, opacity: active ? 0.85 : 1 },
                       ]}
                     >
                       {opt.sub}
@@ -187,7 +187,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ visible, onClose }
                       },
                     ]}
                   >
-                    <Text style={[styles.chipText, { color: active ? '#FFFFFF' : colors.text }]}>
+                    <Text style={[styles.chipText, { color: active ? colors.primaryText : colors.text }]}>
                       {min === 0 ? 'O‘chirilgan' : `${min} daq oldin`}
                     </Text>
                   </TouchableOpacity>
@@ -247,7 +247,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ visible, onClose }
                       <Ionicons
                         name={isPlaying ? 'stop' : 'play'}
                         size={15}
-                        color="#FFFFFF"
+                        color={isPlaying ? '#FFFFFF' : colors.primaryText}
                       />
                     </TouchableOpacity>
                   </View>

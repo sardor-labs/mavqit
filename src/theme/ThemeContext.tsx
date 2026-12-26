@@ -1,5 +1,4 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import { useColorScheme } from 'react-native';
 import { DARK_COLORS, LIGHT_COLORS, ThemeColors } from './colors';
 import { readJSON, STORAGE_KEYS, writeJSON } from '../services/storage';
 
@@ -12,16 +11,16 @@ interface ThemeContextValue {
 }
 
 const ThemeContext = createContext<ThemeContextValue>({
-  mode: 'light',
-  colors: LIGHT_COLORS,
-  isDark: false,
+  mode: 'dark',
+  colors: DARK_COLORS,
+  isDark: true,
   setThemeMode: () => {},
   toggleTheme: () => {},
 });
 
 export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const systemScheme = useColorScheme();
-  const [mode, setMode] = useState<'light' | 'dark'>(systemScheme === 'dark' ? 'dark' : 'light');
+  // Default to luxury AMOLED Obsidian & Brushed Gold dark mode
+  const [mode, setMode] = useState<'light' | 'dark'>('dark');
 
   useEffect(() => {
     let mounted = true;

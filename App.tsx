@@ -3,16 +3,23 @@ import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AppProvider } from './src/context/AppContext';
 import { AppNavigator } from './src/navigation/AppNavigator';
-import { ThemeProvider } from './src/theme/ThemeContext';
+import { ThemeProvider, useTheme } from './src/theme/ThemeContext';
+
+const AppContent: React.FC = () => {
+  const { isDark } = useTheme();
+  return (
+    <AppProvider>
+      <StatusBar style={isDark ? 'light' : 'dark'} />
+      <AppNavigator />
+    </AppProvider>
+  );
+};
 
 export default function App() {
   return (
     <SafeAreaProvider>
       <ThemeProvider>
-        <AppProvider>
-          <StatusBar style="light" />
-          <AppNavigator />
-        </AppProvider>
+        <AppContent />
       </ThemeProvider>
     </SafeAreaProvider>
   );

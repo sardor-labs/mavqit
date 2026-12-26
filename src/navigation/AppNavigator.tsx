@@ -62,12 +62,12 @@ const FloatingTabBar: React.FC<BottomTabBarProps> = ({
           styles.floatingPill,
           {
             backgroundColor: isDark
-              ? 'rgba(8, 30, 24, 0.96)'
+              ? 'rgba(11, 12, 16, 0.96)'
               : 'rgba(255, 255, 255, 0.97)',
             borderColor: isDark
-              ? 'rgba(229, 185, 76, 0.24)'
-              : 'rgba(6, 78, 59, 0.12)',
-            shadowColor: isDark ? '#000000' : '#064E3B',
+              ? 'rgba(229, 185, 76, 0.28)'
+              : 'rgba(166, 120, 30, 0.22)',
+            shadowColor: isDark ? '#000000' : '#141519',
           },
         ]}
       >
@@ -102,8 +102,8 @@ const FloatingTabBar: React.FC<BottomTabBarProps> = ({
                   styles.tabItemActive,
                   {
                     backgroundColor: isDark
-                      ? 'rgba(16, 185, 129, 0.20)'
-                      : '#E6F4EC',
+                      ? 'rgba(229, 185, 76, 0.18)'
+                      : '#FDF5DE',
                   },
                 ],
               ]}

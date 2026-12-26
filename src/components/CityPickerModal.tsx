@@ -123,11 +123,11 @@ export const CityPickerModal: React.FC<CityPickerModalProps> = ({
             style={[styles.gpsBtn, { backgroundColor: colors.primary }]}
           >
             {locating ? (
-              <ActivityIndicator size="small" color="#FFFFFF" />
+              <ActivityIndicator size="small" color={colors.primaryText} />
             ) : (
-              <Ionicons name="locate" size={19} color="#FDE68A" />
+              <Ionicons name="locate" size={19} color={colors.primaryText} />
             )}
-            <Text style={styles.gpsBtnText}>
+            <Text style={[styles.gpsBtnText, { color: colors.primaryText }]}>
               {locating ? 'Joylashuv aniqlanmoqda...' : 'GPS orqali avtomatik aniqlash'}
             </Text>
           </TouchableOpacity>
@@ -163,7 +163,7 @@ export const CityPickerModal: React.FC<CityPickerModalProps> = ({
                       <Text
                         style={[
                           styles.pillText,
-                          { color: isSel ? '#FFFFFF' : colors.text },
+                          { color: isSel ? colors.primaryText : colors.text },
                         ]}
                       >
                         {c.uzName}
@@ -213,9 +213,7 @@ export const CityPickerModal: React.FC<CityPickerModalProps> = ({
                     styles.cityRow,
                     {
                       backgroundColor: active
-                        ? isDark
-                          ? '#0E382C'
-                          : '#E6F4EC'
+                        ? colors.goldSoft
                         : colors.surface,
                       borderColor: active ? colors.gold : colors.border,
                     },
