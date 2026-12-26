@@ -60,16 +60,35 @@ export const QiblaCompassSvg: React.FC<QiblaCompassSvgProps> = ({
   return (
     <View style={[styles.wrap, { width: size, height: size }]}>
       <Svg width={size} height={size} viewBox="0 0 300 300">
+        {/* Ambient concentric radar rings */}
+        <Circle
+          cx={cx}
+          cy={cy}
+          r={148}
+          fill="none"
+          stroke={isAligned ? '#10B981' : colors.gold}
+          strokeWidth={isAligned ? 3 : 1}
+          strokeOpacity={isAligned ? 0.48 : 0.22}
+        />
+        <Circle
+          cx={cx}
+          cy={cy}
+          r={104}
+          fill="none"
+          stroke={isDark ? '#1E4C3F' : '#D4E6DC'}
+          strokeWidth={1}
+          strokeOpacity={0.75}
+        />
         {/* Outer glowing alignment ring */}
         {isAligned && (
           <Circle
             cx={cx}
             cy={cy}
-            r={146}
+            r={142}
             fill="none"
-            stroke="#10B981"
-            strokeWidth={4}
-            strokeOpacity={0.45}
+            stroke="#34D399"
+            strokeWidth={5}
+            strokeOpacity={0.35}
           />
         )}
 

@@ -12,8 +12,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
 import { Ionicons } from '@expo/vector-icons';
 import { IslamicPatternHeader } from '../components/IslamicPatternHeader';
+import { useApp } from '../context/AppContext';
 import { DUA_CATEGORIES, DUAS } from '../data/duas';
 import { readJSON, STORAGE_KEYS, writeJSON } from '../services/storage';
+import { getActiveSkyState } from '../theme/skyThemes';
 import { useTheme } from '../theme/ThemeContext';
 import { DuaCategory } from '../types';
 
@@ -21,16 +23,38 @@ export const DuasScreen: React.FC = () => {
   const insets = useSafeAreaInsets();
   const { colors, isDark } = useTheme();
 
+  const { todayTimes } = useApp();
+  const skyTheme = getActiveSkyState(todayTimes).theme;
+
   const [category, setCategory] = useState<DuaCategory | 'all' | 'favorites'>('all');
   const [query, setQuery] = useState('');
   const [favorites, setFavorites] = useState<string[]>([]);
   const [progressMap, setProgressMap] = useState<Record<string, number>>({});
+  const [fontScale, setFontScale] = useState(1.0);
 
   useEffect(() => {
     readJSON<string[]>(STORAGE_KEYS.DUA_FAVORITES, []).then((saved) => {
       if (Array.isArray(saved)) setFavorites(saved);
     });
+    readJSON<number | null>(STORAGE_KEYS.DUA_FONT_SCALE, null).then((saved) => {
+      if (typeof saved === 'number' && saved >= 0.85 && saved <= 1.35) {
+        setFontScale(saved);
+      }
+    });
   }, []);
+
+  const changeFontScale = (delta: number) => {
+    setFontScale((prev) => {
+      const next = Math.max(0.85, Math.min(1.35, Math.round((prev + delta) * 100) / 100));
+      void writeJSON(STORAGE_KEYS.DUA_FONT_SCALE, next);
+      return next;
+    });
+  };
+
+  const completedDuasCount = useMemo(
+    () => DUAS.filter((d) => (progressMap[d.id] || 0) >= d.repeatCount).length,
+    [progressMap]
+  );
 
   const toggleFavorite = (id: string) => {
     setFavorites((prev) => {
@@ -71,16 +95,39 @@ export const DuasScreen: React.FC = () => {
   return (
     <View style={[styles.root, { backgroundColor: colors.bg }]}>
       <IslamicPatternHeader
+        gradientColors={skyTheme.headerGradient}
         style={{
           paddingTop: insets.top + 12,
           paddingHorizontal: 18,
           paddingBottom: 16,
-          borderBottomLeftRadius: 24,
-          borderBottomRightRadius: 24,
+          borderBottomLeftRadius: 28,
+          borderBottomRightRadius: 28,
         }}
       >
-        <Text style={styles.headerTitle}>Duolar va Zikrlar</Text>
-        <Text style={styles.headerSub}>Arabcha matn, o‘qilishi va o‘zbekcha ma‘nosi</Text>
+        <View style={styles.headerTopRow}>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.headerTitle}>Duolar va Zikrlar</Text>
+            <Text style={styles.headerSub}>
+              {completedDuasCount > 0
+                ? `${completedDuasCount} / ${DUAS.length} bajarildi`
+                : 'Arabcha matn, o‘qilishi va ma‘nosi'}
+            </Text>
+          </View>
+          <View style={styles.fontControls}>
+            <TouchableOpacity
+              onPress={() => changeFontScale(-0.1)}
+              style={styles.fontBtn}
+            >
+              <Text style={styles.fontBtnText}>A-</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              onPress={() => changeFontScale(0.1)}
+              style={styles.fontBtn}
+            >
+              <Text style={styles.fontBtnText}>A+</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
 
         {/* Search Input */}
         <View style={styles.searchWrap}>
@@ -139,7 +186,7 @@ export const DuasScreen: React.FC = () => {
       <FlatList
         data={filteredDuas}
         keyExtractor={(item) => item.id}
-        contentContainerStyle={styles.listContent}
+        contentContainerStyle={[styles.listContent, { paddingBottom: 112 + insets.bottom }]}
         ListEmptyComponent={
           <View style={styles.emptyWrap}>
             <Ionicons name="book-outline" size={40} color={colors.textMuted} />
@@ -186,20 +233,49 @@ export const DuasScreen: React.FC = () => {
                   { backgroundColor: isDark ? '#0A2C24' : '#F3F8F5' },
                 ]}
               >
-                <Text style={[styles.arabicText, { color: colors.primary }]}>
+                <Text
+                  style={[
+                    styles.arabicText,
+                    {
+                      color: colors.primary,
+                      fontSize: Math.round(22 * fontScale),
+                      lineHeight: Math.round(38 * fontScale),
+                    },
+                  ]}
+                >
                   {item.arabic}
                 </Text>
               </View>
 
               {/* Uzbek Transliteration */}
               <Text style={[styles.label, { color: colors.goldText }]}>O‘qilishi:</Text>
-              <Text style={[styles.translit, { color: colors.text }]}>
+              <Text
+                style={[
+                  styles.translit,
+                  {
+                    color: colors.text,
+                    fontSize: Math.round(13.5 * fontScale),
+                    lineHeight: Math.round(20 * fontScale),
+                  },
+                ]}
+              >
                 {item.transliteration}
               </Text>
 
               {/* Uzbek Meaning */}
               <Text style={[styles.label, { color: colors.primaryLight }]}>Ma‘nosi:</Text>
-              <Text style={[styles.meaning, { color: colors.textMuted }]}>{item.meaning}</Text>
+              <Text
+                style={[
+                  styles.meaning,
+                  {
+                    color: colors.textMuted,
+                    fontSize: Math.round(13.5 * fontScale),
+                    lineHeight: Math.round(20 * fontScale),
+                  },
+                ]}
+              >
+                {item.meaning}
+              </Text>
 
               {/* Footer: Source + Interactive Repeat Counter */}
               <View style={[styles.cardFooter, { borderTopColor: colors.border }]}>
@@ -242,6 +318,29 @@ export const DuasScreen: React.FC = () => {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
+  headerTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+  },
+  fontControls: {
+    flexDirection: 'row',
+    gap: 6,
+  },
+  fontBtn: {
+    backgroundColor: 'rgba(255,255,255,0.16)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.22)',
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 10,
+  },
+  fontBtnText: {
+    color: '#FFFFFF',
+    fontSize: 12.5,
+    fontWeight: '800',
+  },
   headerTitle: {
     color: '#FFFFFF',
     fontSize: 20,

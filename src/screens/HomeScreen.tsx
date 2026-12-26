@@ -1,17 +1,15 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
-  TouchableOpacity,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { CountdownCard } from '../components/CountdownCard';
-import { IslamicPatternHeader } from '../components/IslamicPatternHeader';
+import { LivingSkyHero } from '../components/LivingSkyHero';
 import { PrayerRow } from '../components/PrayerRow';
 import { useApp } from '../context/AppContext';
 import { getDailyWisdom } from '../data/dailyWisdom';
@@ -19,12 +17,26 @@ import {
   CALCULATION_METHODS,
   formatGregorianDateUz,
   formatHijriDateUz,
+  NOTIFIABLE_PRAYERS,
+  PRAYER_NAMES_UZ,
   PRAYER_ORDER,
 } from '../data/islamicDates';
 import { adhanPlayer } from '../services/adhanPlayer';
-import { getNextPrayerInfo, isPrayerPassed } from '../services/prayerApi';
+import { formatDateKey, getNextPrayerInfo, isPrayerPassed } from '../services/prayerApi';
+import { readJSON, STORAGE_KEYS, writeJSON } from '../services/storage';
+import { getActiveSkyState } from '../theme/skyThemes';
 import { useTheme } from '../theme/ThemeContext';
 import { NotifiablePrayerKey } from '../types';
+
+type PrayedMap = Record<NotifiablePrayerKey, boolean>;
+
+const EMPTY_PRAYED: PrayedMap = {
+  Fajr: false,
+  Dhuhr: false,
+  Asr: false,
+  Maghrib: false,
+  Isha: false,
+};
 
 export const HomeScreen: React.FC = () => {
   const insets = useSafeAreaInsets();
@@ -45,8 +57,39 @@ export const HomeScreen: React.FC = () => {
   const [now, setNow] = useState(() => new Date());
   const [refreshing, setRefreshing] = useState(false);
   const [playingAzon, setPlayingAzon] = useState(false);
+  const [prayedMap, setPrayedMap] = useState<PrayedMap>(EMPTY_PRAYED);
 
-  // Live 1-second tick for countdown
+  const todayKey = formatDateKey(now);
+
+  // Load daily prayer check-off tracker
+  useEffect(() => {
+    let active = true;
+    readJSON<Partial<PrayedMap> | null>(STORAGE_KEYS.PRAYED_PREFIX + todayKey, null).then(
+      (saved) => {
+        if (!active) return;
+        setPrayedMap({
+          ...EMPTY_PRAYED,
+          ...(saved ?? {}),
+        });
+      }
+    );
+    return () => {
+      active = false;
+    };
+  }, [todayKey]);
+
+  const togglePrayed = useCallback(
+    (key: NotifiablePrayerKey) => {
+      setPrayedMap((prev) => {
+        const next: PrayedMap = { ...prev, [key]: !prev[key] };
+        void writeJSON(STORAGE_KEYS.PRAYED_PREFIX + todayKey, next);
+        return next;
+      });
+    },
+    [todayKey]
+  );
+
+  // Live 1-second tick for countdown and sky progression
   useEffect(() => {
     const id = setInterval(() => {
       setNow(new Date());
@@ -57,6 +100,11 @@ export const HomeScreen: React.FC = () => {
   useEffect(() => {
     return adhanPlayer.subscribe(({ playing }) => setPlayingAzon(playing));
   }, []);
+
+  const skyState = useMemo(
+    () => getActiveSkyState(todayTimes, now),
+    [todayTimes, now.getMinutes()]
+  );
 
   const nextInfo = useMemo(
     () => getNextPrayerInfo(todayTimes, tomorrowTimes, now),
@@ -80,6 +128,11 @@ export const HomeScreen: React.FC = () => {
     now.getDay()
   );
 
+  const prayedCount = useMemo(
+    () => NOTIFIABLE_PRAYERS.filter((k) => prayedMap[k]).length,
+    [prayedMap]
+  );
+
   const handleRefresh = async () => {
     setRefreshing(true);
     await refreshSchedule(true);
@@ -89,7 +142,8 @@ export const HomeScreen: React.FC = () => {
   return (
     <View style={[styles.root, { backgroundColor: colors.bg }]}>
       <ScrollView
-        contentContainerStyle={{ paddingBottom: 28 }}
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ paddingBottom: 112 + insets.bottom }}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -99,98 +153,95 @@ export const HomeScreen: React.FC = () => {
           />
         }
       >
-        <IslamicPatternHeader
-          style={{
-            paddingTop: insets.top + 12,
-            paddingHorizontal: 18,
-            paddingBottom: 22,
-            borderBottomLeftRadius: 28,
-            borderBottomRightRadius: 28,
-          }}
-        >
-          {/* Top bar: City selector + quick actions */}
-          <View style={styles.topBar}>
-            <TouchableOpacity
-              activeOpacity={0.8}
-              onPress={() => setCityPickerVisible(true)}
-              style={styles.cityPill}
-            >
-              <Ionicons name="location" size={16} color="#FDE68A" />
-              <Text style={styles.cityText} numberOfLines={1}>
-                {city.uzName}
-              </Text>
-              <Ionicons name="chevron-down" size={15} color="rgba(255,255,255,0.85)" />
-            </TouchableOpacity>
-
-            <View style={styles.actions}>
-              <TouchableOpacity
-                activeOpacity={0.75}
-                onPress={toggleTheme}
-                style={styles.iconBtn}
-              >
-                <Ionicons
-                  name={isDark ? 'sunny-outline' : 'moon-outline'}
-                  size={19}
-                  color="#FFFFFF"
-                />
-              </TouchableOpacity>
-              <TouchableOpacity
-                activeOpacity={0.75}
-                onPress={() => setSettingsModalVisible(true)}
-                style={styles.iconBtn}
-              >
-                <Ionicons name="settings-outline" size={19} color="#FFFFFF" />
-              </TouchableOpacity>
-            </View>
-          </View>
-
-          {/* Dates */}
-          <View style={styles.dateBlock}>
-            {hijriLabel ? <Text style={styles.hijriDate}>{hijriLabel}</Text> : null}
-            <Text style={styles.gregorianDate}>{gregorianLabel}</Text>
-          </View>
-
-          {/* Live Countdown Card */}
-          <CountdownCard
-            nextInfo={nextInfo}
-            methodShortName={methodOption.shortName}
-            school={settings.school}
-            isOffline={isOffline}
-          />
-        </IslamicPatternHeader>
+        <LivingSkyHero
+          insetTop={insets.top}
+          skyState={skyState}
+          cityName={city.uzName}
+          hijriLabel={hijriLabel}
+          gregorianLabel={gregorianLabel}
+          nextInfo={nextInfo}
+          school={settings.school}
+          methodShortName={methodOption.shortName}
+          isOffline={isOffline}
+          isDark={isDark}
+          playingAzon={playingAzon}
+          onPressCity={() => setCityPickerVisible(true)}
+          onPressAzon={() => adhanPlayer.play(settings.adhanSound)}
+          onPressTheme={toggleTheme}
+          onPressSettings={() => setSettingsModalVisible(true)}
+        />
 
         {/* Body */}
         <View style={styles.body}>
-          {/* Header Row + Azon quick preview button */}
-          <View style={styles.sectionHeader}>
-            <Text style={[styles.sectionTitle, { color: colors.text }]}>
-              Bugungi namoz vaqtlari
-            </Text>
-            <TouchableOpacity
-              activeOpacity={0.78}
-              onPress={() => adhanPlayer.play(settings.adhanSound)}
-              style={[
-                styles.azonBtn,
-                {
-                  backgroundColor: playingAzon ? colors.danger : colors.surfaceAlt,
-                  borderColor: playingAzon ? colors.danger : colors.border,
-                },
-              ]}
-            >
-              <Ionicons
-                name={playingAzon ? 'stop-circle' : 'volume-high-outline'}
-                size={15}
-                color={playingAzon ? '#FFFFFF' : colors.primary}
-              />
+          {/* Compact Daily Prayer Tracker Card */}
+          <View
+            style={[
+              styles.trackerCard,
+              {
+                backgroundColor: colors.surface,
+                borderColor: prayedCount === 5 ? '#10B981' : colors.border,
+              },
+            ]}
+          >
+            <View style={styles.trackerTop}>
+              <View style={styles.trackerLeft}>
+                <Ionicons
+                  name={prayedCount === 5 ? 'checkmark-done-circle' : 'ribbon-outline'}
+                  size={19}
+                  color={prayedCount === 5 ? '#10B981' : colors.gold}
+                />
+                <Text style={[styles.trackerTitle, { color: colors.text }]}>
+                  Bugungi namozlar
+                </Text>
+              </View>
               <Text
                 style={[
-                  styles.azonBtnText,
-                  { color: playingAzon ? '#FFFFFF' : colors.primary },
+                  styles.trackerCount,
+                  { color: prayedCount === 5 ? '#10B981' : colors.primaryLight },
                 ]}
               >
-                {playingAzon ? 'To‘xtatish' : 'Azon'}
+                {prayedCount} / 5 o‘qildi
               </Text>
-            </TouchableOpacity>
+            </View>
+            <View style={styles.trackerDots}>
+              {NOTIFIABLE_PRAYERS.map((pk) => {
+                const done = prayedMap[pk];
+                return (
+                  <View key={pk} style={styles.trackerDotCol}>
+                    <View
+                      style={[
+                        styles.trackerBar,
+                        {
+                          backgroundColor: done
+                            ? '#10B981'
+                            : isDark
+                            ? '#173A31'
+                            : '#E2ECE6',
+                        },
+                      ]}
+                    />
+                    <Text
+                      style={[
+                        styles.trackerDotLabel,
+                        { color: done ? (isDark ? '#6EE7B7' : '#047857') : colors.textMuted },
+                      ]}
+                      numberOfLines={1}
+                    >
+                      {PRAYER_NAMES_UZ[pk].slice(0, 4)}
+                    </Text>
+                  </View>
+                );
+              })}
+            </View>
+          </View>
+
+          <View style={styles.sectionHeader}>
+            <Text style={[styles.sectionTitle, { color: colors.text }]}>
+              Namoz jadvali
+            </Text>
+            <Text style={[styles.sectionHint, { color: colors.textMuted }]}>
+              Doirani bosib belgilang
+            </Text>
           </View>
 
           {isLoading && !todayTimes ? (
@@ -209,6 +260,8 @@ export const HomeScreen: React.FC = () => {
                 key !== 'Sunrise'
                   ? settings.prayerNotifications[key as NotifiablePrayerKey]
                   : false;
+              const isPrayed =
+                key !== 'Sunrise' ? prayedMap[key as NotifiablePrayerKey] : false;
 
               return (
                 <PrayerRow
@@ -217,6 +270,8 @@ export const HomeScreen: React.FC = () => {
                   time={time}
                   isNext={isNext}
                   isPassed={isPassed}
+                  isPrayed={isPrayed}
+                  onTogglePrayed={togglePrayed}
                   school={settings.school}
                   isNotificationEnabled={isNotifOn}
                   notificationsMasterEnabled={settings.notificationsEnabled}
@@ -228,7 +283,7 @@ export const HomeScreen: React.FC = () => {
             })
           )}
 
-          {/* Daily Wisdom Card */}
+          {/* Modern Daily Wisdom Card */}
           <View
             style={[
               styles.wisdomCard,
@@ -264,85 +319,74 @@ export const HomeScreen: React.FC = () => {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  topBar: {
+  body: {
+    paddingHorizontal: 16,
+    paddingTop: 16,
+  },
+  trackerCard: {
+    borderRadius: 20,
+    borderWidth: 1,
+    paddingHorizontal: 15,
+    paddingVertical: 13,
+    marginBottom: 18,
+    elevation: 2,
+    shadowColor: '#064E3B',
+    shadowOpacity: 0.06,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 3 },
+  },
+  trackerTop: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 10,
+    marginBottom: 10,
   },
-  cityPill: {
+  trackerLeft: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-    backgroundColor: 'rgba(255, 255, 255, 0.14)',
-    paddingHorizontal: 13,
-    paddingVertical: 8,
-    borderRadius: 99,
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.2)',
-    maxWidth: '68%',
+    gap: 7,
   },
-  cityText: {
-    color: '#FFFFFF',
-    fontSize: 15,
+  trackerTitle: {
+    fontSize: 14.5,
     fontWeight: '700',
   },
-  actions: {
+  trackerCount: {
+    fontSize: 13,
+    fontWeight: '800',
+    fontVariant: ['tabular-nums'],
+  },
+  trackerDots: {
     flexDirection: 'row',
-    alignItems: 'center',
     gap: 8,
   },
-  iconBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: 'rgba(255, 255, 255, 0.14)',
+  trackerDotCol: {
+    flex: 1,
     alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.16)',
   },
-  dateBlock: {
-    marginTop: 14,
+  trackerBar: {
+    width: '100%',
+    height: 6,
+    borderRadius: 99,
+    marginBottom: 4,
   },
-  hijriDate: {
-    color: '#FDE68A',
-    fontSize: 17,
-    fontWeight: '700',
-    letterSpacing: 0.2,
-  },
-  gregorianDate: {
-    color: 'rgba(236, 253, 245, 0.85)',
-    fontSize: 13.5,
-    marginTop: 2,
-    fontWeight: '500',
-  },
-  body: {
-    paddingHorizontal: 16,
-    paddingTop: 18,
+  trackerDotLabel: {
+    fontSize: 10.5,
+    fontWeight: '600',
   },
   sectionHeader: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'baseline',
     justifyContent: 'space-between',
-    marginBottom: 12,
+    marginBottom: 10,
+    paddingHorizontal: 2,
   },
   sectionTitle: {
     fontSize: 17.5,
     fontWeight: '800',
   },
-  azonBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: 11,
-    paddingVertical: 6,
-    borderRadius: 99,
-    borderWidth: 1,
-  },
-  azonBtnText: {
-    fontSize: 12.5,
-    fontWeight: '700',
+  sectionHint: {
+    fontSize: 11.5,
+    fontWeight: '500',
   },
   loadingWrap: {
     alignItems: 'center',
@@ -354,9 +398,14 @@ const styles = StyleSheet.create({
   },
   wisdomCard: {
     marginTop: 10,
-    borderRadius: 18,
+    borderRadius: 22,
     borderWidth: 1,
-    padding: 16,
+    padding: 18,
+    elevation: 2,
+    shadowColor: '#064E3B',
+    shadowOpacity: 0.06,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 3 },
   },
   wisdomHeader: {
     flexDirection: 'row',
@@ -366,7 +415,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    paddingHorizontal: 10,
+    paddingHorizontal: 11,
     paddingVertical: 4,
     borderRadius: 99,
   },
@@ -375,8 +424,8 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   wisdomArabic: {
-    fontSize: 21,
-    lineHeight: 34,
+    fontSize: 22,
+    lineHeight: 36,
     textAlign: 'right',
     writingDirection: 'rtl',
     marginBottom: 8,

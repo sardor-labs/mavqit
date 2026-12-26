@@ -1,7 +1,12 @@
 import React from 'react';
+import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { DefaultTheme, DarkTheme, NavigationContainer } from '@react-navigation/native';
-import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import {
+  BottomTabBarProps,
+  createBottomTabNavigator,
+} from '@react-navigation/bottom-tabs';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import * as Haptics from 'expo-haptics';
 import { Ionicons } from '@expo/vector-icons';
 import { CityPickerModal } from '../components/CityPickerModal';
 import { SettingsModal } from '../components/SettingsModal';
@@ -15,9 +20,117 @@ import { useTheme } from '../theme/ThemeContext';
 
 const Tab = createBottomTabNavigator();
 
-export const AppNavigator: React.FC = () => {
+function getTabIcon(
+  routeName: string,
+  focused: boolean
+): keyof typeof Ionicons.glyphMap {
+  switch (routeName) {
+    case 'Namoz':
+      return focused ? 'time' : 'time-outline';
+    case 'Taqvim':
+      return focused ? 'calendar' : 'calendar-outline';
+    case 'Qibla':
+      return focused ? 'compass' : 'compass-outline';
+    case 'Tasbeh':
+      return focused ? 'radio-button-on' : 'radio-button-off';
+    case 'Duolar':
+      return focused ? 'book' : 'book-outline';
+    default:
+      return 'ellipse-outline';
+  }
+}
+
+const FloatingTabBar: React.FC<BottomTabBarProps> = ({
+  state,
+  navigation,
+}) => {
   const { colors, isDark } = useTheme();
   const insets = useSafeAreaInsets();
+
+  return (
+    <View
+      pointerEvents="box-none"
+      style={[
+        styles.floatingOuter,
+        {
+          bottom: Math.max(12, insets.bottom + 6),
+        },
+      ]}
+    >
+      <View
+        style={[
+          styles.floatingPill,
+          {
+            backgroundColor: isDark
+              ? 'rgba(8, 30, 24, 0.96)'
+              : 'rgba(255, 255, 255, 0.97)',
+            borderColor: isDark
+              ? 'rgba(229, 185, 76, 0.24)'
+              : 'rgba(6, 78, 59, 0.12)',
+            shadowColor: isDark ? '#000000' : '#064E3B',
+          },
+        ]}
+      >
+        {state.routes.map((route, index) => {
+          const isFocused = state.index === index;
+
+          const onPress = () => {
+            const event = navigation.emit({
+              type: 'tabPress',
+              target: route.key,
+              canPreventDefault: true,
+            });
+            if (!isFocused && !event.defaultPrevented) {
+              void Haptics.selectionAsync();
+              navigation.navigate(route.name);
+            }
+          };
+
+          const activeColor = isDark ? colors.gold : colors.primary;
+          const inactiveColor = colors.textMuted;
+
+          return (
+            <TouchableOpacity
+              key={route.key}
+              accessibilityRole="button"
+              accessibilityState={isFocused ? { selected: true } : {}}
+              activeOpacity={0.8}
+              onPress={onPress}
+              style={[
+                styles.tabItem,
+                isFocused && [
+                  styles.tabItemActive,
+                  {
+                    backgroundColor: isDark
+                      ? 'rgba(16, 185, 129, 0.20)'
+                      : '#E6F4EC',
+                  },
+                ],
+              ]}
+            >
+              <Ionicons
+                name={getTabIcon(route.name, isFocused)}
+                size={20}
+                color={isFocused ? activeColor : inactiveColor}
+              />
+              {isFocused && (
+                <Text
+                  style={[styles.activeLabel, { color: activeColor }]}
+                  numberOfLines={1}
+                >
+                  {route.name}
+                </Text>
+              )}
+            </TouchableOpacity>
+          );
+        })}
+      </View>
+    </View>
+  );
+};
+
+export const AppNavigator: React.FC = () => {
+  const { colors, isDark } = useTheme();
   const {
     city,
     setCity,
@@ -42,39 +155,10 @@ export const AppNavigator: React.FC = () => {
   return (
     <NavigationContainer theme={navTheme}>
       <Tab.Navigator
-        screenOptions={({ route }) => ({
+        tabBar={(props) => <FloatingTabBar {...props} />}
+        screenOptions={{
           headerShown: false,
-          tabBarActiveTintColor: isDark ? colors.gold : colors.primary,
-          tabBarInactiveTintColor: colors.textMuted,
-          tabBarLabelStyle: {
-            fontSize: 11.5,
-            fontWeight: '700',
-            marginTop: 1,
-          },
-          tabBarStyle: {
-            backgroundColor: colors.tabBarBg,
-            borderTopColor: colors.tabBarBorder,
-            borderTopWidth: 1,
-            height: 60 + insets.bottom,
-            paddingTop: 6,
-            paddingBottom: Math.max(8, insets.bottom),
-          },
-          tabBarIcon: ({ focused, color, size }) => {
-            let iconName: keyof typeof Ionicons.glyphMap = 'time-outline';
-            if (route.name === 'Namoz') {
-              iconName = focused ? 'time' : 'time-outline';
-            } else if (route.name === 'Taqvim') {
-              iconName = focused ? 'calendar' : 'calendar-outline';
-            } else if (route.name === 'Qibla') {
-              iconName = focused ? 'compass' : 'compass-outline';
-            } else if (route.name === 'Tasbeh') {
-              iconName = focused ? 'radio-button-on' : 'radio-button-off';
-            } else if (route.name === 'Duolar') {
-              iconName = focused ? 'book' : 'book-outline';
-            }
-            return <Ionicons name={iconName} size={size - 1} color={color} />;
-          },
-        })}
+        }}
       >
         <Tab.Screen name="Namoz" component={HomeScreen} />
         <Tab.Screen name="Taqvim" component={CalendarScreen} />
@@ -97,3 +181,43 @@ export const AppNavigator: React.FC = () => {
     </NavigationContainer>
   );
 };
+
+const styles = StyleSheet.create({
+  floatingOuter: {
+    position: 'absolute',
+    left: 16,
+    right: 16,
+    alignItems: 'center',
+  },
+  floatingPill: {
+    width: '100%',
+    height: 64,
+    borderRadius: 32,
+    borderWidth: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 8,
+    elevation: 14,
+    shadowOpacity: 0.22,
+    shadowRadius: 18,
+    shadowOffset: { width: 0, height: 8 },
+  },
+  tabItem: {
+    height: 46,
+    minWidth: 46,
+    paddingHorizontal: 10,
+    borderRadius: 23,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+  },
+  tabItemActive: {
+    paddingHorizontal: 15,
+  },
+  activeLabel: {
+    fontSize: 12.5,
+    fontWeight: '800',
+  },
+});

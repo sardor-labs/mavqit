@@ -7,6 +7,8 @@ export const STORAGE_KEYS = {
   CALENDAR_PREFIX: '@namoz/cal_v1_',
   TASBIH_STATE: '@namoz/tasbih_state_v1',
   DUA_FAVORITES: '@namoz/dua_favorites_v1',
+  PRAYED_PREFIX: '@namoz/prayed_v1_',
+  DUA_FONT_SCALE: '@namoz/dua_font_scale_v1',
 };
 
 export async function readJSON<T>(key: string, fallback: T): Promise<T> {

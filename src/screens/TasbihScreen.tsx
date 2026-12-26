@@ -17,6 +17,7 @@ import { TASBIH_PRESETS } from '../data/tasbihPresets';
 import { useApp } from '../context/AppContext';
 import { formatDateKey } from '../services/prayerApi';
 import { readJSON, STORAGE_KEYS, writeJSON } from '../services/storage';
+import { getActiveSkyState } from '../theme/skyThemes';
 import { useTheme } from '../theme/ThemeContext';
 
 interface TasbihPersisted {
@@ -39,7 +40,8 @@ const TARGET_OPTIONS = [
 export const TasbihScreen: React.FC = () => {
   const insets = useSafeAreaInsets();
   const { colors, isDark } = useTheme();
-  const { settings, updateSettings } = useApp();
+  const { settings, updateSettings, todayTimes } = useApp();
+  const skyTheme = getActiveSkyState(todayTimes).theme;
 
   const [presetId, setPresetId] = useState(TASBIH_PRESETS[0].id);
   const [count, setCount] = useState(0);
@@ -50,6 +52,10 @@ export const TasbihScreen: React.FC = () => {
   const [loaded, setLoaded] = useState(false);
 
   const scaleAnim = useRef(new Animated.Value(1)).current;
+  const rippleScale = useRef(new Animated.Value(0.85)).current;
+  const rippleOpacity = useRef(new Animated.Value(0)).current;
+  const ripple2Scale = useRef(new Animated.Value(0.85)).current;
+  const ripple2Opacity = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
     const today = formatDateKey(new Date());
@@ -86,13 +92,44 @@ export const TasbihScreen: React.FC = () => {
   const handlePress = () => {
     Animated.sequence([
       Animated.timing(scaleAnim, {
-        toValue: 0.94,
+        toValue: 0.93,
         duration: 55,
         useNativeDriver: true,
       }),
       Animated.spring(scaleAnim, {
         toValue: 1,
         friction: 5,
+        useNativeDriver: true,
+      }),
+    ]).start();
+
+    // Dual expanding ripple waves
+    rippleScale.setValue(0.92);
+    rippleOpacity.setValue(0.55);
+    Animated.parallel([
+      Animated.timing(rippleScale, {
+        toValue: 1.38,
+        duration: 580,
+        useNativeDriver: true,
+      }),
+      Animated.timing(rippleOpacity, {
+        toValue: 0,
+        duration: 580,
+        useNativeDriver: true,
+      }),
+    ]).start();
+
+    ripple2Scale.setValue(0.95);
+    ripple2Opacity.setValue(0.32);
+    Animated.parallel([
+      Animated.timing(ripple2Scale, {
+        toValue: 1.56,
+        duration: 720,
+        useNativeDriver: true,
+      }),
+      Animated.timing(ripple2Opacity, {
+        toValue: 0,
+        duration: 720,
         useNativeDriver: true,
       }),
     ]).start();
@@ -148,12 +185,13 @@ export const TasbihScreen: React.FC = () => {
   return (
     <View style={[styles.root, { backgroundColor: colors.bg }]}>
       <IslamicPatternHeader
+        gradientColors={skyTheme.headerGradient}
         style={{
           paddingTop: insets.top + 12,
           paddingHorizontal: 18,
           paddingBottom: 18,
-          borderBottomLeftRadius: 24,
-          borderBottomRightRadius: 24,
+          borderBottomLeftRadius: 28,
+          borderBottomRightRadius: 28,
         }}
       >
         <View style={styles.headerRow}>
@@ -179,7 +217,7 @@ export const TasbihScreen: React.FC = () => {
         </View>
       </IslamicPatternHeader>
 
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: 112 + insets.bottom }]}>
         {/* Zikr Preset Horizontal List */}
         <ScrollView
           horizontal
@@ -236,8 +274,36 @@ export const TasbihScreen: React.FC = () => {
           </Text>
         </View>
 
-        {/* Circular Interactive Counter */}
+        {/* Circular Interactive Counter with Ripple Waves */}
         <View style={styles.counterContainer}>
+          <Animated.View
+            pointerEvents="none"
+            style={[
+              styles.rippleRing,
+              {
+                width: ringSize,
+                height: ringSize,
+                borderRadius: ringSize / 2,
+                borderColor: colors.gold,
+                opacity: rippleOpacity,
+                transform: [{ scale: rippleScale }],
+              },
+            ]}
+          />
+          <Animated.View
+            pointerEvents="none"
+            style={[
+              styles.rippleRing,
+              {
+                width: ringSize,
+                height: ringSize,
+                borderRadius: ringSize / 2,
+                borderColor: colors.primaryLight,
+                opacity: ripple2Opacity,
+                transform: [{ scale: ripple2Scale }],
+              },
+            ]}
+          />
           <Animated.View style={{ transform: [{ scale: scaleAnim }] }}>
             <TouchableOpacity
               activeOpacity={0.92}
@@ -423,6 +489,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     marginVertical: 22,
+  },
+  rippleRing: {
+    position: 'absolute',
+    borderWidth: 2.5,
   },
   tapCircle: {
     alignItems: 'center',

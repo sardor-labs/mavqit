@@ -12,7 +12,7 @@ permissions:
 jobs:
   build-apk:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 40
 
     steps:
       - name: Checkout repository
@@ -30,17 +30,20 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
+      - name: Setup Gradle cache
+        uses: gradle/actions/setup-gradle@v4
+
       - name: Install dependencies
         run: npm ci
 
       - name: Generate Android project (Expo prebuild)
         run: npx expo prebuild --platform android --non-interactive
 
-      - name: Build Android Release APK
+      - name: Build Android Release APK (arm64-v8a)
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew assembleRelease --no-daemon
+          ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a
 
       - name: Copy APK
         run: cp android/app/build/outputs/apk/release/app-release.apk Mavqit.apk
@@ -58,6 +61,7 @@ jobs:
         run: |
           if gh release view latest >/dev/null 2>&1; then
             gh release upload latest Mavqit.apk --clobber
+            gh release edit latest --title "Mavqit v2.0 (Android APK)" --notes "Mavqit v2.0 — Tirik osmon dizayni, Quyosh/Oy harakat yoyi, suzuvchi menyu, kunlik namoz belgilagich, Tasbeh to'lqin animatsiyasi va Duolar shrift boshqaruvi."
           else
-            gh release create latest Mavqit.apk --title "Mavqit (Android APK)" --notes "Mavqit — Namoz vaqtlari, Qibla kompasi, Tasbeh va Duolar (Android APK)."
+            gh release create latest Mavqit.apk --title "Mavqit v2.0 (Android APK)" --notes "Mavqit v2.0 — Tirik osmon dizayni, Quyosh/Oy harakat yoyi, suzuvchi menyu, kunlik namoz belgilagich, Tasbeh to'lqin animatsiyasi va Duolar shrift boshqaruvi."
           fi

@@ -22,6 +22,7 @@ import {
   shortestAngleDiff,
   smoothAngle,
 } from '../services/qibla';
+import { getActiveSkyState } from '../theme/skyThemes';
 import { useTheme } from '../theme/ThemeContext';
 
 const ALIGN_TOLERANCE_DEG = 5;
@@ -29,7 +30,8 @@ const ALIGN_TOLERANCE_DEG = 5;
 export const QiblaScreen: React.FC = () => {
   const insets = useSafeAreaInsets();
   const { colors, isDark } = useTheme();
-  const { city, setCityPickerVisible } = useApp();
+  const { city, todayTimes, setCityPickerVisible } = useApp();
+  const skyTheme = getActiveSkyState(todayTimes).theme;
 
   const [sensorAvailable, setSensorAvailable] = useState<boolean>(true);
   const [heading, setHeading] = useState<number>(0);
@@ -104,12 +106,13 @@ export const QiblaScreen: React.FC = () => {
   return (
     <View style={[styles.root, { backgroundColor: colors.bg }]}>
       <IslamicPatternHeader
+        gradientColors={skyTheme.headerGradient}
         style={{
           paddingTop: insets.top + 12,
           paddingHorizontal: 18,
           paddingBottom: 18,
-          borderBottomLeftRadius: 24,
-          borderBottomRightRadius: 24,
+          borderBottomLeftRadius: 28,
+          borderBottomRightRadius: 28,
         }}
       >
         <View style={styles.headerRow}>
@@ -129,7 +132,7 @@ export const QiblaScreen: React.FC = () => {
         </View>
       </IslamicPatternHeader>
 
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: 112 + insets.bottom }]}>
         {/* Status Banner */}
         <View
           style={[

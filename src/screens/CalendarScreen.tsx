@@ -19,6 +19,7 @@ import {
   WEEKDAYS_SHORT_UZ,
 } from '../data/islamicDates';
 import { fetchMonthlySchedule, formatDateKey } from '../services/prayerApi';
+import { getActiveSkyState } from '../theme/skyThemes';
 import { useTheme } from '../theme/ThemeContext';
 import { DayPrayerTimes } from '../types';
 
@@ -26,6 +27,7 @@ export const CalendarScreen: React.FC = () => {
   const insets = useSafeAreaInsets();
   const { colors, isDark } = useTheme();
   const { city, settings, todayTimes } = useApp();
+  const skyTheme = getActiveSkyState(todayTimes).theme;
 
   const now = useMemo(() => new Date(), []);
   const todayKey = useMemo(() => formatDateKey(now), [now]);
@@ -82,12 +84,13 @@ export const CalendarScreen: React.FC = () => {
   return (
     <View style={[styles.root, { backgroundColor: colors.bg }]}>
       <IslamicPatternHeader
+        gradientColors={skyTheme.headerGradient}
         style={{
           paddingTop: insets.top + 12,
           paddingHorizontal: 18,
           paddingBottom: 18,
-          borderBottomLeftRadius: 24,
-          borderBottomRightRadius: 24,
+          borderBottomLeftRadius: 28,
+          borderBottomRightRadius: 28,
         }}
       >
         <View style={styles.headerTop}>
@@ -186,7 +189,7 @@ export const CalendarScreen: React.FC = () => {
             <FlatList
               data={days}
               keyExtractor={(item) => item.dateKey}
-              contentContainerStyle={{ paddingBottom: 24 }}
+              contentContainerStyle={{ paddingBottom: 112 + insets.bottom }}
               renderItem={({ item, index }) => {
                 const isToday = item.dateKey === todayKey;
                 const isFriday = item.weekdayIndex === 5;
@@ -254,7 +257,7 @@ export const CalendarScreen: React.FC = () => {
           )}
         </View>
       ) : (
-        <ScrollView contentContainerStyle={styles.eventsList}>
+        <ScrollView contentContainerStyle={[styles.eventsList, { paddingBottom: 112 + insets.bottom }]}>
           {todayTimes && (
             <View
               style={[
