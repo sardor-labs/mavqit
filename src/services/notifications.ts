@@ -13,7 +13,7 @@ const ADHAN_CHANNEL_ID = 'adhan-channel';
 const TONE_CHANNEL_ID = 'tone-channel';
 const VIBRATE_CHANNEL_ID = 'vibrate-channel';
 const SILENT_CHANNEL_ID = 'silent-channel';
-const TAHAJJUD_ALARM_CHANNEL_ID = 'tahajjud-alarm-channel';
+const TAHAJJUD_ALARM_CHANNEL_ID = 'tahajjud-alarm-channel-v2';
 const REMINDER_CHANNEL_ID = 'reminder-channel';
 
 let handlerConfigured = false;
@@ -54,11 +54,17 @@ export async function ensureNotificationChannels(): Promise<void> {
     enableVibrate: true,
   });
 
+  try {
+    await Notifications.deleteNotificationChannelAsync('tahajjud-alarm-channel');
+  } catch {
+    // Old channel may not exist
+  }
+
   await Notifications.setNotificationChannelAsync(TAHAJJUD_ALARM_CHANNEL_ID, {
     name: 'Tahajjud budilnigi',
     description: 'Tahajjud vaqtida uyg‘otuvchi kuchli budilnik ovozi',
     importance: Notifications.AndroidImportance.MAX,
-    sound: 'alarm.wav',
+    sound: 'alarm_clock.mp3',
     bypassDnd: true,
     enableVibrate: true,
     vibrationPattern: [0, 600, 250, 600, 250, 600, 250, 600],
@@ -141,7 +147,7 @@ function mapAlertMode(mode: PrayerAlertMode): {
 
 function mapTahajjudSound(key: TahajjudSoundKey): {
   channelId: string;
-  sound: 'alarm.wav' | 'adhan.wav' | 'chime_tone.wav' | undefined;
+  sound: 'alarm_clock.mp3' | 'adhan.wav' | 'chime_tone.wav' | undefined;
 } {
   switch (key) {
     case 'adhan':
@@ -152,7 +158,7 @@ function mapTahajjudSound(key: TahajjudSoundKey): {
       return { channelId: VIBRATE_CHANNEL_ID, sound: undefined };
     case 'alarm':
     default:
-      return { channelId: TAHAJJUD_ALARM_CHANNEL_ID, sound: 'alarm.wav' };
+      return { channelId: TAHAJJUD_ALARM_CHANNEL_ID, sound: 'alarm_clock.mp3' };
   }
 }
 

@@ -35,7 +35,7 @@ export const ADHAN_SOUNDS: AdhanSoundOption[] = [
 // Bundled offline notification & preview sounds
 const LOCAL_CHIME = require('../../assets/sounds/adhan.wav');
 const LOCAL_TONE = require('../../assets/sounds/chime_tone.wav');
-const LOCAL_ALARM = require('../../assets/sounds/alarm.wav');
+const LOCAL_ALARM = require('../../assets/sounds/alarm_clock.mp3');
 
 class AdhanPlayerService {
   private player: AudioPlayer | null = null;

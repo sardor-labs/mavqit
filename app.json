@@ -62,7 +62,7 @@
           "color": "#064E3B",
           "sounds": [
             "./assets/sounds/adhan.wav",
-            "./assets/sounds/alarm.wav",
+            "./assets/sounds/alarm_clock.mp3",
             "./assets/sounds/chime_tone.wav"
           ]
         }
