@@ -1,5 +1,6 @@
 import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-audio';
 import { AdhanSoundKey } from '../types';
+import { isSafeHttpsUrl } from './security';
 
 export interface AdhanSoundOption {
   key: AdhanSoundKey;
@@ -69,8 +70,13 @@ class AdhanPlayerService {
       await this.ensureAudioMode();
 
       const option = ADHAN_SOUNDS.find((o) => o.key === soundKey);
-      const source =
-        soundKey !== 'chime' && option?.remoteUrl ? option.remoteUrl : LOCAL_CHIME;
+      const safeRemote =
+        soundKey !== 'chime' &&
+        option?.remoteUrl &&
+        isSafeHttpsUrl(option.remoteUrl, ['www.islamcan.com'])
+          ? option.remoteUrl
+          : null;
+      const source = safeRemote ?? LOCAL_CHIME;
 
       // Toggle off if already playing same sound
       if (this.player && this.player.playing && this.currentKey === soundKey) {

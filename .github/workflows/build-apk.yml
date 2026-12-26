@@ -61,7 +61,7 @@ jobs:
         run: |
           if gh release view latest >/dev/null 2>&1; then
             gh release upload latest Mavqit.apk --clobber
-            gh release edit latest --title "Mavqit v3.1 (Avtomatik OTA yangilanishli)" --notes "Mavqit v3.1 — Oxirgi marta o'rnatiladigan APK! Endi barcha keyingi dizayn va funksiya yangilanishlari ilova ichida avtomatik (OTA) keladi."
+            gh release edit latest --title "Mavqit v3.2 (Xavfsiz & Mukammal · OTA)" --notes "Mavqit v3.2 — Xavfsizlik kuchaytirildi (RECORD_AUDIO olib tashlandi, HTTPS allowlist, kiritilgan ma'lumotlar tekshiruvi, ErrorBoundary), batareya tejamkor Qibla + GPS tugmasi, Usturlob yorliqlari, Taqvim oylik boshqaruv, Duolar ulashish/saqlash va Tasbeh bayram xabari."
           else
-            gh release create latest Mavqit.apk --title "Mavqit v3.1 (Avtomatik OTA yangilanishli)" --notes "Mavqit v3.1 — Oxirgi marta o'rnatiladigan APK! Endi barcha keyingi dizayn va funksiya yangilanishlari ilova ichida avtomatik (OTA) keladi."
+            gh release create latest Mavqit.apk --title "Mavqit v3.2 (Xavfsiz & Mukammal · OTA)" --notes "Mavqit v3.2 — Xavfsizlik kuchaytirildi (RECORD_AUDIO olib tashlandi, HTTPS allowlist, kiritilgan ma'lumotlar tekshiruvi, ErrorBoundary), batareya tejamkor Qibla + GPS tugmasi, Usturlob yorliqlari, Taqvim oylik boshqaruv, Duolar ulashish/saqlash va Tasbeh bayram xabari."
           fi

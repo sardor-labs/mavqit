@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import { AppState } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { ErrorBoundary } from './src/components/ErrorBoundary';
 import { AppProvider } from './src/context/AppContext';
 import { AppNavigator } from './src/navigation/AppNavigator';
 import { checkAndApplySilentUpdate } from './src/services/otaUpdates';
@@ -28,10 +29,12 @@ const AppContent: React.FC = () => {
   }, []);
 
   return (
-    <AppProvider>
-      <StatusBar style={isDark ? 'light' : 'dark'} />
-      <AppNavigator />
-    </AppProvider>
+    <ErrorBoundary>
+      <AppProvider>
+        <StatusBar style={isDark ? 'light' : 'dark'} />
+        <AppNavigator />
+      </AppProvider>
+    </ErrorBoundary>
   );
 };
 

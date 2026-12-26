@@ -2,6 +2,7 @@ import { CalculationMethod, Coordinates, Madhab, PrayerTimes } from 'adhan';
 import { PRAYER_NAMES_UZ, PRAYER_ORDER } from '../data/islamicDates';
 import { City, DayPrayerTimes, NextPrayerInfo, PrayerKey } from '../types';
 import { readJSON, STORAGE_KEYS, writeJSON } from './storage';
+import { isSafeHttpsUrl, isValidCoordinates } from './security';
 
 /**
  * Strip timezone offset suffix such as "05:51 (+05)" -> "05:51".
@@ -211,7 +212,13 @@ export async function fetchMonthlySchedule(
   const timeout = setTimeout(() => controller.abort(), 8500);
 
   try {
+    if (!isValidCoordinates(city.latitude, city.longitude)) {
+      throw new Error('Invalid coordinates');
+    }
     const url = `https://api.aladhan.com/v1/calendar/${year}/${month}?latitude=${city.latitude}&longitude=${city.longitude}&method=${method}&school=${school}`;
+    if (!isSafeHttpsUrl(url, ['api.aladhan.com'])) {
+      throw new Error('Unsafe URL blocked');
+    }
     const res = await fetch(url, { signal: controller.signal });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
 

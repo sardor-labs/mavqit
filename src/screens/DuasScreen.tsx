@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   FlatList,
   ScrollView,
+  Share,
   StyleSheet,
   Text,
   TextInput,
@@ -12,6 +13,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
 import { Ionicons } from '@expo/vector-icons';
 import { DUAS } from '../data/duas';
+import { formatDateKey } from '../services/prayerApi';
 import { readJSON, STORAGE_KEYS, writeJSON } from '../services/storage';
 import { useTheme } from '../theme/ThemeContext';
 import { DuaCategory, DuaItem } from '../types';
@@ -45,6 +47,8 @@ export const DuasScreen: React.FC = () => {
   const [progressMap, setProgressMap] = useState<Record<string, number>>({});
   const [fontScale, setFontScale] = useState(1.0);
 
+  const todayKey = useMemo(() => formatDateKey(new Date()), []);
+
   useEffect(() => {
     readJSON<string[]>(STORAGE_KEYS.DUA_FAVORITES, []).then((saved) => {
       if (Array.isArray(saved)) setFavorites(saved);
@@ -54,7 +58,12 @@ export const DuasScreen: React.FC = () => {
         setFontScale(saved);
       }
     });
-  }, []);
+    readJSON<Record<string, number>>(STORAGE_KEYS.DUA_PROGRESS_PREFIX + todayKey, {}).then(
+      (saved) => {
+        if (saved && typeof saved === 'object') setProgressMap(saved);
+      }
+    );
+  }, [todayKey]);
 
   const changeFontScale = (delta: number) => {
     setFontScale((prev) => {
@@ -82,8 +91,20 @@ export const DuasScreen: React.FC = () => {
       } else {
         void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
       }
-      return { ...prev, [id]: next };
+      const updated = { ...prev, [id]: next };
+      void writeJSON(STORAGE_KEYS.DUA_PROGRESS_PREFIX + todayKey, updated);
+      return updated;
     });
+  };
+
+  const handleShareDua = async (item: DuaItem) => {
+    try {
+      await Share.share({
+        message: `${item.title}\n\n${item.arabic}\n\nO‘qilishi:\n${item.transliteration}\n\nMa‘nosi:\n${item.meaning}\n\n— ${item.source} (Mavqit)`,
+      });
+    } catch {
+      // User dismissed share sheet
+    }
   };
 
   const showBentoHome = !selectedCat && !spotlightOnlyId && !query.trim();
@@ -341,16 +362,24 @@ export const DuasScreen: React.FC = () => {
                     <Text style={[styles.cardTitle, { color: colors.text }]}>
                       {item.title}
                     </Text>
-                    <TouchableOpacity
-                      onPress={() => toggleFavorite(item.id)}
-                      hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                    >
-                      <Ionicons
-                        name={isFav ? 'heart' : 'heart-outline'}
-                        size={21}
-                        color={isFav ? '#F87171' : colors.textMuted}
-                      />
-                    </TouchableOpacity>
+                    <View style={styles.cardHeaderActions}>
+                      <TouchableOpacity
+                        onPress={() => void handleShareDua(item)}
+                        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                      >
+                        <Ionicons name="share-outline" size={20} color={colors.gold} />
+                      </TouchableOpacity>
+                      <TouchableOpacity
+                        onPress={() => toggleFavorite(item.id)}
+                        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                      >
+                        <Ionicons
+                          name={isFav ? 'heart' : 'heart-outline'}
+                          size={21}
+                          color={isFav ? '#F87171' : colors.textMuted}
+                        />
+                      </TouchableOpacity>
+                    </View>
                   </View>
 
                   <View
@@ -624,6 +653,11 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 16,
     fontWeight: '700',
+  },
+  cardHeaderActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
   },
   arabicBox: {
     borderRadius: 12,

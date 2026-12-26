@@ -6,6 +6,7 @@ import React, {
   useMemo,
   useState,
 } from 'react';
+import { AppState } from 'react-native';
 import { DEFAULT_CITY } from '../data/cities';
 import {
   configureNotifications,
@@ -13,6 +14,7 @@ import {
   schedulePrayerNotifications,
 } from '../services/notifications';
 import { fetchMonthlySchedule, formatDateKey } from '../services/prayerApi';
+import { sanitizeCity, sanitizeSettings } from '../services/security';
 import { readJSON, STORAGE_KEYS, writeJSON } from '../services/storage';
 import {
   AppSettings,
@@ -74,29 +76,38 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [scheduledCount, setScheduledCount] = useState(0);
   const [cityPickerVisible, setCityPickerVisible] = useState(false);
   const [settingsModalVisible, setSettingsModalVisible] = useState(false);
+  const [todayKey, setTodayKey] = useState(() => formatDateKey(new Date()));
 
-  // Hydrate persisted city & settings
+  // Track midnight & month rollover even when app stays open across days
+  useEffect(() => {
+    const syncDateKey = () => {
+      const nextKey = formatDateKey(new Date());
+      setTodayKey((prev) => (prev === nextKey ? prev : nextKey));
+    };
+    const intervalId = setInterval(syncDateKey, 60 * 1000);
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') syncDateKey();
+    });
+    return () => {
+      clearInterval(intervalId);
+      sub.remove();
+    };
+  }, []);
+
+  // Hydrate persisted city & settings with strict validation
   useEffect(() => {
     configureNotifications();
     let mounted = true;
     Promise.all([
-      readJSON<City | null>(STORAGE_KEYS.CITY, null),
-      readJSON<Partial<AppSettings> | null>(STORAGE_KEYS.SETTINGS, null),
+      readJSON<unknown>(STORAGE_KEYS.CITY, null),
+      readJSON<unknown>(STORAGE_KEYS.SETTINGS, null),
     ]).then(([savedCity, savedSettings]) => {
       if (!mounted) return;
-      if (savedCity && typeof savedCity.latitude === 'number') {
-        setCityState(savedCity);
+      const validCity = sanitizeCity(savedCity);
+      if (validCity) {
+        setCityState(validCity);
       }
-      if (savedSettings) {
-        setSettings((prev) => ({
-          ...prev,
-          ...savedSettings,
-          prayerNotifications: {
-            ...prev.prayerNotifications,
-            ...(savedSettings.prayerNotifications ?? {}),
-          },
-        }));
-      }
+      setSettings(sanitizeSettings(savedSettings, DEFAULT_SETTINGS));
       setHydrated(true);
     });
     return () => {
@@ -150,11 +161,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     []
   );
 
-  // Fetch schedule when hydrated or city/method/school changes
+  const activeYearMonth = todayKey.slice(0, 7);
+
+  // Fetch schedule when hydrated, month rolls over, or city/method/school changes
   useEffect(() => {
     if (!hydrated) return;
     void loadCurrentMonth(city, settings, false);
-  }, [hydrated, city, settings.method, settings.school, loadCurrentMonth]);
+  }, [hydrated, city, activeYearMonth, settings.method, settings.school, loadCurrentMonth]);
 
   // Reschedule local notifications when schedule or notification settings change
   useEffect(() => {
@@ -239,17 +252,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   );
 
   const { todayTimes, tomorrowTimes } = useMemo(() => {
-    const now = new Date();
-    const todayKey = formatDateKey(now);
-    const tomorrowDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+    const [y, m, d] = todayKey.split('-').map((n) => parseInt(n, 10));
+    const tomorrowDate = new Date(y, m - 1, d + 1);
     const tomorrowKey = formatDateKey(tomorrowDate);
 
-    const today = monthSchedule.find((d) => d.dateKey === todayKey) ?? null;
+    const today = monthSchedule.find((item) => item.dateKey === todayKey) ?? null;
     const tomorrow =
-      monthSchedule.find((d) => d.dateKey === tomorrowKey) ??
+      monthSchedule.find((item) => item.dateKey === tomorrowKey) ??
       (nextMonthFirstDay?.dateKey === tomorrowKey ? nextMonthFirstDay : null);
     return { todayTimes: today, tomorrowTimes: tomorrow };
-  }, [monthSchedule, nextMonthFirstDay]);
+  }, [todayKey, monthSchedule, nextMonthFirstDay]);
 
   const value: AppContextValue = {
     city,

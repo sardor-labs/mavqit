@@ -1,5 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ActivityIndicator,
+  Alert,
   Animated,
   ScrollView,
   StyleSheet,
@@ -7,12 +9,14 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { useIsFocused } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
 import { Magnetometer } from 'expo-sensors';
 import { Ionicons } from '@expo/vector-icons';
 import { QiblaCompassSvg } from '../components/QiblaCompassSvg';
 import { useApp } from '../context/AppContext';
+import { detectCurrentCity } from '../services/citySearch';
 import {
   calculateDistanceToKaabaKm,
   calculateQiblaDirection,
@@ -28,14 +32,29 @@ const ALIGN_TOLERANCE_DEG = 5;
 
 export const QiblaScreen: React.FC = () => {
   const insets = useSafeAreaInsets();
+  const isFocused = useIsFocused();
   const { colors } = useTheme();
-  const { city, setCityPickerVisible } = useApp();
+  const { city, setCity, setCityPickerVisible } = useApp();
 
   const [sensorAvailable, setSensorAvailable] = useState<boolean>(true);
   const [heading, setHeading] = useState<number>(0);
+  const [locating, setLocating] = useState<boolean>(false);
   const smoothedRef = useRef<number | null>(null);
   const wasAlignedRef = useRef<boolean>(false);
   const glowAnim = useRef(new Animated.Value(0)).current;
+
+  const handleRefreshGps = async () => {
+    if (locating) return;
+    setLocating(true);
+    const res = await detectCurrentCity();
+    setLocating(false);
+    if (res.city) {
+      setCity(res.city);
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    } else if (res.error) {
+      Alert.alert('GPS', res.error);
+    }
+  };
 
   const qiblaBearing = useMemo(
     () => calculateQiblaDirection(city.latitude, city.longitude),
@@ -48,6 +67,8 @@ export const QiblaScreen: React.FC = () => {
   );
 
   useEffect(() => {
+    // Battery optimization: only run Magnetometer while Qibla tab is visible
+    if (!isFocused) return;
     let subscription: { remove: () => void } | null = null;
     let active = true;
 
@@ -79,7 +100,7 @@ export const QiblaScreen: React.FC = () => {
       active = false;
       subscription?.remove();
     };
-  }, []);
+  }, [isFocused]);
 
   const angleDiff = shortestAngleDiff(heading, qiblaBearing);
   const isAligned = sensorAvailable && Math.abs(angleDiff) <= ALIGN_TOLERANCE_DEG;
@@ -136,19 +157,36 @@ export const QiblaScreen: React.FC = () => {
               Usturlob Medalyon · {cardinalDirectionUz(qiblaBearing)}
             </Text>
           </View>
-          <TouchableOpacity
-            activeOpacity={0.8}
-            onPress={() => setCityPickerVisible(true)}
-            style={[
-              styles.cityPill,
-              { backgroundColor: colors.surface, borderColor: colors.border },
-            ]}
-          >
-            <Ionicons name="location" size={14} color={colors.gold} />
-            <Text style={[styles.cityText, { color: colors.text }]} numberOfLines={1}>
-              {city.uzName}
-            </Text>
-          </TouchableOpacity>
+          <View style={styles.rightBtns}>
+            <TouchableOpacity
+              activeOpacity={0.8}
+              onPress={handleRefreshGps}
+              disabled={locating}
+              style={[
+                styles.gpsMiniBtn,
+                { backgroundColor: colors.surface, borderColor: colors.border },
+              ]}
+            >
+              {locating ? (
+                <ActivityIndicator size="small" color={colors.gold} />
+              ) : (
+                <Ionicons name="locate" size={16} color={colors.gold} />
+              )}
+            </TouchableOpacity>
+            <TouchableOpacity
+              activeOpacity={0.8}
+              onPress={() => setCityPickerVisible(true)}
+              style={[
+                styles.cityPill,
+                { backgroundColor: colors.surface, borderColor: colors.border },
+              ]}
+            >
+              <Ionicons name="location" size={14} color={colors.gold} />
+              <Text style={[styles.cityText, { color: colors.text }]} numberOfLines={1}>
+                {city.uzName}
+              </Text>
+            </TouchableOpacity>
+          </View>
         </View>
 
         {/* Radiant Modernized 1D Usturlob Medalyon Compass */}
@@ -241,6 +279,19 @@ const styles = StyleSheet.create({
   subtitle: {
     fontSize: 12.5,
     marginTop: 2,
+  },
+  rightBtns: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 7,
+  },
+  gpsMiniBtn: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   cityPill: {
     flexDirection: 'row',

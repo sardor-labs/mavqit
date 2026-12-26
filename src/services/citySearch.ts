@@ -1,6 +1,7 @@
 import * as Location from 'expo-location';
 import { CURATED_CITIES } from '../data/cities';
 import { City } from '../types';
+import { isSafeHttpsUrl, sanitizeSearchQuery } from './security';
 
 function normalizeText(str: string): string {
   return str
@@ -42,7 +43,7 @@ interface OpenMeteoResult {
 }
 
 export async function searchCitiesWorldwide(query: string): Promise<City[]> {
-  const trimmed = query.trim();
+  const trimmed = sanitizeSearchQuery(query);
   const localMatches = filterCuratedCities(trimmed);
   if (trimmed.length < 2) {
     return localMatches;
@@ -55,6 +56,9 @@ export async function searchCitiesWorldwide(query: string): Promise<City[]> {
     const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(
       trimmed
     )}&count=15&language=en&format=json`;
+    if (!isSafeHttpsUrl(url, ['geocoding-api.open-meteo.com'])) {
+      return localMatches;
+    }
     const res = await fetch(url, { signal: controller.signal });
     if (!res.ok) return localMatches;
 

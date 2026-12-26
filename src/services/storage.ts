@@ -9,6 +9,7 @@ export const STORAGE_KEYS = {
   DUA_FAVORITES: '@namoz/dua_favorites_v1',
   PRAYED_PREFIX: '@namoz/prayed_v1_',
   DUA_FONT_SCALE: '@namoz/dua_font_scale_v1',
+  DUA_PROGRESS_PREFIX: '@namoz/dua_progress_v1_',
 };
 
 export async function readJSON<T>(key: string, fallback: T): Promise<T> {

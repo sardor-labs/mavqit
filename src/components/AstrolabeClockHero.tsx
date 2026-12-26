@@ -84,6 +84,14 @@ function subtractMinutes(hhmm: string, mins: number): string {
   return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
 }
 
+const SHORT_PRAYER_LABELS: Record<NotifiablePrayerKey, string> = {
+  Fajr: 'Bom',
+  Dhuhr: 'Pesh',
+  Asr: 'Asr',
+  Maghrib: 'Shom',
+  Isha: 'Xuf',
+};
+
 export const AstrolabeClockHero: React.FC<AstrolabeClockHeroProps> = ({
   insetTop,
   cityName,
@@ -127,7 +135,14 @@ export const AstrolabeClockHero: React.FC<AstrolabeClockHeroProps> = ({
       const deg = hoursToAngleDeg(h);
       const pos = polar(CX, CY, NODE_R, deg);
       const labelPos = polar(CX, CY, NODE_R - 20, deg);
-      return { key: pk, pos, labelPos, deg, name: PRAYER_NAMES_UZ[pk] };
+      return {
+        key: pk,
+        pos,
+        labelPos,
+        deg,
+        name: PRAYER_NAMES_UZ[pk],
+        short: SHORT_PRAYER_LABELS[pk],
+      };
     });
 
     return { dayArc: dArc, nightArc: nArc, prayerNodes: nodes };
@@ -330,6 +345,16 @@ export const AstrolabeClockHero: React.FC<AstrolabeClockHeroProps> = ({
                   stroke="#050507"
                   strokeWidth={1}
                 />
+                <SvgText
+                  x={n.labelPos.x}
+                  y={n.labelPos.y + 3}
+                  fontSize={8.5}
+                  fontWeight={isNextNode ? '800' : '600'}
+                  fill={isNextNode ? '#FFFBEB' : 'rgba(245,213,118,0.68)'}
+                  textAnchor="middle"
+                >
+                  {n.short}
+                </SvgText>
               </G>
             );
           })}

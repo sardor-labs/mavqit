@@ -372,6 +372,37 @@ export const CalendarScreen: React.FC = () => {
         </ScrollView>
       ) : (
         <View style={styles.flex}>
+          {/* Month Switcher Bar inside Oylik Jadval */}
+          <View
+            style={[
+              styles.tableMonthBar,
+              { backgroundColor: colors.surface, borderBottomColor: colors.border },
+            ]}
+          >
+            <TouchableOpacity
+              onPress={() => changeMonth(-1)}
+              style={[styles.arrowBtn, { backgroundColor: colors.surfaceAlt }]}
+            >
+              <Ionicons name="chevron-back" size={18} color={colors.gold} />
+            </TouchableOpacity>
+            <View style={{ alignItems: 'center' }}>
+              <Text style={[styles.tableMonthTitle, { color: colors.text }]}>
+                {GREGORIAN_MONTHS_UZ[viewMonth - 1]} {viewYear}
+              </Text>
+              {hijriHero.title ? (
+                <Text style={[styles.tableMonthHijri, { color: colors.goldText }]}>
+                  {hijriHero.title}
+                </Text>
+              ) : null}
+            </View>
+            <TouchableOpacity
+              onPress={() => changeMonth(1)}
+              style={[styles.arrowBtn, { backgroundColor: colors.surfaceAlt }]}
+            >
+              <Ionicons name="chevron-forward" size={18} color={colors.gold} />
+            </TouchableOpacity>
+          </View>
+
           <View
             style={[
               styles.tableHeader,
@@ -642,6 +673,23 @@ const styles = StyleSheet.create({
     fontSize: 12.5,
     lineHeight: 18,
     marginTop: 3,
+  },
+  tableMonthBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderBottomWidth: 1,
+  },
+  tableMonthTitle: {
+    fontSize: 15,
+    fontWeight: '800',
+  },
+  tableMonthHijri: {
+    fontSize: 11.5,
+    fontWeight: '600',
+    marginTop: 1,
   },
   tableHeader: {
     flexDirection: 'row',

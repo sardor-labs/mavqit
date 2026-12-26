@@ -57,6 +57,26 @@ export const TasbihScreen: React.FC = () => {
   const [dailyTotal, setDailyTotal] = useState(0);
   const [allTimeTotal, setAllTimeTotal] = useState(0);
   const [loaded, setLoaded] = useState(false);
+  const [milestoneMsg, setMilestoneMsg] = useState<string | null>(null);
+  const toastOpacity = useRef(new Animated.Value(0)).current;
+  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const showMilestone = (msg: string) => {
+    setMilestoneMsg(msg);
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    Animated.timing(toastOpacity, { toValue: 1, duration: 200, useNativeDriver: true }).start();
+    toastTimerRef.current = setTimeout(() => {
+      Animated.timing(toastOpacity, { toValue: 0, duration: 300, useNativeDriver: true }).start(() => {
+        setMilestoneMsg(null);
+      });
+    }, 2200);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    };
+  }, []);
 
   const scaleAnim = useRef(new Animated.Value(1)).current;
   const ripple1Scale = useRef(new Animated.Value(0.88)).current;
@@ -131,6 +151,7 @@ export const TasbihScreen: React.FC = () => {
     if (target > 0 && nextCount >= target) {
       setCount(0);
       setRounds((r) => r + 1);
+      showMilestone(`Mashaalloh! ${target} marta bajarildi ✓`);
       if (settings.tasbihHaptic) {
         void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       }
@@ -457,6 +478,19 @@ export const TasbihScreen: React.FC = () => {
           </View>
         </View>
       </ScrollView>
+
+      {milestoneMsg && (
+        <Animated.View
+          pointerEvents="none"
+          style={[
+            styles.milestoneToast,
+            { opacity: toastOpacity, bottom: 92 + insets.bottom },
+          ]}
+        >
+          <Ionicons name="checkmark-circle" size={17} color="#050507" />
+          <Text style={styles.milestoneText}>{milestoneMsg}</Text>
+        </Animated.View>
+      )}
     </View>
   );
 };
@@ -613,5 +647,26 @@ const styles = StyleSheet.create({
     fontSize: 11.5,
     marginTop: 2,
     fontWeight: '600',
+  },
+  milestoneToast: {
+    position: 'absolute',
+    alignSelf: 'center',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 7,
+    backgroundColor: '#34D399',
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderRadius: 99,
+    elevation: 10,
+    shadowColor: '#10B981',
+    shadowOpacity: 0.4,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 4 },
+  },
+  milestoneText: {
+    color: '#050507',
+    fontSize: 13,
+    fontWeight: '800',
   },
 });
