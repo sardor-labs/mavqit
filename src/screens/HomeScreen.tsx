@@ -37,7 +37,7 @@ const EMPTY_PRAYED: PrayedMap = {
 
 export const HomeScreen: React.FC = () => {
   const insets = useSafeAreaInsets();
-  const { colors, isDark, toggleTheme } = useTheme();
+  const { colors } = useTheme();
   const {
     city,
     settings,
@@ -88,7 +88,7 @@ export const HomeScreen: React.FC = () => {
   useEffect(() => {
     const id = setInterval(() => {
       setNow(new Date());
-    }, 1000);
+    }, 15000);
     return () => clearInterval(id);
   }, []);
 
@@ -118,6 +118,13 @@ export const HomeScreen: React.FC = () => {
     [prayedMap]
   );
 
+  const handleTogglePrayerNotif = useCallback(
+    (pk: NotifiablePrayerKey) => {
+      void togglePrayerNotification(pk);
+    },
+    [togglePrayerNotification]
+  );
+
   const handleRefresh = async () => {
     setRefreshing(true);
     await refreshSchedule(true);
@@ -144,15 +151,14 @@ export const HomeScreen: React.FC = () => {
           hijriLabel={hijriLabel}
           gregorianLabel={gregorianLabel}
           todayTimes={todayTimes}
+          tomorrowTimes={tomorrowTimes}
           nextInfo={nextInfo}
           now={now}
           school={settings.school}
           isOffline={isOffline}
-          isDark={isDark}
           playingAzon={playingAzon}
           onPressCity={() => setCityPickerVisible(true)}
           onPressAzon={() => adhanPlayer.play(settings.adhanSound)}
-          onPressTheme={toggleTheme}
           onPressSettings={() => setSettingsModalVisible(true)}
         />
 
@@ -214,9 +220,7 @@ export const HomeScreen: React.FC = () => {
                   school={settings.school}
                   isNotificationEnabled={isNotifOn}
                   notificationsMasterEnabled={settings.notificationsEnabled}
-                  onToggleNotification={(pk) => {
-                    void togglePrayerNotification(pk);
-                  }}
+                  onToggleNotification={handleTogglePrayerNotif}
                 />
               );
             })

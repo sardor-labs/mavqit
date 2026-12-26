@@ -31,7 +31,7 @@ interface QiblaCompassSvgProps {
  * 8-point Rub el Hizb engraving, sapphire crystal reflection,
  * and radiant emerald glow ignition when aligned with Qibla.
  */
-export const QiblaCompassSvg: React.FC<QiblaCompassSvgProps> = ({
+export const QiblaCompassSvg: React.FC<QiblaCompassSvgProps> = React.memo(({
   heading,
   qiblaBearing,
   isAligned,
@@ -369,7 +369,7 @@ export const QiblaCompassSvg: React.FC<QiblaCompassSvgProps> = ({
       </Svg>
     </View>
   );
-};
+});
 
 const styles = StyleSheet.create({
   wrap: {

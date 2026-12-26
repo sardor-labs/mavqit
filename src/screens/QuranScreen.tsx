@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
@@ -45,6 +45,185 @@ function normalizeSearch(s: string): string {
     .replace(/['‘’`ʻʼ´]/g, '')
     .trim();
 }
+
+interface SurahRowItemProps {
+  item: SurahMeta;
+  surfaceColor: string;
+  borderColor: string;
+  goldSoftColor: string;
+  goldTextColor: string;
+  textColor: string;
+  textMutedColor: string;
+  onPress: (surah: SurahMeta) => void;
+}
+
+const SurahRowItem = memo<SurahRowItemProps>(
+  ({
+    item,
+    surfaceColor,
+    borderColor,
+    goldSoftColor,
+    goldTextColor,
+    textColor,
+    textMutedColor,
+    onPress,
+  }) => (
+    <TouchableOpacity
+      activeOpacity={0.78}
+      onPress={() => onPress(item)}
+      style={[
+        styles.surahRow,
+        { backgroundColor: surfaceColor, borderColor },
+      ]}
+    >
+      <View
+        style={[
+          styles.surahNumBox,
+          { backgroundColor: goldSoftColor, borderColor },
+        ]}
+      >
+        <Text style={[styles.surahNumText, { color: goldTextColor }]}>
+          {item.number}
+        </Text>
+      </View>
+      <View style={{ flex: 1, paddingRight: 10 }}>
+        <Text style={[styles.surahUzName, { color: textColor }]}>{item.uzName}</Text>
+        <Text style={[styles.surahMeta, { color: textMutedColor }]}>
+          {item.revelationType} · {item.ayahCount} oyat
+        </Text>
+      </View>
+      <Text style={[styles.surahArabic, { color: goldTextColor }]}>
+        {item.arabicName}
+      </Text>
+    </TouchableOpacity>
+  )
+);
+
+interface AyahRowItemProps {
+  item: QuranAyah;
+  index: number;
+  isPlayingThis: boolean;
+  isAudioPlaying: boolean;
+  isBookmarked: boolean;
+  script: 'latin' | 'cyrillic';
+  showTranslation: boolean;
+  fontScale: number;
+  surfaceColor: string;
+  borderColor: string;
+  goldColor: string;
+  goldSoftColor: string;
+  goldTextColor: string;
+  textColor: string;
+  textMutedColor: string;
+  onSelectAyah: (ayahNumberInSurah: number) => void;
+  onTogglePlay: (index: number, ayahNumberInSurah: number, isPlayingThis: boolean) => void;
+  onToggleBookmark: (ayahNumberInSurah: number) => void;
+  onShare: (item: QuranAyah) => void;
+}
+
+const AyahRowItem = memo<AyahRowItemProps>(
+  ({
+    item,
+    index,
+    isPlayingThis,
+    isAudioPlaying,
+    isBookmarked,
+    script,
+    showTranslation,
+    fontScale,
+    surfaceColor,
+    borderColor,
+    goldColor,
+    goldSoftColor,
+    goldTextColor,
+    textColor,
+    textMutedColor,
+    onSelectAyah,
+    onTogglePlay,
+    onToggleBookmark,
+    onShare,
+  }) => {
+    const translation = script === 'latin' ? item.uzLatin : item.uzCyrillic;
+    return (
+      <TouchableOpacity
+        activeOpacity={0.9}
+        onPress={() => onSelectAyah(item.numberInSurah)}
+        style={[
+          styles.ayahCard,
+          {
+            backgroundColor: isPlayingThis ? goldSoftColor : surfaceColor,
+            borderColor: isPlayingThis ? goldColor : borderColor,
+            borderWidth: isPlayingThis ? 1.5 : 1,
+          },
+        ]}
+      >
+        <View style={styles.ayahTop}>
+          <View style={[styles.ayahNumPill, { backgroundColor: goldSoftColor }]}>
+            <Text style={[styles.ayahNumText, { color: goldTextColor }]}>
+              {item.numberInSurah}
+            </Text>
+          </View>
+          <View style={styles.ayahActions}>
+            <TouchableOpacity
+              onPress={() => onTogglePlay(index, item.numberInSurah, isPlayingThis)}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            >
+              <Ionicons
+                name={isPlayingThis && isAudioPlaying ? 'pause-circle' : 'play-circle-outline'}
+                size={24}
+                color={goldColor}
+              />
+            </TouchableOpacity>
+            <TouchableOpacity
+              onPress={() => onToggleBookmark(item.numberInSurah)}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            >
+              <Ionicons
+                name={isBookmarked ? 'bookmark' : 'bookmark-outline'}
+                size={20}
+                color={isBookmarked ? goldColor : textMutedColor}
+              />
+            </TouchableOpacity>
+            <TouchableOpacity
+              onPress={() => onShare(item)}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            >
+              <Ionicons name="share-outline" size={19} color={textMutedColor} />
+            </TouchableOpacity>
+          </View>
+        </View>
+
+        <Text
+          style={[
+            styles.ayahArabic,
+            {
+              color: textColor,
+              fontSize: Math.round(25 * fontScale),
+              lineHeight: Math.round(46 * fontScale),
+            },
+          ]}
+        >
+          {item.arabic}
+        </Text>
+
+        {showTranslation && translation ? (
+          <Text
+            style={[
+              styles.ayahTranslation,
+              {
+                color: textMutedColor,
+                fontSize: Math.round(14 * fontScale),
+                lineHeight: Math.round(22 * fontScale),
+              },
+            ]}
+          >
+            {translation}
+          </Text>
+        ) : null}
+      </TouchableOpacity>
+    );
+  }
+);
 
 export const QuranScreen: React.FC = () => {
   const insets = useSafeAreaInsets();
@@ -100,7 +279,7 @@ export const QuranScreen: React.FC = () => {
     });
   };
 
-  const openSurah = async (surah: SurahMeta, scrollToAyah?: number) => {
+  const openSurah = useCallback(async (surah: SurahMeta, scrollToAyah?: number) => {
     setSelectedSurah(surah);
     setAyahs([]);
     setLoading(true);
@@ -119,15 +298,15 @@ export const QuranScreen: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
-  const saveLastRead = (surahNumber: number, ayahNumberInSurah: number) => {
+  const saveLastRead = useCallback((surahNumber: number, ayahNumberInSurah: number) => {
     const next: LastRead = { surahNumber, ayahNumberInSurah };
     setLastRead(next);
     void writeJSON(STORAGE_KEYS.QURAN_LAST_READ, next);
-  };
+  }, []);
 
-  const toggleBookmark = (surahNumber: number, ayahNumberInSurah: number) => {
+  const toggleBookmark = useCallback((surahNumber: number, ayahNumberInSurah: number) => {
     const key = `${surahNumber}:${ayahNumberInSurah}`;
     setBookmarks((prev) => {
       const next = prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key];
@@ -135,18 +314,72 @@ export const QuranScreen: React.FC = () => {
       return next;
     });
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-  };
+  }, []);
 
-  const handleShareAyah = async (surah: SurahMeta, item: QuranAyah) => {
-    const trans = prefs.script === 'latin' ? item.uzLatin : item.uzCyrillic;
-    try {
-      await Share.share({
-        message: `${surah.uzName} surasi, ${item.numberInSurah}-oyat\n\n${item.arabic}\n\n${trans}\n\n(Mavqit · Shayx Muhammad Sodiq tarjimasi)`,
-      });
-    } catch {
-      // Dismissed
-    }
-  };
+  const handleShareAyah = useCallback(
+    async (surah: SurahMeta, item: QuranAyah) => {
+      const trans = prefs.script === 'latin' ? item.uzLatin : item.uzCyrillic;
+      try {
+        await Share.share({
+          message: `${surah.uzName} surasi, ${item.numberInSurah}-oyat\n\n${item.arabic}\n\n${trans}\n\n(Mavqit · Shayx Muhammad Sodiq tarjimasi)`,
+        });
+      } catch {
+        // Dismissed
+      }
+    },
+    [prefs.script]
+  );
+
+  const handleSelectSurahRow = useCallback(
+    (surah: SurahMeta) => {
+      void openSurah(surah);
+    },
+    [openSurah]
+  );
+
+  const handleSelectAyah = useCallback(
+    (ayahNumberInSurah: number) => {
+      if (!selectedSurah) return;
+      saveLastRead(selectedSurah.number, ayahNumberInSurah);
+    },
+    [selectedSurah, saveLastRead]
+  );
+
+  const handleTogglePlayAyah = useCallback(
+    (index: number, ayahNumberInSurah: number, isPlayingThis: boolean) => {
+      if (!selectedSurah) return;
+      saveLastRead(selectedSurah.number, ayahNumberInSurah);
+      if (isPlayingThis) {
+        quranPlayer.togglePlayPause();
+      } else {
+        void quranPlayer.playAyah(
+          selectedSurah.number,
+          selectedSurah.uzName,
+          ayahs,
+          index
+        );
+      }
+    },
+    [selectedSurah, ayahs, saveLastRead]
+  );
+
+  const handleToggleBookmarkAyah = useCallback(
+    (ayahNumberInSurah: number) => {
+      if (!selectedSurah) return;
+      toggleBookmark(selectedSurah.number, ayahNumberInSurah);
+    },
+    [selectedSurah, toggleBookmark]
+  );
+
+  const handleShareCurrentAyah = useCallback(
+    (item: QuranAyah) => {
+      if (!selectedSurah) return;
+      void handleShareAyah(selectedSurah, item);
+    },
+    [selectedSurah, handleShareAyah]
+  );
+
+  const bookmarkSet = useMemo(() => new Set(bookmarks), [bookmarks]);
 
   const filteredSurahs = useMemo(() => {
     const q = normalizeSearch(query);
@@ -417,6 +650,10 @@ export const QuranScreen: React.FC = () => {
             data={ayahs}
             keyExtractor={(item) => String(item.number)}
             onScrollToIndexFailed={() => {}}
+            initialNumToRender={12}
+            maxToRenderPerBatch={10}
+            windowSize={7}
+            removeClippedSubviews
             contentContainerStyle={{
               paddingHorizontal: 16,
               paddingTop: 12,
@@ -437,104 +674,34 @@ export const QuranScreen: React.FC = () => {
               ) : undefined
             }
             renderItem={({ item, index }) => {
-              const isPlayingThis =
+              const isPlayingThis = Boolean(
                 playerState?.active &&
-                playerState.surahNumber === selectedSurah.number &&
-                playerState.ayahIndex === index;
-              const bmKey = `${selectedSurah.number}:${item.numberInSurah}`;
-              const isBm = bookmarks.includes(bmKey);
-              const translation =
-                prefs.script === 'latin' ? item.uzLatin : item.uzCyrillic;
-
+                  playerState.surahNumber === selectedSurah.number &&
+                  playerState.ayahIndex === index
+              );
+              const isBm = bookmarkSet.has(`${selectedSurah.number}:${item.numberInSurah}`);
               return (
-                <TouchableOpacity
-                  activeOpacity={0.9}
-                  onPress={() => saveLastRead(selectedSurah.number, item.numberInSurah)}
-                  style={[
-                    styles.ayahCard,
-                    {
-                      backgroundColor: isPlayingThis ? colors.goldSoft : colors.surface,
-                      borderColor: isPlayingThis ? colors.gold : colors.border,
-                      borderWidth: isPlayingThis ? 1.5 : 1,
-                    },
-                  ]}
-                >
-                  <View style={styles.ayahTop}>
-                    <View style={[styles.ayahNumPill, { backgroundColor: colors.goldSoft }]}>
-                      <Text style={[styles.ayahNumText, { color: colors.goldText }]}>
-                        {item.numberInSurah}
-                      </Text>
-                    </View>
-                    <View style={styles.ayahActions}>
-                      <TouchableOpacity
-                        onPress={() => {
-                          saveLastRead(selectedSurah.number, item.numberInSurah);
-                          if (isPlayingThis) {
-                            quranPlayer.togglePlayPause();
-                          } else {
-                            void quranPlayer.playAyah(
-                              selectedSurah.number,
-                              selectedSurah.uzName,
-                              ayahs,
-                              index
-                            );
-                          }
-                        }}
-                        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                      >
-                        <Ionicons
-                          name={isPlayingThis && playerState?.playing ? 'pause-circle' : 'play-circle-outline'}
-                          size={24}
-                          color={colors.gold}
-                        />
-                      </TouchableOpacity>
-                      <TouchableOpacity
-                        onPress={() => toggleBookmark(selectedSurah.number, item.numberInSurah)}
-                        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                      >
-                        <Ionicons
-                          name={isBm ? 'bookmark' : 'bookmark-outline'}
-                          size={20}
-                          color={isBm ? colors.gold : colors.textMuted}
-                        />
-                      </TouchableOpacity>
-                      <TouchableOpacity
-                        onPress={() => void handleShareAyah(selectedSurah, item)}
-                        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                      >
-                        <Ionicons name="share-outline" size={19} color={colors.textMuted} />
-                      </TouchableOpacity>
-                    </View>
-                  </View>
-
-                  <Text
-                    style={[
-                      styles.ayahArabic,
-                      {
-                        color: colors.text,
-                        fontSize: Math.round(25 * prefs.fontScale),
-                        lineHeight: Math.round(46 * prefs.fontScale),
-                      },
-                    ]}
-                  >
-                    {item.arabic}
-                  </Text>
-
-                  {prefs.showTranslation && translation ? (
-                    <Text
-                      style={[
-                        styles.ayahTranslation,
-                        {
-                          color: colors.textMuted,
-                          fontSize: Math.round(14 * prefs.fontScale),
-                          lineHeight: Math.round(22 * prefs.fontScale),
-                        },
-                      ]}
-                    >
-                      {translation}
-                    </Text>
-                  ) : null}
-                </TouchableOpacity>
+                <AyahRowItem
+                  item={item}
+                  index={index}
+                  isPlayingThis={isPlayingThis}
+                  isAudioPlaying={Boolean(playerState?.playing)}
+                  isBookmarked={isBm}
+                  script={prefs.script}
+                  showTranslation={prefs.showTranslation}
+                  fontScale={prefs.fontScale}
+                  surfaceColor={colors.surface}
+                  borderColor={colors.border}
+                  goldColor={colors.gold}
+                  goldSoftColor={colors.goldSoft}
+                  goldTextColor={colors.goldText}
+                  textColor={colors.text}
+                  textMutedColor={colors.textMuted}
+                  onSelectAyah={handleSelectAyah}
+                  onTogglePlay={handleTogglePlayAyah}
+                  onToggleBookmark={handleToggleBookmarkAyah}
+                  onShare={handleShareCurrentAyah}
+                />
               );
             }}
           />
@@ -602,6 +769,10 @@ export const QuranScreen: React.FC = () => {
       <FlatList
         data={filteredSurahs}
         keyExtractor={(item) => String(item.number)}
+        initialNumToRender={12}
+        maxToRenderPerBatch={10}
+        windowSize={7}
+        removeClippedSubviews
         contentContainerStyle={{
           paddingHorizontal: 16,
           paddingBottom: (isPlayerVisible ? 205 : 112) + insets.bottom,
@@ -642,29 +813,16 @@ export const QuranScreen: React.FC = () => {
           </View>
         }
         renderItem={({ item }) => (
-          <TouchableOpacity
-            activeOpacity={0.78}
-            onPress={() => void openSurah(item)}
-            style={[
-              styles.surahRow,
-              { backgroundColor: colors.surface, borderColor: colors.border },
-            ]}
-          >
-            <View style={[styles.surahNumBox, { backgroundColor: colors.goldSoft, borderColor: colors.border }]}>
-              <Text style={[styles.surahNumText, { color: colors.goldText }]}>
-                {item.number}
-              </Text>
-            </View>
-            <View style={{ flex: 1, paddingRight: 10 }}>
-              <Text style={[styles.surahUzName, { color: colors.text }]}>{item.uzName}</Text>
-              <Text style={[styles.surahMeta, { color: colors.textMuted }]}>
-                {item.revelationType} · {item.ayahCount} oyat
-              </Text>
-            </View>
-            <Text style={[styles.surahArabic, { color: colors.goldText }]}>
-              {item.arabicName}
-            </Text>
-          </TouchableOpacity>
+          <SurahRowItem
+            item={item}
+            surfaceColor={colors.surface}
+            borderColor={colors.border}
+            goldSoftColor={colors.goldSoft}
+            goldTextColor={colors.goldText}
+            textColor={colors.text}
+            textMutedColor={colors.textMuted}
+            onPress={handleSelectSurahRow}
+          />
         )}
       />
 

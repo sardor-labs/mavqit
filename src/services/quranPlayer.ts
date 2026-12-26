@@ -2,7 +2,7 @@ import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-aud
 import { QuranAyah } from './quranApi';
 import { isSafeHttpsUrl } from './security';
 
-export const PLAYBACK_SPEEDS = [0.75, 0.85, 1.0, 1.25] as const;
+export const PLAYBACK_SPEEDS = [0.5, 0.75, 1.0, 1.25] as const;
 export type PlaybackSpeed = (typeof PLAYBACK_SPEEDS)[number];
 
 export interface QuranPlayerState {

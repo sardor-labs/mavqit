@@ -40,6 +40,7 @@ export const QiblaScreen: React.FC = () => {
   const [heading, setHeading] = useState<number>(0);
   const [locating, setLocating] = useState<boolean>(false);
   const smoothedRef = useRef<number | null>(null);
+  const lastReportedHeadingRef = useRef<number | null>(null);
   const wasAlignedRef = useRef<boolean>(false);
   const glowAnim = useRef(new Animated.Value(0)).current;
 
@@ -89,7 +90,13 @@ export const QiblaScreen: React.FC = () => {
           } else {
             smoothedRef.current = smoothAngle(smoothedRef.current, raw, 0.22);
           }
-          setHeading(smoothedRef.current);
+          if (
+            lastReportedHeadingRef.current === null ||
+            Math.abs(shortestAngleDiff(lastReportedHeadingRef.current, smoothedRef.current)) >= 0.7
+          ) {
+            lastReportedHeadingRef.current = smoothedRef.current;
+            setHeading(smoothedRef.current);
+          }
         });
       } catch {
         if (active) setSensorAvailable(false);

@@ -2,14 +2,16 @@ import React, { useEffect, useState } from 'react';
 import {
   Alert,
   Modal,
-  SafeAreaView,
+  Platform,
   ScrollView,
+  StatusBar,
   StyleSheet,
   Switch,
   Text,
   TouchableOpacity,
   View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { CALCULATION_METHODS } from '../data/islamicDates';
 import { useApp } from '../context/AppContext';
@@ -24,13 +26,27 @@ interface SettingsModalProps {
   onClose: () => void;
 }
 
+const SHORT_ADHAN_LABELS: Record<AdhanSoundKey, { title: string; sub: string }> = {
+  makkah: { title: 'Makka', sub: 'Onlayn' },
+  madinah: { title: 'Madina', sub: 'Onlayn' },
+  chime: { title: 'Oflayn', sub: 'Mayin ovoz' },
+};
+
 export const SettingsModal: React.FC<SettingsModalProps> = ({ visible, onClose }) => {
+  const insets = useSafeAreaInsets();
+  const topInset = Math.max(
+    insets.top,
+    Platform.OS === 'android' ? StatusBar.currentHeight ?? 36 : 0
+  );
   const { colors, isDark, setThemeMode } = useTheme();
   const { city, settings, updateSettings, enableNotifications, scheduledCount } = useApp();
   const [playingKey, setPlayingKey] = useState<AdhanSoundKey | null>(null);
   const [sendingTest, setSendingTest] = useState(false);
   const [checkingUpdate, setCheckingUpdate] = useState(false);
+  const [methodsExpanded, setMethodsExpanded] = useState(false);
   const otaMeta = getOtaMeta();
+  const selectedMethod =
+    CALCULATION_METHODS.find((m) => m.id === settings.method) ?? CALCULATION_METHODS[0];
 
   const handleCheckUpdate = async () => {
     setCheckingUpdate(true);
@@ -50,6 +66,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ visible, onClose }
   useEffect(() => {
     if (!visible) {
       adhanPlayer.stop();
+      setMethodsExpanded(false);
     }
   }, [visible]);
 
@@ -79,7 +96,16 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ visible, onClose }
 
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
-      <SafeAreaView style={[styles.root, { backgroundColor: colors.bg }]}>
+      <View
+        style={[
+          styles.root,
+          {
+            backgroundColor: colors.bg,
+            paddingTop: topInset + 8,
+            paddingBottom: Math.max(insets.bottom, 20),
+          },
+        ]}
+      >
         <View style={[styles.header, { borderBottomColor: colors.border }]}>
           <Text style={[styles.title, { color: colors.text }]}>Sozlamalar</Text>
           <TouchableOpacity onPress={onClose} style={styles.closeBtn}>
@@ -87,19 +113,19 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ visible, onClose }
           </TouchableOpacity>
         </View>
 
-        <ScrollView contentContainerStyle={styles.content}>
+        <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
           {/* Theme */}
           <Text style={[styles.sectionTitle, { color: colors.textMuted }]}>Ko‘rinish</Text>
           <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
             <View style={styles.rowBetween}>
               <View style={styles.rowLeft}>
                 <View style={[styles.iconBox, { backgroundColor: colors.surfaceAlt }]}>
-                  <Ionicons name={isDark ? 'moon' : 'sunny'} size={18} color={colors.gold} />
+                  <Ionicons name={isDark ? 'moon' : 'sunny'} size={17} color={colors.gold} />
                 </View>
                 <View>
                   <Text style={[styles.rowTitle, { color: colors.text }]}>Tungi (qorong‘u) rejim</Text>
                   <Text style={[styles.rowSub, { color: colors.textMuted }]}>
-                    {isDark ? 'Qorong‘u zumrad mavzu faol' : 'Yorug‘ zumrad mavzu faol'}
+                    {isDark ? 'AMOLED qora va oltin' : 'Yorug‘ krem va oltin'}
                   </Text>
                 </View>
               </View>
@@ -223,87 +249,144 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ visible, onClose }
             </TouchableOpacity>
           </View>
 
-          {/* Adhan Audio Preview */}
+          {/* Adhan Audio Preview (Compact 3-column grid + single preview button) */}
           <Text style={[styles.sectionTitle, { color: colors.textMuted }]}>Azon ovozi</Text>
           <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-            {ADHAN_SOUNDS.map((sound, idx) => {
-              const isSelected = settings.adhanSound === sound.key;
-              const isPlaying = playingKey === sound.key;
-              return (
-                <View key={sound.key}>
-                  {idx > 0 && <View style={[styles.divider, { backgroundColor: colors.border }]} />}
-                  <View style={styles.soundRow}>
-                    <TouchableOpacity
-                      style={styles.soundSelect}
-                      onPress={() => updateSettings({ adhanSound: sound.key })}
+            <View style={styles.soundGrid}>
+              {ADHAN_SOUNDS.map((sound) => {
+                const isSelected = settings.adhanSound === sound.key;
+                const short = SHORT_ADHAN_LABELS[sound.key];
+                return (
+                  <TouchableOpacity
+                    key={sound.key}
+                    activeOpacity={0.8}
+                    onPress={() => {
+                      if (playingKey && playingKey !== sound.key) {
+                        adhanPlayer.stop();
+                      }
+                      updateSettings({ adhanSound: sound.key });
+                    }}
+                    style={[
+                      styles.soundPill,
+                      {
+                        backgroundColor: isSelected ? colors.primary : colors.surfaceAlt,
+                        borderColor: isSelected ? colors.gold : colors.border,
+                      },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.soundPillTitle,
+                        { color: isSelected ? colors.primaryText : colors.text },
+                      ]}
+                      numberOfLines={1}
                     >
-                      <Ionicons
-                        name={isSelected ? 'radio-button-on' : 'radio-button-off'}
-                        size={20}
-                        color={isSelected ? colors.primaryLight : colors.textMuted}
-                      />
-                      <View style={{ marginLeft: 10, flex: 1 }}>
-                        <Text style={[styles.rowTitle, { color: colors.text }]}>{sound.label}</Text>
+                      {short.title}
+                    </Text>
+                    <Text
+                      style={[
+                        styles.soundPillSub,
+                        {
+                          color: isSelected ? colors.primaryText : colors.textMuted,
+                          opacity: isSelected ? 0.85 : 1,
+                        },
+                      ]}
+                      numberOfLines={1}
+                    >
+                      {short.sub}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+
+            <TouchableOpacity
+              activeOpacity={0.82}
+              onPress={() => adhanPlayer.play(settings.adhanSound)}
+              style={[
+                styles.previewFullBtn,
+                {
+                  backgroundColor: playingKey ? colors.danger : colors.goldSoft,
+                  borderColor: playingKey ? colors.danger : colors.gold,
+                },
+              ]}
+            >
+              <Ionicons
+                name={playingKey ? 'stop' : 'play'}
+                size={15}
+                color={playingKey ? '#FFFFFF' : colors.goldText}
+              />
+              <Text
+                style={[
+                  styles.previewFullBtnText,
+                  { color: playingKey ? '#FFFFFF' : colors.goldText },
+                ]}
+              >
+                {playingKey ? 'To‘xtatish' : 'Azonni tinglash'}
+              </Text>
+            </TouchableOpacity>
+          </View>
+
+          {/* Calculation Method (Collapsible) */}
+          <Text style={[styles.sectionTitle, { color: colors.textMuted }]}>
+            Hisoblash usuli
+          </Text>
+          <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+            <TouchableOpacity
+              activeOpacity={0.78}
+              onPress={() => setMethodsExpanded((v) => !v)}
+              style={styles.methodHeaderRow}
+            >
+              <View style={{ flex: 1, paddingRight: 10 }}>
+                <Text style={[styles.rowTitle, { color: colors.goldText }]} numberOfLines={1}>
+                  {selectedMethod.name}
+                </Text>
+                <Text style={[styles.rowSub, { color: colors.textMuted }]} numberOfLines={1}>
+                  {selectedMethod.description}
+                </Text>
+              </View>
+              <Ionicons
+                name={methodsExpanded ? 'chevron-up' : 'chevron-down'}
+                size={20}
+                color={colors.gold}
+              />
+            </TouchableOpacity>
+
+            {methodsExpanded &&
+              CALCULATION_METHODS.map((m) => {
+                const active = settings.method === m.id;
+                return (
+                  <View key={m.id}>
+                    <View style={[styles.divider, { backgroundColor: colors.border }]} />
+                    <TouchableOpacity
+                      style={styles.methodRow}
+                      onPress={() => {
+                        updateSettings({ method: m.id });
+                        setMethodsExpanded(false);
+                      }}
+                    >
+                      <View style={{ flex: 1, paddingRight: 10 }}>
+                        <Text
+                          style={[
+                            styles.rowTitle,
+                            { color: active ? colors.primaryLight : colors.text },
+                          ]}
+                        >
+                          {m.name}
+                        </Text>
                         <Text style={[styles.rowSub, { color: colors.textMuted }]}>
-                          {sound.subtitle}
+                          {m.description}
                         </Text>
                       </View>
-                    </TouchableOpacity>
-                    <TouchableOpacity
-                      onPress={() => adhanPlayer.play(sound.key)}
-                      style={[
-                        styles.playBtn,
-                        { backgroundColor: isPlaying ? colors.danger : colors.primary },
-                      ]}
-                    >
                       <Ionicons
-                        name={isPlaying ? 'stop' : 'play'}
-                        size={15}
-                        color={isPlaying ? '#FFFFFF' : colors.primaryText}
+                        name={active ? 'checkmark-circle' : 'ellipse-outline'}
+                        size={20}
+                        color={active ? colors.primaryLight : colors.textMuted}
                       />
                     </TouchableOpacity>
                   </View>
-                </View>
-              );
-            })}
-          </View>
-
-          {/* Calculation Method */}
-          <Text style={[styles.sectionTitle, { color: colors.textMuted }]}>
-            Hisoblash usuli (Aladhan API)
-          </Text>
-          <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-            {CALCULATION_METHODS.map((m, idx) => {
-              const active = settings.method === m.id;
-              return (
-                <View key={m.id}>
-                  {idx > 0 && <View style={[styles.divider, { backgroundColor: colors.border }]} />}
-                  <TouchableOpacity
-                    style={styles.methodRow}
-                    onPress={() => updateSettings({ method: m.id })}
-                  >
-                    <View style={{ flex: 1, paddingRight: 10 }}>
-                      <Text
-                        style={[
-                          styles.rowTitle,
-                          { color: active ? colors.primaryLight : colors.text },
-                        ]}
-                      >
-                        {m.name}
-                      </Text>
-                      <Text style={[styles.rowSub, { color: colors.textMuted }]}>
-                        {m.description}
-                      </Text>
-                    </View>
-                    <Ionicons
-                      name={active ? 'checkmark-circle' : 'ellipse-outline'}
-                      size={22}
-                      color={active ? colors.primaryLight : colors.textMuted}
-                    />
-                  </TouchableOpacity>
-                </View>
-              );
-            })}
+                );
+              })}
           </View>
 
           {/* OTA Auto-Update Info */}
@@ -350,7 +433,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ visible, onClose }
             ishga tushadi.
           </Text>
         </ScrollView>
-      </SafeAreaView>
+      </View>
     </Modal>
   );
 };
@@ -362,25 +445,25 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 18,
-    paddingVertical: 14,
+    paddingVertical: 11,
     borderBottomWidth: 1,
   },
   title: { fontSize: 18, fontWeight: '700' },
   closeBtn: { padding: 4 },
-  content: { padding: 16, paddingBottom: 40 },
+  content: { paddingHorizontal: 16, paddingTop: 4, paddingBottom: 32 },
   sectionTitle: {
-    fontSize: 12,
+    fontSize: 11.5,
     fontWeight: '700',
     textTransform: 'uppercase',
     letterSpacing: 0.5,
-    marginTop: 14,
-    marginBottom: 8,
+    marginTop: 11,
+    marginBottom: 6,
     marginLeft: 4,
   },
   card: {
-    borderRadius: 16,
+    borderRadius: 14,
     borderWidth: 1,
-    padding: 14,
+    padding: 11,
   },
   rowBetween: {
     flexDirection: 'row',
@@ -391,71 +474,93 @@ const styles = StyleSheet.create({
   rowLeft: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
+    gap: 10,
     flex: 1,
   },
   iconBox: {
-    width: 38,
-    height: 38,
-    borderRadius: 11,
+    width: 34,
+    height: 34,
+    borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  rowTitle: { fontSize: 15, fontWeight: '600' },
-  rowSub: { fontSize: 12, marginTop: 2 },
+  rowTitle: { fontSize: 14.5, fontWeight: '600' },
+  rowSub: { fontSize: 11.5, marginTop: 1 },
   segmented: {
     flexDirection: 'row',
-    gap: 10,
+    gap: 8,
   },
   segBtn: {
     flex: 1,
-    borderRadius: 12,
+    borderRadius: 11,
     borderWidth: 1.5,
-    paddingVertical: 10,
-    paddingHorizontal: 10,
+    paddingVertical: 8,
+    paddingHorizontal: 8,
     alignItems: 'center',
   },
-  segLabel: { fontSize: 14.5, fontWeight: '700' },
-  segSub: { fontSize: 11, marginTop: 2, textAlign: 'center' },
-  divider: { height: 1, marginVertical: 12 },
-  subHeader: { fontSize: 13.5, fontWeight: '600', marginBottom: 8 },
-  chipRow: { flexDirection: 'row', gap: 8 },
+  segLabel: { fontSize: 14, fontWeight: '700' },
+  segSub: { fontSize: 10.5, marginTop: 1, textAlign: 'center' },
+  divider: { height: 1, marginVertical: 9 },
+  subHeader: { fontSize: 13, fontWeight: '600', marginBottom: 6 },
+  chipRow: { flexDirection: 'row', gap: 7 },
   chip: {
     flex: 1,
-    paddingVertical: 8,
-    borderRadius: 10,
+    paddingVertical: 7,
+    borderRadius: 9,
     borderWidth: 1,
     alignItems: 'center',
   },
-  chipText: { fontSize: 12.5, fontWeight: '600' },
+  chipText: { fontSize: 12, fontWeight: '600' },
   testBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 7,
-    marginTop: 12,
-    paddingVertical: 10,
-    borderRadius: 11,
+    marginTop: 9,
+    paddingVertical: 9,
+    borderRadius: 10,
     borderWidth: 1,
   },
-  testBtnText: { fontSize: 13.5, fontWeight: '700' },
-  soundRow: {
+  testBtnText: { fontSize: 13, fontWeight: '700' },
+  soundGrid: {
+    flexDirection: 'row',
+    gap: 7,
+  },
+  soundPill: {
+    flex: 1,
+    borderRadius: 10,
+    borderWidth: 1,
+    paddingVertical: 8,
+    paddingHorizontal: 6,
+    alignItems: 'center',
+  },
+  soundPillTitle: {
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  soundPillSub: {
+    fontSize: 10.5,
+    marginTop: 1,
+  },
+  previewFullBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 7,
+    marginTop: 9,
+    paddingVertical: 9,
+    borderRadius: 10,
+    borderWidth: 1,
+  },
+  previewFullBtnText: {
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  methodHeaderRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 10,
-  },
-  soundSelect: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flex: 1,
-  },
-  playBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    alignItems: 'center',
-    justifyContent: 'center',
+    paddingVertical: 2,
   },
   methodRow: {
     flexDirection: 'row',
@@ -464,10 +569,10 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
   },
   footerNote: {
-    fontSize: 12,
-    lineHeight: 18,
+    fontSize: 11.5,
+    lineHeight: 16.5,
     textAlign: 'center',
-    marginTop: 20,
+    marginTop: 14,
     paddingHorizontal: 8,
   },
 });

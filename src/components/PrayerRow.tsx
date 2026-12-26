@@ -19,7 +19,7 @@ interface PrayerRowProps {
   school?: 1 | 0;
 }
 
-export const PrayerRow: React.FC<PrayerRowProps> = ({
+export const PrayerRow: React.FC<PrayerRowProps> = React.memo(({
   prayerKey,
   time,
   isNext,
@@ -183,7 +183,7 @@ export const PrayerRow: React.FC<PrayerRowProps> = ({
       )}
     </View>
   );
-};
+});
 
 const styles = StyleSheet.create({
   row: {

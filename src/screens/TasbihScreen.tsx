@@ -60,6 +60,15 @@ export const TasbihScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fals
   const [milestoneMsg, setMilestoneMsg] = useState<string | null>(null);
   const toastOpacity = useRef(new Animated.Value(0)).current;
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pendingPayloadRef = useRef<TasbihPersisted | null>(null);
+
+  const ringSize = embedded ? 216 : RING_SIZE;
+  const center = ringSize / 2;
+  const beadRingR = embedded ? 88 : BEAD_RING_R;
+  const innerR1 = embedded ? 60 : 72;
+  const innerR2 = embedded ? 69 : 82;
+  const haloR = embedded ? 106 : 126;
 
   const showMilestone = (msg: string) => {
     setMilestoneMsg(msg);
@@ -110,8 +119,29 @@ export const TasbihScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fals
       dailyTotal,
       allTimeTotal,
     };
-    void writeJSON(STORAGE_KEYS.TASBIH_STATE, payload);
+    pendingPayloadRef.current = payload;
+    if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+    saveTimerRef.current = setTimeout(() => {
+      if (pendingPayloadRef.current) {
+        void writeJSON(STORAGE_KEYS.TASBIH_STATE, pendingPayloadRef.current);
+        pendingPayloadRef.current = null;
+      }
+      saveTimerRef.current = null;
+    }, 400);
   }, [loaded, presetId, count, target, rounds, dailyTotal, allTimeTotal]);
+
+  useEffect(() => {
+    return () => {
+      if (saveTimerRef.current) {
+        clearTimeout(saveTimerRef.current);
+        saveTimerRef.current = null;
+      }
+      if (pendingPayloadRef.current) {
+        void writeJSON(STORAGE_KEYS.TASBIH_STATE, pendingPayloadRef.current);
+        pendingPayloadRef.current = null;
+      }
+    };
+  }, []);
 
   const activePreset =
     TASBIH_PRESETS.find((p) => p.id === presetId) ?? TASBIH_PRESETS[0];
@@ -201,12 +231,12 @@ export const TasbihScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fals
       const rad = (deg * Math.PI) / 180;
       arr.push({
         i,
-        x: CENTER + Math.cos(rad) * BEAD_RING_R,
-        y: CENTER + Math.sin(rad) * BEAD_RING_R,
+        x: center + Math.cos(rad) * beadRingR,
+        y: center + Math.sin(rad) * beadRingR,
       });
     }
     return arr;
-  }, []);
+  }, [center, beadRingR]);
 
   return (
     <View style={[styles.root, { backgroundColor: colors.bg }]}>
@@ -215,45 +245,50 @@ export const TasbihScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fals
         contentContainerStyle={[
           styles.content,
           {
-            paddingTop: embedded ? 6 : insets.top + 14,
-            paddingBottom: 112 + insets.bottom,
+            paddingTop: embedded ? 2 : insets.top + 14,
+            paddingBottom: (embedded ? 92 : 112) + insets.bottom,
           },
         ]}
       >
-        {/* Minimal Luxury Header */}
-        <View style={styles.topRow}>
-          <Text style={[styles.title, { color: colors.text }]}>Tasbeh</Text>
-          <View style={styles.topActions}>
-            <TouchableOpacity
-              onPress={() => updateSettings({ tasbihHaptic: !settings.tasbihHaptic })}
-              style={[
-                styles.iconCircle,
-                { backgroundColor: colors.surface, borderColor: colors.border },
-              ]}
-            >
-              <Ionicons
-                name={settings.tasbihHaptic ? 'phone-portrait' : 'phone-portrait-outline'}
-                size={17}
-                color={settings.tasbihHaptic ? colors.gold : colors.textMuted}
-              />
-            </TouchableOpacity>
-            <TouchableOpacity
-              onPress={handleReset}
-              style={[
-                styles.iconCircle,
-                { backgroundColor: colors.surface, borderColor: colors.border },
-              ]}
-            >
-              <Ionicons name="refresh" size={17} color={colors.gold} />
-            </TouchableOpacity>
+        {/* Minimal Luxury Header (hidden when embedded in Zikr) */}
+        {!embedded && (
+          <View style={styles.topRow}>
+            <Text style={[styles.title, { color: colors.text }]}>Tasbeh</Text>
+            <View style={styles.topActions}>
+              <TouchableOpacity
+                onPress={() => updateSettings({ tasbihHaptic: !settings.tasbihHaptic })}
+                style={[
+                  styles.iconCircle,
+                  { backgroundColor: colors.surface, borderColor: colors.border },
+                ]}
+              >
+                <Ionicons
+                  name={settings.tasbihHaptic ? 'phone-portrait' : 'phone-portrait-outline'}
+                  size={17}
+                  color={settings.tasbihHaptic ? colors.gold : colors.textMuted}
+                />
+              </TouchableOpacity>
+              <TouchableOpacity
+                onPress={handleReset}
+                style={[
+                  styles.iconCircle,
+                  { backgroundColor: colors.surface, borderColor: colors.border },
+                ]}
+              >
+                <Ionicons name="refresh" size={17} color={colors.gold} />
+              </TouchableOpacity>
+            </View>
           </View>
-        </View>
+        )}
 
         {/* Zikr Selector Chips */}
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.presetsScroll}
+          contentContainerStyle={[
+            styles.presetsScroll,
+            embedded && styles.presetsScrollEmbedded,
+          ]}
         >
           {TASBIH_PRESETS.map((p) => {
             const active = p.id === activePreset.id;
@@ -263,6 +298,7 @@ export const TasbihScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fals
                 onPress={() => handleSelectPreset(p.id, p.defaultTarget)}
                 style={[
                   styles.presetChip,
+                  embedded && styles.presetChipEmbedded,
                   {
                     backgroundColor: active ? colors.goldSoft : colors.surface,
                     borderColor: active ? colors.gold : colors.border,
@@ -283,21 +319,40 @@ export const TasbihScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fals
         </ScrollView>
 
         {/* Luminous Arabic Calligraphy */}
-        <View style={styles.arabicBlock}>
-          <Text style={[styles.arabicText, { color: colors.goldText }]}>
+        <View style={[styles.arabicBlock, embedded && styles.arabicBlockEmbedded]}>
+          <Text
+            style={[
+              styles.arabicText,
+              embedded && styles.arabicTextEmbedded,
+              { color: colors.goldText },
+            ]}
+          >
             {activePreset.arabic}
           </Text>
-          <Text style={[styles.meaningText, { color: colors.textMuted }]}>
+          <Text
+            style={[styles.meaningText, { color: colors.textMuted }]}
+            numberOfLines={embedded ? 1 : undefined}
+          >
             {activePreset.meaning}
           </Text>
         </View>
 
         {/* 2C-3 Golden Pearl Beaded Ripple Ring */}
-        <View style={styles.ringStage}>
+        <View
+          style={[
+            styles.ringStage,
+            {
+              width: ringSize,
+              height: ringSize,
+              marginVertical: embedded ? 6 : 14,
+            },
+          ]}
+        >
           <Animated.View
             pointerEvents="none"
             style={[
               styles.rippleRing,
+              embedded && { width: 144, height: 144, borderRadius: 72 },
               {
                 borderColor: colors.gold,
                 opacity: ripple1Opacity,
@@ -309,6 +364,7 @@ export const TasbihScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fals
             pointerEvents="none"
             style={[
               styles.rippleRing,
+              embedded && { width: 144, height: 144, borderRadius: 72 },
               {
                 borderColor: colors.goldText,
                 opacity: ripple2Opacity,
@@ -321,9 +377,9 @@ export const TasbihScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fals
             <TouchableOpacity
               activeOpacity={0.94}
               onPress={handlePress}
-              style={styles.tapTarget}
+              style={[styles.tapTarget, { width: ringSize, height: ringSize }]}
             >
-              <Svg width={RING_SIZE} height={RING_SIZE} viewBox={`0 0 ${RING_SIZE} ${RING_SIZE}`}>
+              <Svg width={ringSize} height={ringSize} viewBox={`0 0 ${ringSize} ${ringSize}`}>
                 <Defs>
                   <RadialGradient id="tasbihCenterGlow" cx="50%" cy="50%" r="50%">
                     <Stop offset="0%" stopColor="#E5B94C" stopOpacity={isDark ? '0.32' : '0.18'} />
@@ -343,31 +399,31 @@ export const TasbihScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fals
                 </Defs>
 
                 {/* Ambient halo */}
-                <Circle cx={CENTER} cy={CENTER} r={126} fill="url(#tasbihCenterGlow)" />
+                <Circle cx={center} cy={center} r={haloR} fill="url(#tasbihCenterGlow)" />
 
                 {/* Concentric golden ripple hairlines */}
                 <Circle
-                  cx={CENTER}
-                  cy={CENTER}
-                  r={72}
+                  cx={center}
+                  cy={center}
+                  r={innerR1}
                   fill="none"
                   stroke="#E5B94C"
                   strokeOpacity={0.45}
                   strokeWidth={1.6}
                 />
                 <Circle
-                  cx={CENTER}
-                  cy={CENTER}
-                  r={82}
+                  cx={center}
+                  cy={center}
+                  r={innerR2}
                   fill="none"
                   stroke="#E5B94C"
                   strokeOpacity={0.22}
                   strokeWidth={1}
                 />
                 <Circle
-                  cx={CENTER}
-                  cy={CENTER}
-                  r={BEAD_RING_R}
+                  cx={center}
+                  cy={center}
+                  r={beadRingR}
                   fill="none"
                   stroke="rgba(229,185,76,0.18)"
                   strokeWidth={1.2}
@@ -383,14 +439,26 @@ export const TasbihScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fals
                         <Circle
                           cx={x}
                           cy={y}
-                          r={isHead ? 13 : 9.5}
+                          r={isHead ? (embedded ? 11 : 13) : embedded ? 8 : 9.5}
                           fill="url(#beadHalo)"
                         />
                       )}
                       <Circle
                         cx={x}
                         cy={y}
-                        r={isLit ? (isHead ? 6.8 : 5.6) : 3.4}
+                        r={
+                          isLit
+                            ? isHead
+                              ? embedded
+                                ? 5.8
+                                : 6.8
+                              : embedded
+                              ? 4.7
+                              : 5.6
+                            : embedded
+                            ? 2.9
+                            : 3.4
+                        }
                         fill={isLit ? 'url(#pearlGold)' : isDark ? 'rgba(229,185,76,0.16)' : 'rgba(166,120,30,0.22)'}
                       />
                     </React.Fragment>
@@ -400,7 +468,13 @@ export const TasbihScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fals
 
               {/* Center Big Gold Counter */}
               <View pointerEvents="none" style={styles.centerTextWrap}>
-                <Text style={[styles.countNumber, { color: colors.goldText }]}>
+                <Text
+                  style={[
+                    styles.countNumber,
+                    embedded && styles.countNumberEmbedded,
+                    { color: colors.goldText },
+                  ]}
+                >
                   {count}
                 </Text>
                 <Text style={[styles.targetCaption, { color: colors.textMuted }]}>
@@ -417,17 +491,26 @@ export const TasbihScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fals
           onPress={handlePress}
           style={[
             styles.plusBtn,
+            embedded && styles.plusBtnEmbedded,
             {
               backgroundColor: colors.goldSoft,
               borderColor: colors.gold,
             },
           ]}
         >
-          <Text style={[styles.plusBtnText, { color: colors.goldText }]}>+1</Text>
+          <Text
+            style={[
+              styles.plusBtnText,
+              embedded && { fontSize: 18 },
+              { color: colors.goldText },
+            ]}
+          >
+            +1
+          </Text>
         </TouchableOpacity>
 
-        {/* Target Switcher */}
-        <View style={styles.targetRow}>
+        {/* Target Switcher (plus inline haptic & reset when embedded) */}
+        <View style={[styles.targetRow, embedded && styles.targetRowEmbedded]}>
           {TARGET_OPTIONS.map((opt) => {
             const active = target === opt.value;
             return (
@@ -439,6 +522,7 @@ export const TasbihScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fals
                 }}
                 style={[
                   styles.targetPill,
+                  embedded && styles.targetPillEmbedded,
                   {
                     backgroundColor: active ? colors.primary : colors.surface,
                     borderColor: active ? colors.gold : colors.border,
@@ -456,27 +540,61 @@ export const TasbihScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fals
               </TouchableOpacity>
             );
           })}
+
+          {embedded && (
+            <>
+              <TouchableOpacity
+                onPress={() => updateSettings({ tasbihHaptic: !settings.tasbihHaptic })}
+                style={[
+                  styles.iconCircleSmall,
+                  { backgroundColor: colors.surface, borderColor: colors.border },
+                ]}
+              >
+                <Ionicons
+                  name={settings.tasbihHaptic ? 'phone-portrait' : 'phone-portrait-outline'}
+                  size={15}
+                  color={settings.tasbihHaptic ? colors.gold : colors.textMuted}
+                />
+              </TouchableOpacity>
+              <TouchableOpacity
+                onPress={handleReset}
+                style={[
+                  styles.iconCircleSmall,
+                  { backgroundColor: colors.surface, borderColor: colors.border },
+                ]}
+              >
+                <Ionicons name="refresh" size={15} color={colors.gold} />
+              </TouchableOpacity>
+            </>
+          )}
         </View>
 
         {/* Stats Strip */}
         <View
           style={[
             styles.statsStrip,
+            embedded && styles.statsStripEmbedded,
             { backgroundColor: colors.surface, borderColor: colors.border },
           ]}
         >
           <View style={styles.statCol}>
-            <Text style={[styles.statNum, { color: colors.goldText }]}>{rounds}</Text>
+            <Text style={[styles.statNum, embedded && { fontSize: 17 }, { color: colors.goldText }]}>
+              {rounds}
+            </Text>
             <Text style={[styles.statLbl, { color: colors.textMuted }]}>Aylanish</Text>
           </View>
           <View style={[styles.statDiv, { backgroundColor: colors.border }]} />
           <View style={styles.statCol}>
-            <Text style={[styles.statNum, { color: colors.text }]}>{dailyTotal}</Text>
+            <Text style={[styles.statNum, embedded && { fontSize: 17 }, { color: colors.text }]}>
+              {dailyTotal}
+            </Text>
             <Text style={[styles.statLbl, { color: colors.textMuted }]}>Bugun</Text>
           </View>
           <View style={[styles.statDiv, { backgroundColor: colors.border }]} />
           <View style={styles.statCol}>
-            <Text style={[styles.statNum, { color: colors.text }]}>{allTimeTotal}</Text>
+            <Text style={[styles.statNum, embedded && { fontSize: 17 }, { color: colors.text }]}>
+              {allTimeTotal}
+            </Text>
             <Text style={[styles.statLbl, { color: colors.textMuted }]}>Jami</Text>
           </View>
         </View>
@@ -532,12 +650,21 @@ const styles = StyleSheet.create({
     paddingBottom: 6,
     gap: 8,
   },
+  presetsScrollEmbedded: {
+    paddingTop: 4,
+    paddingBottom: 2,
+  },
   presetChip: {
     paddingHorizontal: 14,
     paddingVertical: 7,
     borderRadius: 99,
     borderWidth: 1,
     marginRight: 8,
+  },
+  presetChipEmbedded: {
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+    marginRight: 6,
   },
   presetText: {
     fontSize: 13,
@@ -548,11 +675,18 @@ const styles = StyleSheet.create({
     marginTop: 14,
     paddingHorizontal: 20,
   },
+  arabicBlockEmbedded: {
+    marginTop: 8,
+  },
   arabicText: {
     fontSize: 34,
     fontWeight: '700',
     textAlign: 'center',
     lineHeight: 50,
+  },
+  arabicTextEmbedded: {
+    fontSize: 28,
+    lineHeight: 40,
   },
   meaningText: {
     fontSize: 13,
@@ -589,6 +723,9 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     fontVariant: ['tabular-nums'],
   },
+  countNumberEmbedded: {
+    fontSize: 50,
+  },
   targetCaption: {
     fontSize: 13,
     fontWeight: '600',
@@ -604,14 +741,25 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginBottom: 16,
   },
+  plusBtnEmbedded: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    marginBottom: 10,
+  },
   plusBtnText: {
     fontSize: 20,
     fontWeight: '800',
   },
   targetRow: {
     flexDirection: 'row',
+    alignItems: 'center',
     gap: 10,
     marginBottom: 16,
+  },
+  targetRowEmbedded: {
+    gap: 7,
+    marginBottom: 10,
   },
   targetPill: {
     minWidth: 56,
@@ -620,6 +768,20 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     borderWidth: 1,
     alignItems: 'center',
+  },
+  targetPillEmbedded: {
+    minWidth: 44,
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+    borderRadius: 10,
+  },
+  iconCircleSmall: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   targetPillText: {
     fontSize: 14,
@@ -632,6 +794,10 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     borderWidth: 1,
     paddingVertical: 12,
+  },
+  statsStripEmbedded: {
+    paddingVertical: 9,
+    borderRadius: 15,
   },
   statCol: {
     flex: 1,

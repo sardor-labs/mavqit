@@ -3,13 +3,15 @@ import {
   ActivityIndicator,
   FlatList,
   Modal,
-  SafeAreaView,
+  Platform,
+  StatusBar,
   StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
   View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { CURATED_CITIES } from '../data/cities';
 import { detectCurrentCity, searchCitiesWorldwide } from '../services/citySearch';
@@ -29,6 +31,11 @@ export const CityPickerModal: React.FC<CityPickerModalProps> = ({
   onSelect,
   onClose,
 }) => {
+  const insets = useSafeAreaInsets();
+  const topInset = Math.max(
+    insets.top,
+    Platform.OS === 'android' ? StatusBar.currentHeight ?? 36 : 0
+  );
   const { colors, isDark } = useTheme();
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<City[]>(CURATED_CITIES);
@@ -79,7 +86,16 @@ export const CityPickerModal: React.FC<CityPickerModalProps> = ({
 
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
-      <SafeAreaView style={[styles.root, { backgroundColor: colors.bg }]}>
+      <View
+        style={[
+          styles.root,
+          {
+            backgroundColor: colors.bg,
+            paddingTop: topInset + 8,
+            paddingBottom: Math.max(insets.bottom, 16),
+          },
+        ]}
+      >
         <View style={[styles.header, { borderBottomColor: colors.border }]}>
           <Text style={[styles.title, { color: colors.text }]}>Shahar tanlash</Text>
           <TouchableOpacity onPress={onClose} style={styles.closeBtn}>
@@ -235,7 +251,7 @@ export const CityPickerModal: React.FC<CityPickerModalProps> = ({
             }}
           />
         </View>
-      </SafeAreaView>
+      </View>
     </Modal>
   );
 };

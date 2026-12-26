@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { memo, useEffect, useMemo, useState } from 'react';
 import {
   Platform,
   StyleSheet,
@@ -21,7 +21,7 @@ import Svg, {
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { NOTIFIABLE_PRAYERS, PRAYER_NAMES_UZ } from '../data/islamicDates';
-import { useTheme } from '../theme/ThemeContext';
+import { getNextPrayerInfo } from '../services/prayerApi';
 import { DayPrayerTimes, NextPrayerInfo, NotifiablePrayerKey } from '../types';
 
 interface AstrolabeClockHeroProps {
@@ -30,15 +30,14 @@ interface AstrolabeClockHeroProps {
   hijriLabel: string;
   gregorianLabel: string;
   todayTimes: DayPrayerTimes | null;
+  tomorrowTimes: DayPrayerTimes | null;
   nextInfo: NextPrayerInfo | null;
   now: Date;
   school: 1 | 0;
   isOffline: boolean;
-  isDark: boolean;
   playingAzon: boolean;
   onPressCity: () => void;
   onPressAzon: () => void;
-  onPressTheme: () => void;
   onPressSettings: () => void;
 }
 
@@ -92,108 +91,310 @@ const SHORT_PRAYER_LABELS: Record<NotifiablePrayerKey, string> = {
   Isha: 'Xuf',
 };
 
+interface AstrolabeDialSvgProps {
+  todayTimes: DayPrayerTimes | null;
+  nextKey: NotifiablePrayerKey | 'Sunrise' | null;
+  isTomorrow: boolean;
+  beaconHour: number;
+}
+
+const AstrolabeDialSvg = memo<AstrolabeDialSvgProps>(
+  ({ todayTimes, nextKey, isTomorrow, beaconHour }) => {
+    const nowAngle = hoursToAngleDeg(beaconHour);
+    const beaconPos = polar(CX, CY, ARC_R, nowAngle);
+
+    const isNight = useMemo(() => {
+      if (!todayTimes) return beaconHour < 6 || beaconHour >= 18;
+      const sr = hhmmToHours(todayTimes.timings.Sunrise);
+      const mg = hhmmToHours(todayTimes.timings.Maghrib);
+      return beaconHour < sr || beaconHour >= mg;
+    }, [todayTimes, beaconHour]);
+
+    // Precompute day (gold) & night/twilight (sapphire) arcs
+    const { dayArc, nightArc, prayerNodes } = useMemo(() => {
+      const fajrH = todayTimes ? hhmmToHours(todayTimes.timings.Fajr) : 6;
+      const srH = todayTimes ? hhmmToHours(todayTimes.timings.Sunrise) : 7.5;
+      const mgH = todayTimes ? hhmmToHours(todayTimes.timings.Maghrib) : 17.5;
+
+      const dArc = arcPath(CX, CY, ARC_R, hoursToAngleDeg(srH), hoursToAngleDeg(mgH));
+      const nArc = arcPath(CX, CY, ARC_R, hoursToAngleDeg(mgH), hoursToAngleDeg(srH));
+
+      const nodes = NOTIFIABLE_PRAYERS.map((pk: NotifiablePrayerKey) => {
+        const h = todayTimes ? hhmmToHours(todayTimes.timings[pk]) : fajrH;
+        const deg = hoursToAngleDeg(h);
+        const pos = polar(CX, CY, NODE_R, deg);
+        const labelPos = polar(CX, CY, NODE_R - 20, deg);
+        return {
+          key: pk,
+          pos,
+          labelPos,
+          deg,
+          name: PRAYER_NAMES_UZ[pk],
+          short: SHORT_PRAYER_LABELS[pk],
+        };
+      });
+
+      return { dayArc: dArc, nightArc: nArc, prayerNodes: nodes };
+    }, [todayTimes]);
+
+    // 72 fine perimeter ticks + 24 hour ticks
+    const ticks = useMemo(() => {
+      const out = [];
+      for (let i = 0; i < 72; i++) {
+        const deg = i * 5;
+        const isHour = i % 3 === 0;
+        const isMajor = i % 9 === 0;
+        const rIn = isMajor ? TICK_R - 11 : isHour ? TICK_R - 8 : TICK_R - 4;
+        const p1 = polar(CX, CY, TICK_R, deg);
+        const p2 = polar(CX, CY, rIn, deg);
+        out.push(
+          <Line
+            key={i}
+            x1={p1.x}
+            y1={p1.y}
+            x2={p2.x}
+            y2={p2.y}
+            stroke={isMajor ? '#FDE68A' : isHour ? 'rgba(229,185,76,0.58)' : 'rgba(229,185,76,0.22)'}
+            strokeWidth={isMajor ? 1.8 : isHour ? 1.1 : 0.7}
+          />
+        );
+      }
+      return out;
+    }, []);
+
+    const hourLabels = useMemo(() => {
+      const labels = [];
+      for (let h = 0; h < 24; h += 2) {
+        const display = h === 0 ? '24' : String(h);
+        const p = polar(CX, CY, HOUR_NUM_R, hoursToAngleDeg(h));
+        labels.push(
+          <SvgText
+            key={h}
+            x={p.x}
+            y={p.y + 3.5}
+            fontSize={9.5}
+            fontWeight={h % 6 === 0 ? '700' : '500'}
+            fill={h % 6 === 0 ? '#E5B94C' : 'rgba(229,185,76,0.55)'}
+            textAnchor="middle"
+          >
+            {display}
+          </SvgText>
+        );
+      }
+      return labels;
+    }, []);
+
+    return (
+      <Svg width={296} height={296} viewBox="0 0 320 320">
+        <Defs>
+          <RadialGradient id="usturlobGlow" cx="50%" cy="50%" r="50%">
+            <Stop offset="0%" stopColor={isNight ? '#3B82F6' : '#E5B94C'} stopOpacity="0.16" />
+            <Stop offset="65%" stopColor="#E5B94C" stopOpacity="0.06" />
+            <Stop offset="100%" stopColor="#000000" stopOpacity="0" />
+          </RadialGradient>
+          <SvgLinearGradient id="goldBezelGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <Stop offset="0%" stopColor="#FFF3C4" />
+            <Stop offset="35%" stopColor="#D4A238" />
+            <Stop offset="70%" stopColor="#6B4D12" />
+            <Stop offset="100%" stopColor="#F5D576" />
+          </SvgLinearGradient>
+          <RadialGradient id="beaconGlow" cx="50%" cy="50%" r="50%">
+            <Stop offset="0%" stopColor="#FFFBEB" stopOpacity="1" />
+            <Stop offset="35%" stopColor="#FDE68A" stopOpacity="0.7" />
+            <Stop offset="100%" stopColor="#E5B94C" stopOpacity="0" />
+          </RadialGradient>
+        </Defs>
+
+        {/* Soft outer ambient aura */}
+        <Circle cx={CX} cy={CY} r={158} fill="url(#usturlobGlow)" />
+
+        {/* Outer hairline metallic gold ring */}
+        <Circle
+          cx={CX}
+          cy={CY}
+          r={OUTER_R}
+          fill="none"
+          stroke="url(#goldBezelGrad)"
+          strokeWidth={1.6}
+          strokeOpacity={0.75}
+        />
+        <Circle
+          cx={CX}
+          cy={CY}
+          r={TICK_R}
+          fill="none"
+          stroke="rgba(229,185,76,0.2)"
+          strokeWidth={0.9}
+        />
+
+        {/* 72 precision ticks + 24h numerals */}
+        {ticks}
+        {hourLabels}
+
+        {/* Subtle engraved astrolabe inner ring */}
+        <Circle
+          cx={CX}
+          cy={CY}
+          r={ARC_R - 12}
+          fill="#07080B"
+          stroke="rgba(229,185,76,0.16)"
+          strokeWidth={1}
+        />
+
+        {/* Night sapphire twilight arc */}
+        <Path
+          d={nightArc}
+          fill="none"
+          stroke="#3B82F6"
+          strokeOpacity={0.55}
+          strokeWidth={5.5}
+          strokeLinecap="round"
+        />
+
+        {/* Day molten-gold arc */}
+        <Path
+          d={dayArc}
+          fill="none"
+          stroke="#E5B94C"
+          strokeOpacity={0.85}
+          strokeWidth={5.5}
+          strokeLinecap="round"
+        />
+
+        {/* 5 Prayer Diamond Nodes */}
+        {prayerNodes.map((n) => {
+          const isNextNode = nextKey === n.key && !isTomorrow;
+          const s = isNextNode ? 6.8 : 4.6;
+          const pts = `${n.pos.x},${n.pos.y - s} ${n.pos.x + s},${n.pos.y} ${n.pos.x},${n.pos.y + s} ${n.pos.x - s},${n.pos.y}`;
+          return (
+            <G key={n.key}>
+              {isNextNode && (
+                <Circle
+                  cx={n.pos.x}
+                  cy={n.pos.y}
+                  r={12}
+                  fill="#E5B94C"
+                  fillOpacity={0.28}
+                />
+              )}
+              <Polygon
+                points={pts}
+                fill={isNextNode ? '#FFF4C8' : '#E5B94C'}
+                stroke="#050507"
+                strokeWidth={1}
+              />
+              <SvgText
+                x={n.labelPos.x}
+                y={n.labelPos.y + 3}
+                fontSize={8.5}
+                fontWeight={isNextNode ? '800' : '600'}
+                fill={isNextNode ? '#FFFBEB' : 'rgba(245,213,118,0.68)'}
+                textAnchor="middle"
+              >
+                {n.short}
+              </SvgText>
+            </G>
+          );
+        })}
+
+        {/* Live orbital Sun / Moon beacon */}
+        <Circle cx={beaconPos.x} cy={beaconPos.y} r={16} fill="url(#beaconGlow)" />
+        <Circle
+          cx={beaconPos.x}
+          cy={beaconPos.y}
+          r={5.2}
+          fill={isNight ? '#BFDBFE' : '#FFFFFF'}
+          stroke={isNight ? '#60A5FA' : '#FDE68A'}
+          strokeWidth={1.5}
+        />
+      </Svg>
+    );
+  }
+);
+
+interface LiveCountdownCenterProps {
+  todayTimes: DayPrayerTimes | null;
+  tomorrowTimes: DayPrayerTimes | null;
+  fallbackInfo: NextPrayerInfo | null;
+  isOffline: boolean;
+  cityName: string;
+  onPressCity: () => void;
+}
+
+const LiveCountdownCenter: React.FC<LiveCountdownCenterProps> = ({
+  todayTimes,
+  tomorrowTimes,
+  fallbackInfo,
+  isOffline,
+  cityName,
+  onPressCity,
+}) => {
+  const [liveInfo, setLiveInfo] = useState<NextPrayerInfo | null>(fallbackInfo);
+
+  useEffect(() => {
+    const compute = () => {
+      setLiveInfo(getNextPrayerInfo(todayTimes, tomorrowTimes, new Date()));
+    };
+    compute();
+    const id = setInterval(compute, 1000);
+    return () => clearInterval(id);
+  }, [todayTimes, tomorrowTimes]);
+
+  const info = liveInfo ?? fallbackInfo;
+
+  return (
+    <View pointerEvents="box-none" style={styles.dialCenter}>
+      <View style={styles.statusMiniRow}>
+        <View
+          style={[
+            styles.dot,
+            { backgroundColor: isOffline ? '#F59E0B' : '#34D399' },
+          ]}
+        />
+        <Text style={styles.nextTag}>
+          {info
+            ? `${info.isTomorrow ? 'ERTAGA · ' : ''}${info.nextName.toUpperCase()} · ${info.nextTime}`
+            : 'YUKLANMOQDA'}
+        </Text>
+      </View>
+
+      <Text style={styles.giantTimer}>
+        {info?.remainingFormatted ?? '--:--:--'}
+      </Text>
+
+      <TouchableOpacity
+        activeOpacity={0.8}
+        onPress={onPressCity}
+        style={styles.cityPill}
+      >
+        <Ionicons name="location" size={12} color="#E5B94C" />
+        <Text style={styles.cityText} numberOfLines={1}>
+          {cityName}
+        </Text>
+        <Ionicons name="chevron-down" size={12} color="#A1A1AA" />
+      </TouchableOpacity>
+    </View>
+  );
+};
+
 export const AstrolabeClockHero: React.FC<AstrolabeClockHeroProps> = ({
   insetTop,
   cityName,
   hijriLabel,
   gregorianLabel,
   todayTimes,
+  tomorrowTimes,
   nextInfo,
   now,
   school,
   isOffline,
-  isDark,
   playingAzon,
   onPressCity,
   onPressAzon,
-  onPressTheme,
   onPressSettings,
 }) => {
-  const { colors } = useTheme();
-  const nowHours = now.getHours() + now.getMinutes() / 60 + now.getSeconds() / 3600;
-  const nowAngle = hoursToAngleDeg(nowHours);
-  const beaconPos = polar(CX, CY, ARC_R, nowAngle);
-
-  const isNight = useMemo(() => {
-    if (!todayTimes) return nowHours < 6 || nowHours >= 18;
-    const sr = hhmmToHours(todayTimes.timings.Sunrise);
-    const mg = hhmmToHours(todayTimes.timings.Maghrib);
-    return nowHours < sr || nowHours >= mg;
-  }, [todayTimes, nowHours]);
-
-  // Precompute day (gold) & night/twilight (sapphire) arcs
-  const { dayArc, nightArc, prayerNodes } = useMemo(() => {
-    const fajrH = todayTimes ? hhmmToHours(todayTimes.timings.Fajr) : 6;
-    const srH = todayTimes ? hhmmToHours(todayTimes.timings.Sunrise) : 7.5;
-    const mgH = todayTimes ? hhmmToHours(todayTimes.timings.Maghrib) : 17.5;
-
-    const dArc = arcPath(CX, CY, ARC_R, hoursToAngleDeg(srH), hoursToAngleDeg(mgH));
-    const nArc = arcPath(CX, CY, ARC_R, hoursToAngleDeg(mgH), hoursToAngleDeg(srH));
-
-    const nodes = NOTIFIABLE_PRAYERS.map((pk: NotifiablePrayerKey) => {
-      const h = todayTimes ? hhmmToHours(todayTimes.timings[pk]) : fajrH;
-      const deg = hoursToAngleDeg(h);
-      const pos = polar(CX, CY, NODE_R, deg);
-      const labelPos = polar(CX, CY, NODE_R - 20, deg);
-      return {
-        key: pk,
-        pos,
-        labelPos,
-        deg,
-        name: PRAYER_NAMES_UZ[pk],
-        short: SHORT_PRAYER_LABELS[pk],
-      };
-    });
-
-    return { dayArc: dArc, nightArc: nArc, prayerNodes: nodes };
-  }, [todayTimes]);
-
-  // 72 fine perimeter ticks + 24 hour ticks
-  const ticks = useMemo(() => {
-    const out = [];
-    for (let i = 0; i < 72; i++) {
-      const deg = i * 5;
-      const isHour = i % 3 === 0;
-      const isMajor = i % 9 === 0;
-      const rIn = isMajor ? TICK_R - 11 : isHour ? TICK_R - 8 : TICK_R - 4;
-      const p1 = polar(CX, CY, TICK_R, deg);
-      const p2 = polar(CX, CY, rIn, deg);
-      out.push(
-        <Line
-          key={i}
-          x1={p1.x}
-          y1={p1.y}
-          x2={p2.x}
-          y2={p2.y}
-          stroke={isMajor ? '#FDE68A' : isHour ? 'rgba(229,185,76,0.58)' : 'rgba(229,185,76,0.22)'}
-          strokeWidth={isMajor ? 1.8 : isHour ? 1.1 : 0.7}
-        />
-      );
-    }
-    return out;
-  }, []);
-
-  const hourLabels = useMemo(() => {
-    const labels = [];
-    for (let h = 0; h < 24; h += 2) {
-      const display = h === 0 ? '24' : String(h);
-      const p = polar(CX, CY, HOUR_NUM_R, hoursToAngleDeg(h));
-      labels.push(
-        <SvgText
-          key={h}
-          x={p.x}
-          y={p.y + 3.5}
-          fontSize={9.5}
-          fontWeight={h % 6 === 0 ? '700' : '500'}
-          fill={h % 6 === 0 ? '#E5B94C' : 'rgba(229,185,76,0.55)'}
-          textAnchor="middle"
-        >
-          {display}
-        </SvgText>
-      );
-    }
-    return labels;
-  }, []);
+  // Quantized to minute so the heavy 72-tick SVG dial only re-renders ~once/min
+  const beaconHour = now.getHours() + now.getMinutes() / 60;
 
   const saharlik = todayTimes ? subtractMinutes(todayTimes.timings.Fajr, 10) : '--:--';
   const iftorlik = todayTimes?.timings.Maghrib ?? '--:--';
@@ -232,13 +433,6 @@ export const AstrolabeClockHero: React.FC<AstrolabeClockHeroProps> = ({
               color={playingAzon ? '#FFFFFF' : '#E5B94C'}
             />
           </TouchableOpacity>
-          <TouchableOpacity activeOpacity={0.78} onPress={onPressTheme} style={styles.iconBtn}>
-            <Ionicons
-              name={isDark ? 'sunny-outline' : 'moon-outline'}
-              size={17}
-              color="#E5B94C"
-            />
-          </TouchableOpacity>
           <TouchableOpacity activeOpacity={0.78} onPress={onPressSettings} style={styles.iconBtn}>
             <Ionicons name="settings-outline" size={17} color="#E5B94C" />
           </TouchableOpacity>
@@ -247,162 +441,22 @@ export const AstrolabeClockHero: React.FC<AstrolabeClockHeroProps> = ({
 
       {/* 24-Hour Ulug'bek Usturlobi Clock Dial */}
       <View style={styles.dialContainer}>
-        <Svg width={296} height={296} viewBox="0 0 320 320">
-          <Defs>
-            <RadialGradient id="usturlobGlow" cx="50%" cy="50%" r="50%">
-              <Stop offset="0%" stopColor={isNight ? '#3B82F6' : '#E5B94C'} stopOpacity="0.16" />
-              <Stop offset="65%" stopColor="#E5B94C" stopOpacity="0.06" />
-              <Stop offset="100%" stopColor="#000000" stopOpacity="0" />
-            </RadialGradient>
-            <SvgLinearGradient id="goldBezelGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-              <Stop offset="0%" stopColor="#FFF3C4" />
-              <Stop offset="35%" stopColor="#D4A238" />
-              <Stop offset="70%" stopColor="#6B4D12" />
-              <Stop offset="100%" stopColor="#F5D576" />
-            </SvgLinearGradient>
-            <RadialGradient id="beaconGlow" cx="50%" cy="50%" r="50%">
-              <Stop offset="0%" stopColor="#FFFBEB" stopOpacity="1" />
-              <Stop offset="35%" stopColor="#FDE68A" stopOpacity="0.7" />
-              <Stop offset="100%" stopColor="#E5B94C" stopOpacity="0" />
-            </RadialGradient>
-          </Defs>
+        <AstrolabeDialSvg
+          todayTimes={todayTimes}
+          nextKey={nextInfo?.nextKey ?? null}
+          isTomorrow={Boolean(nextInfo?.isTomorrow)}
+          beaconHour={beaconHour}
+        />
 
-          {/* Soft outer ambient aura */}
-          <Circle cx={CX} cy={CY} r={158} fill="url(#usturlobGlow)" />
-
-          {/* Outer hairline metallic gold ring */}
-          <Circle
-            cx={CX}
-            cy={CY}
-            r={OUTER_R}
-            fill="none"
-            stroke="url(#goldBezelGrad)"
-            strokeWidth={1.6}
-            strokeOpacity={0.75}
-          />
-          <Circle
-            cx={CX}
-            cy={CY}
-            r={TICK_R}
-            fill="none"
-            stroke="rgba(229,185,76,0.2)"
-            strokeWidth={0.9}
-          />
-
-          {/* 72 precision ticks + 24h numerals */}
-          {ticks}
-          {hourLabels}
-
-          {/* Subtle engraved astrolabe inner ring */}
-          <Circle
-            cx={CX}
-            cy={CY}
-            r={ARC_R - 12}
-            fill="#07080B"
-            stroke="rgba(229,185,76,0.16)"
-            strokeWidth={1}
-          />
-
-          {/* Night sapphire twilight arc */}
-          <Path
-            d={nightArc}
-            fill="none"
-            stroke="#3B82F6"
-            strokeOpacity={0.55}
-            strokeWidth={5.5}
-            strokeLinecap="round"
-          />
-
-          {/* Day molten-gold arc */}
-          <Path
-            d={dayArc}
-            fill="none"
-            stroke="#E5B94C"
-            strokeOpacity={0.85}
-            strokeWidth={5.5}
-            strokeLinecap="round"
-          />
-
-          {/* 5 Prayer Diamond Nodes */}
-          {prayerNodes.map((n) => {
-            const isNextNode = nextInfo?.nextKey === n.key && !nextInfo?.isTomorrow;
-            const s = isNextNode ? 6.8 : 4.6;
-            const pts = `${n.pos.x},${n.pos.y - s} ${n.pos.x + s},${n.pos.y} ${n.pos.x},${n.pos.y + s} ${n.pos.x - s},${n.pos.y}`;
-            return (
-              <G key={n.key}>
-                {isNextNode && (
-                  <Circle
-                    cx={n.pos.x}
-                    cy={n.pos.y}
-                    r={12}
-                    fill="#E5B94C"
-                    fillOpacity={0.28}
-                  />
-                )}
-                <Polygon
-                  points={pts}
-                  fill={isNextNode ? '#FFF4C8' : '#E5B94C'}
-                  stroke="#050507"
-                  strokeWidth={1}
-                />
-                <SvgText
-                  x={n.labelPos.x}
-                  y={n.labelPos.y + 3}
-                  fontSize={8.5}
-                  fontWeight={isNextNode ? '800' : '600'}
-                  fill={isNextNode ? '#FFFBEB' : 'rgba(245,213,118,0.68)'}
-                  textAnchor="middle"
-                >
-                  {n.short}
-                </SvgText>
-              </G>
-            );
-          })}
-
-          {/* Live orbital Sun / Moon beacon */}
-          <Circle cx={beaconPos.x} cy={beaconPos.y} r={16} fill="url(#beaconGlow)" />
-          <Circle
-            cx={beaconPos.x}
-            cy={beaconPos.y}
-            r={5.2}
-            fill={isNight ? '#BFDBFE' : '#FFFFFF'}
-            stroke={isNight ? '#60A5FA' : '#FDE68A'}
-            strokeWidth={1.5}
-          />
-        </Svg>
-
-        {/* Centered Readout Overlay inside the Astrolabe */}
-        <View pointerEvents="box-none" style={styles.dialCenter}>
-          <View style={styles.statusMiniRow}>
-            <View
-              style={[
-                styles.dot,
-                { backgroundColor: isOffline ? '#F59E0B' : '#34D399' },
-              ]}
-            />
-            <Text style={styles.nextTag}>
-              {nextInfo
-                ? `${nextInfo.isTomorrow ? 'ERTAGA · ' : ''}${nextInfo.nextName.toUpperCase()} · ${nextInfo.nextTime}`
-                : 'YUKLANMOQDA'}
-            </Text>
-          </View>
-
-          <Text style={styles.giantTimer}>
-            {nextInfo?.remainingFormatted ?? '--:--:--'}
-          </Text>
-
-          <TouchableOpacity
-            activeOpacity={0.8}
-            onPress={onPressCity}
-            style={styles.cityPill}
-          >
-            <Ionicons name="location" size={12} color="#E5B94C" />
-            <Text style={styles.cityText} numberOfLines={1}>
-              {cityName}
-            </Text>
-            <Ionicons name="chevron-down" size={12} color="#A1A1AA" />
-          </TouchableOpacity>
-        </View>
+        {/* Isolated 1-second countdown overlay */}
+        <LiveCountdownCenter
+          todayTimes={todayTimes}
+          tomorrowTimes={tomorrowTimes}
+          fallbackInfo={nextInfo}
+          isOffline={isOffline}
+          cityName={cityName}
+          onPressCity={onPressCity}
+        />
       </View>
 
       {/* Bottom Slim Saharlik / Iftorlik & Date Strip */}

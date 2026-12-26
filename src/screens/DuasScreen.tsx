@@ -144,57 +144,112 @@ export const DuasScreen: React.FC<{ embedded?: boolean }> = ({ embedded = false 
 
   return (
     <View style={[styles.root, { backgroundColor: colors.bg }]}>
-      <View style={[styles.topArea, { paddingTop: embedded ? 4 : insets.top + 14 }]}>
-        <View style={styles.headerRow}>
-          <Text style={[styles.title, { color: colors.text }]}>Duolar</Text>
-          <View style={styles.fontControls}>
-            <TouchableOpacity
-              onPress={() => changeFontScale(-0.1)}
-              style={[
-                styles.fontBtn,
-                { backgroundColor: colors.surface, borderColor: colors.border },
-              ]}
-            >
-              <Text style={[styles.fontBtnText, { color: colors.goldText }]}>A-</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              onPress={() => changeFontScale(0.1)}
-              style={[
-                styles.fontBtn,
-                { backgroundColor: colors.surface, borderColor: colors.border },
-              ]}
-            >
-              <Text style={[styles.fontBtnText, { color: colors.goldText }]}>A+</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
+      <View style={[styles.topArea, { paddingTop: embedded ? 2 : insets.top + 14 }, embedded && { paddingBottom: 6 }]}>
+        {!embedded ? (
+          <>
+            <View style={styles.headerRow}>
+              <Text style={[styles.title, { color: colors.text }]}>Duolar</Text>
+              <View style={styles.fontControls}>
+                <TouchableOpacity
+                  onPress={() => changeFontScale(-0.1)}
+                  style={[
+                    styles.fontBtn,
+                    { backgroundColor: colors.surface, borderColor: colors.border },
+                  ]}
+                >
+                  <Text style={[styles.fontBtnText, { color: colors.goldText }]}>A-</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  onPress={() => changeFontScale(0.1)}
+                  style={[
+                    styles.fontBtn,
+                    { backgroundColor: colors.surface, borderColor: colors.border },
+                  ]}
+                >
+                  <Text style={[styles.fontBtnText, { color: colors.goldText }]}>A+</Text>
+                </TouchableOpacity>
+              </View>
+            </View>
 
-        {/* Sleek Search Bar */}
-        <View
-          style={[
-            styles.searchWrap,
-            { backgroundColor: colors.surface, borderColor: colors.border },
-          ]}
-        >
-          <Ionicons name="search" size={17} color={colors.textMuted} />
-          <TextInput
-            value={query}
-            onChangeText={(txt) => {
-              setQuery(txt);
-              if (txt.trim()) {
-                setSpotlightOnlyId(null);
-              }
-            }}
-            placeholder="Qidirish..."
-            placeholderTextColor={colors.textMuted}
-            style={[styles.searchInput, { color: colors.text }]}
-          />
-          {query.length > 0 && (
-            <TouchableOpacity onPress={() => setQuery('')}>
-              <Ionicons name="close-circle" size={17} color={colors.textMuted} />
-            </TouchableOpacity>
-          )}
-        </View>
+            {/* Sleek Search Bar */}
+            <View
+              style={[
+                styles.searchWrap,
+                { backgroundColor: colors.surface, borderColor: colors.border },
+              ]}
+            >
+              <Ionicons name="search" size={17} color={colors.textMuted} />
+              <TextInput
+                value={query}
+                onChangeText={(txt) => {
+                  setQuery(txt);
+                  if (txt.trim()) {
+                    setSpotlightOnlyId(null);
+                  }
+                }}
+                placeholder="Qidirish..."
+                placeholderTextColor={colors.textMuted}
+                style={[styles.searchInput, { color: colors.text }]}
+              />
+              {query.length > 0 && (
+                <TouchableOpacity onPress={() => setQuery('')}>
+                  <Ionicons name="close-circle" size={17} color={colors.textMuted} />
+                </TouchableOpacity>
+              )}
+            </View>
+          </>
+        ) : (
+          <View style={styles.embeddedSearchRow}>
+            <View
+              style={[
+                styles.searchWrap,
+                styles.searchWrapEmbedded,
+                { backgroundColor: colors.surface, borderColor: colors.border },
+              ]}
+            >
+              <Ionicons name="search" size={16} color={colors.textMuted} />
+              <TextInput
+                value={query}
+                onChangeText={(txt) => {
+                  setQuery(txt);
+                  if (txt.trim()) {
+                    setSpotlightOnlyId(null);
+                  }
+                }}
+                placeholder="Qidirish..."
+                placeholderTextColor={colors.textMuted}
+                style={[styles.searchInput, { color: colors.text }]}
+              />
+              {query.length > 0 && (
+                <TouchableOpacity onPress={() => setQuery('')}>
+                  <Ionicons name="close-circle" size={16} color={colors.textMuted} />
+                </TouchableOpacity>
+              )}
+            </View>
+            <View style={styles.fontControls}>
+              <TouchableOpacity
+                onPress={() => changeFontScale(-0.1)}
+                style={[
+                  styles.fontBtn,
+                  styles.fontBtnEmbedded,
+                  { backgroundColor: colors.surface, borderColor: colors.border },
+                ]}
+              >
+                <Text style={[styles.fontBtnText, { color: colors.goldText }]}>A-</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                onPress={() => changeFontScale(0.1)}
+                style={[
+                  styles.fontBtn,
+                  styles.fontBtnEmbedded,
+                  { backgroundColor: colors.surface, borderColor: colors.border },
+                ]}
+              >
+                <Text style={[styles.fontBtnText, { color: colors.goldText }]}>A+</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        )}
       </View>
 
       {showBentoHome ? (
@@ -203,11 +258,11 @@ export const DuasScreen: React.FC<{ embedded?: boolean }> = ({ embedded = false 
           showsVerticalScrollIndicator={false}
           contentContainerStyle={[
             styles.bentoScroll,
-            { paddingBottom: 112 + insets.bottom },
+            { paddingBottom: (embedded ? 92 : 112) + insets.bottom },
           ]}
         >
           {/* 2x2 Main Bento Grid */}
-          <View style={styles.bentoGrid}>
+          <View style={[styles.bentoGrid, embedded && { gap: 9 }]}>
             {BENTO_TILES.map((tile) => (
               <TouchableOpacity
                 key={tile.key}
@@ -215,13 +270,22 @@ export const DuasScreen: React.FC<{ embedded?: boolean }> = ({ embedded = false 
                 onPress={() => setSelectedCat(tile.key)}
                 style={[
                   styles.bentoTile,
+                  embedded && styles.bentoTileEmbedded,
                   { backgroundColor: colors.surface, borderColor: colors.border },
                 ]}
               >
-                <View style={[styles.bentoIconWrap, { backgroundColor: colors.goldSoft }]}>
-                  <Ionicons name={tile.icon} size={22} color={colors.gold} />
+                <View
+                  style={[
+                    styles.bentoIconWrap,
+                    embedded && styles.bentoIconWrapEmbedded,
+                    { backgroundColor: colors.goldSoft },
+                  ]}
+                >
+                  <Ionicons name={tile.icon} size={embedded ? 19 : 22} color={colors.gold} />
                 </View>
-                <Text style={[styles.bentoTitle, { color: colors.text }]}>{tile.title}</Text>
+                <Text style={[styles.bentoTitle, embedded && { fontSize: 15.5 }, { color: colors.text }]}>
+                  {tile.title}
+                </Text>
                 <Text style={[styles.bentoSub, { color: colors.textMuted }]}>
                   {tile.subtitle} · {countByCat(tile.key)} ta
                 </Text>
@@ -230,16 +294,17 @@ export const DuasScreen: React.FC<{ embedded?: boolean }> = ({ embedded = false 
           </View>
 
           {/* Secondary Row: Kundalik & Sevimlilar */}
-          <View style={styles.secondaryRow}>
+          <View style={[styles.secondaryRow, embedded && { gap: 9, marginTop: 9 }]}>
             <TouchableOpacity
               activeOpacity={0.8}
               onPress={() => setSelectedCat('kundalik')}
               style={[
                 styles.secondaryTile,
+                embedded && { paddingVertical: 10 },
                 { backgroundColor: colors.surface, borderColor: colors.border },
               ]}
             >
-              <Ionicons name="leaf-outline" size={19} color={colors.gold} />
+              <Ionicons name="leaf-outline" size={18} color={colors.gold} />
               <Text style={[styles.secondaryTitle, { color: colors.text }]}>
                 Kundalik ({countByCat('kundalik')})
               </Text>
@@ -250,12 +315,13 @@ export const DuasScreen: React.FC<{ embedded?: boolean }> = ({ embedded = false 
               onPress={() => setSelectedCat('favorites')}
               style={[
                 styles.secondaryTile,
+                embedded && { paddingVertical: 10 },
                 { backgroundColor: colors.surface, borderColor: colors.border },
               ]}
             >
               <Ionicons
                 name={favorites.length > 0 ? 'heart' : 'heart-outline'}
-                size={19}
+                size={18}
                 color={favorites.length > 0 ? '#F87171' : colors.gold}
               />
               <Text style={[styles.secondaryTitle, { color: colors.text }]}>
@@ -270,6 +336,7 @@ export const DuasScreen: React.FC<{ embedded?: boolean }> = ({ embedded = false 
             onPress={() => setSpotlightOnlyId(SPOTLIGHT_DUA_ID)}
             style={[
               styles.spotlightCard,
+              embedded && { padding: 13, marginTop: 9 },
               {
                 backgroundColor: isDark ? 'rgba(229,185,76,0.12)' : colors.goldSoft,
                 borderColor: colors.gold,
@@ -280,7 +347,7 @@ export const DuasScreen: React.FC<{ embedded?: boolean }> = ({ embedded = false 
               <Text style={[styles.spotLabel, { color: colors.goldText }]}>
                 Kun duosi
               </Text>
-              <Text style={[styles.spotTitle, { color: colors.text }]}>
+              <Text style={[styles.spotTitle, embedded && { fontSize: 16.5 }, { color: colors.text }]}>
                 Oyatul Kursiy
               </Text>
               <Text style={[styles.spotSub, { color: colors.textMuted }]}>
@@ -294,10 +361,11 @@ export const DuasScreen: React.FC<{ embedded?: boolean }> = ({ embedded = false 
           <View
             style={[
               styles.previewBox,
+              embedded && { padding: 12, marginTop: 9 },
               { backgroundColor: colors.surface, borderColor: colors.border },
             ]}
           >
-            <Text style={[styles.previewArabic, { color: colors.goldText }]}>
+            <Text style={[styles.previewArabic, embedded && { fontSize: 18, lineHeight: 30 }, { color: colors.goldText }]}>
               رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الْآخِرَةِ حَسَنَةً
             </Text>
             <Text style={[styles.previewMeaning, { color: colors.textMuted }]}>
@@ -500,9 +568,19 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     borderRadius: 10,
   },
+  fontBtnEmbedded: {
+    paddingHorizontal: 9,
+    paddingVertical: 9,
+    borderRadius: 11,
+  },
   fontBtnText: {
     fontSize: 12,
     fontWeight: '800',
+  },
+  embeddedSearchRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
   },
   searchWrap: {
     flexDirection: 'row',
@@ -512,6 +590,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     height: 44,
     gap: 8,
+  },
+  searchWrapEmbedded: {
+    flex: 1,
+    height: 40,
+    borderRadius: 12,
   },
   searchInput: {
     flex: 1,
@@ -533,6 +616,10 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     padding: 16,
   },
+  bentoTileEmbedded: {
+    borderRadius: 17,
+    padding: 12,
+  },
   bentoIconWrap: {
     width: 42,
     height: 42,
@@ -540,6 +627,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 14,
+  },
+  bentoIconWrapEmbedded: {
+    width: 36,
+    height: 36,
+    borderRadius: 11,
+    marginBottom: 8,
   },
   bentoTitle: {
     fontSize: 17,

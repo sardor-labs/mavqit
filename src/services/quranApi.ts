@@ -29,14 +29,22 @@ interface AlQuranEdition {
   ayahs: AlQuranAyah[];
 }
 
+const memoryCache = new Map<number, QuranAyah[]>();
+
 export async function fetchSurahDetail(surahNumber: number): Promise<QuranSurahDetail> {
   if (!Number.isInteger(surahNumber) || surahNumber < 1 || surahNumber > 114) {
     throw new Error("Noto'g'ri sura raqami");
   }
 
+  const memHit = memoryCache.get(surahNumber);
+  if (memHit && memHit.length > 0) {
+    return { surahNumber, ayahs: memHit, fromCache: true };
+  }
+
   const cacheKey = `${STORAGE_KEYS.QURAN_SURAH_PREFIX}${surahNumber}`;
   const cached = await readJSON<QuranAyah[] | null>(cacheKey, null);
   if (Array.isArray(cached) && cached.length > 0) {
+    memoryCache.set(surahNumber, cached);
     return { surahNumber, ayahs: cached, fromCache: true };
   }
 
@@ -82,6 +90,7 @@ export async function fetchSurahDetail(surahNumber: number): Promise<QuranSurahD
       };
     });
 
+    memoryCache.set(surahNumber, ayahs);
     await writeJSON(cacheKey, ayahs);
     return { surahNumber, ayahs, fromCache: false };
   } finally {

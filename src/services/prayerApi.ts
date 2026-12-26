@@ -189,6 +189,8 @@ export interface MonthlyScheduleResult {
   isOffline: boolean;
 }
 
+const monthMemoryCache = new Map<string, DayPrayerTimes[]>();
+
 export async function fetchMonthlySchedule(
   city: City,
   year: number,
@@ -198,9 +200,21 @@ export async function fetchMonthlySchedule(
   forceRefresh = false
 ): Promise<MonthlyScheduleResult> {
   const cacheKey = buildCacheKey(city, year, month, method, school);
+  if (!forceRefresh) {
+    const memHit = monthMemoryCache.get(cacheKey);
+    if (memHit && memHit.length >= 28) {
+      return {
+        days: memHit,
+        fromCache: true,
+        isOffline: memHit[0]?.source === 'offline',
+      };
+    }
+  }
+
   const cached = await readJSON<DayPrayerTimes[] | null>(cacheKey, null);
 
   if (cached && cached.length >= 28 && !forceRefresh) {
+    monthMemoryCache.set(cacheKey, cached);
     return {
       days: cached,
       fromCache: true,
@@ -255,6 +269,7 @@ export async function fetchMonthlySchedule(
       };
     });
 
+    monthMemoryCache.set(cacheKey, days);
     await writeJSON(cacheKey, days);
     return { days, fromCache: false, isOffline: false };
   } catch {
