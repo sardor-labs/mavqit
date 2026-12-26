@@ -19,7 +19,12 @@ import {
   PRAYER_NAMES_UZ,
 } from '../data/islamicDates';
 import { SettingsModalView, useApp } from '../context/AppContext';
-import { ADHAN_SOUNDS, adhanPlayer } from '../services/adhanPlayer';
+import {
+  ADHAN_SOUNDS,
+  adhanPlayer,
+  PreviewSoundKey,
+  previewVibration,
+} from '../services/adhanPlayer';
 import { sendTestNotification } from '../services/notifications';
 import { checkUpdateManually, getOtaMeta } from '../services/otaUpdates';
 import { getTahajjudInfo } from '../services/prayerApi';
@@ -29,6 +34,7 @@ import {
   PrayerAlertMode,
   PreReminderMinutes,
   TahajjudReminderOffset,
+  TahajjudSoundKey,
 } from '../types';
 
 interface SettingsModalProps {
@@ -64,6 +70,13 @@ const TAHAJJUD_OFFSETS: Array<{ val: TahajjudReminderOffset; label: string }> = 
   { val: 60, label: '60 daq' },
 ];
 
+const TAHAJJUD_SOUNDS: Array<{ key: TahajjudSoundKey; label: string }> = [
+  { key: 'alarm', label: 'Budilnik' },
+  { key: 'adhan', label: 'Azon' },
+  { key: 'tone', label: 'Ovoz' },
+  { key: 'vibrate', label: 'Tebr.' },
+];
+
 export const SettingsModal: React.FC<SettingsModalProps> = ({ visible, onClose }) => {
   const insets = useSafeAreaInsets();
   const topInset = Math.max(
@@ -84,7 +97,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ visible, onClose }
   } = useApp();
 
   const [view, setView] = useState<SettingsModalView>('main');
-  const [playingKey, setPlayingKey] = useState<AdhanSoundKey | null>(null);
+  const [playingKey, setPlayingKey] = useState<PreviewSoundKey | null>(null);
   const [sendingTest, setSendingTest] = useState(false);
   const [checkingUpdate, setCheckingUpdate] = useState(false);
   const [methodsExpanded, setMethodsExpanded] = useState(false);
@@ -146,6 +159,41 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ visible, onClose }
     }
   };
 
+  const switchView = (next: SettingsModalView) => {
+    adhanPlayer.stop();
+    setView(next);
+  };
+
+  const handleSelectAdhanSound = (key: AdhanSoundKey) => {
+    updateSettings({ adhanSound: key });
+    void adhanPlayer.play(key);
+  };
+
+  const handlePreviewAlertMode = (mode: PrayerAlertMode) => {
+    if (mode === 'adhan') {
+      void adhanPlayer.play(settings.adhanSound);
+    } else if (mode === 'tone') {
+      void adhanPlayer.play('tone');
+    } else if (mode === 'vibrate') {
+      previewVibration();
+    } else {
+      adhanPlayer.stop();
+    }
+  };
+
+  const handleSelectTahajjudSound = (key: TahajjudSoundKey) => {
+    updateSettings({ tahajjudSound: key });
+    if (key === 'alarm') {
+      void adhanPlayer.play('alarm');
+    } else if (key === 'adhan') {
+      void adhanPlayer.play(settings.adhanSound);
+    } else if (key === 'tone') {
+      void adhanPlayer.play('tone');
+    } else {
+      previewVibration();
+    }
+  };
+
   const ensureNotifThenUpdate = async (partial: Parameters<typeof updateSettings>[0]) => {
     if (!settings.notificationsEnabled) {
       const ok = await enableNotifications(true);
@@ -174,7 +222,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ visible, onClose }
           {view === 'notifications' ? (
             <TouchableOpacity
               activeOpacity={0.75}
-              onPress={() => setView('main')}
+              onPress={() => switchView('main')}
               style={styles.backBtn}
             >
               <Ionicons name="chevron-back" size={20} color={colors.gold} />
@@ -292,7 +340,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ visible, onClose }
 
               <TouchableOpacity
                 activeOpacity={0.8}
-                onPress={() => setView('notifications')}
+                onPress={() => switchView('notifications')}
                 style={[
                   styles.openNotifBtn,
                   { backgroundColor: colors.goldSoft, borderColor: colors.gold },
@@ -306,23 +354,19 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ visible, onClose }
               </TouchableOpacity>
             </View>
 
-            {/* Adhan Audio Preview */}
+            {/* Adhan Audio Preview (tap pill to select & immediately listen) */}
             <Text style={[styles.sectionTitle, { color: colors.textMuted }]}>Azon ovozi</Text>
             <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
               <View style={styles.soundGrid}>
                 {ADHAN_SOUNDS.map((sound) => {
                   const isSelected = settings.adhanSound === sound.key;
+                  const isPlayingThis = playingKey === sound.key;
                   const short = SHORT_ADHAN_LABELS[sound.key];
                   return (
                     <TouchableOpacity
                       key={sound.key}
                       activeOpacity={0.8}
-                      onPress={() => {
-                        if (playingKey && playingKey !== sound.key) {
-                          adhanPlayer.stop();
-                        }
-                        updateSettings({ adhanSound: sound.key });
-                      }}
+                      onPress={() => handleSelectAdhanSound(sound.key)}
                       style={[
                         styles.soundPill,
                         {
@@ -331,15 +375,24 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ visible, onClose }
                         },
                       ]}
                     >
-                      <Text
-                        style={[
-                          styles.soundPillTitle,
-                          { color: isSelected ? colors.primaryText : colors.text },
-                        ]}
-                        numberOfLines={1}
-                      >
-                        {short.title}
-                      </Text>
+                      <View style={styles.soundPillTitleRow}>
+                        <Text
+                          style={[
+                            styles.soundPillTitle,
+                            { color: isSelected ? colors.primaryText : colors.text },
+                          ]}
+                          numberOfLines={1}
+                        >
+                          {short.title}
+                        </Text>
+                        {isPlayingThis && (
+                          <Ionicons
+                            name="volume-high"
+                            size={13}
+                            color={isSelected ? colors.primaryText : colors.gold}
+                          />
+                        )}
+                      </View>
                       <Text
                         style={[
                           styles.soundPillSub,
@@ -357,31 +410,28 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ visible, onClose }
                 })}
               </View>
 
-              <TouchableOpacity
-                activeOpacity={0.82}
-                onPress={() => adhanPlayer.play(settings.adhanSound)}
-                style={[
-                  styles.previewFullBtn,
-                  {
-                    backgroundColor: playingKey ? colors.danger : colors.goldSoft,
-                    borderColor: playingKey ? colors.danger : colors.gold,
-                  },
-                ]}
-              >
-                <Ionicons
-                  name={playingKey ? 'stop' : 'play'}
-                  size={15}
-                  color={playingKey ? '#FFFFFF' : colors.goldText}
-                />
-                <Text
+              {playingKey ? (
+                <TouchableOpacity
+                  activeOpacity={0.82}
+                  onPress={() => adhanPlayer.stop()}
                   style={[
-                    styles.previewFullBtnText,
-                    { color: playingKey ? '#FFFFFF' : colors.goldText },
+                    styles.previewFullBtn,
+                    {
+                      backgroundColor: colors.danger,
+                      borderColor: colors.danger,
+                    },
                   ]}
                 >
-                  {playingKey ? 'To‘xtatish' : 'Azonni tinglash'}
+                  <Ionicons name="stop" size={14} color="#FFFFFF" />
+                  <Text style={[styles.previewFullBtnText, { color: '#FFFFFF' }]}>
+                    To‘xtatish
+                  </Text>
+                </TouchableOpacity>
+              ) : (
+                <Text style={[styles.tapHint, { color: colors.textMuted }]}>
+                  Eshitib ko‘rish uchun variant ustiga bosing
                 </Text>
-              </TouchableOpacity>
+              )}
             </View>
 
             {/* Calculation Method (Collapsible) */}
@@ -493,6 +543,22 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ visible, onClose }
         ) : (
           /* Rich Notification Center */
           <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+            {/* Contextual Stop Banner while previewing any sound */}
+            {playingKey && (
+              <TouchableOpacity
+                activeOpacity={0.85}
+                onPress={() => adhanPlayer.stop()}
+                style={[
+                  styles.playingBanner,
+                  { backgroundColor: colors.danger, borderColor: colors.danger },
+                ]}
+              >
+                <Ionicons name="volume-high" size={16} color="#FFFFFF" />
+                <Text style={styles.playingBannerText}>Ovoz chalinmoqda · To‘xtatish</Text>
+                <Ionicons name="stop" size={15} color="#FFFFFF" />
+              </TouchableOpacity>
+            )}
+
             {/* Master Switch & Test */}
             <Text style={[styles.sectionTitle, { color: colors.textMuted }]}>Umumiy holat</Text>
             <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
@@ -609,14 +675,15 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ visible, onClose }
                             <TouchableOpacity
                               key={m.key}
                               activeOpacity={0.8}
-                              onPress={() =>
+                              onPress={() => {
                                 updateSettings({
                                   prayerAlertModes: {
                                     ...settings.prayerAlertModes,
                                     [pk]: m.key,
                                   },
-                                })
-                              }
+                                });
+                                handlePreviewAlertMode(m.key);
+                              }}
                               style={[
                                 styles.modePill,
                                 {
@@ -739,6 +806,53 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ visible, onClose }
                         numberOfLines={1}
                       >
                         {opt.label}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+
+              <View style={[styles.divider, { backgroundColor: colors.border }]} />
+              <Text style={[styles.subHeader, { color: colors.textMuted }]}>
+                Tahajjud tovushi (bosib eshitib ko‘ring)
+              </Text>
+              <View style={styles.chipRow}>
+                {TAHAJJUD_SOUNDS.map((s) => {
+                  const currentSound = settings.tahajjudSound ?? 'alarm';
+                  const active = currentSound === s.key;
+                  const isPlayingThis =
+                    (s.key === 'alarm' && playingKey === 'alarm') ||
+                    (s.key === 'tone' && playingKey === 'tone') ||
+                    (s.key === 'adhan' && playingKey === settings.adhanSound);
+                  return (
+                    <TouchableOpacity
+                      key={s.key}
+                      activeOpacity={0.8}
+                      onPress={() => handleSelectTahajjudSound(s.key)}
+                      style={[
+                        styles.chip,
+                        styles.soundChipRow,
+                        {
+                          backgroundColor: active ? colors.primary : colors.surfaceAlt,
+                          borderColor: active ? colors.gold : colors.border,
+                        },
+                      ]}
+                    >
+                      {isPlayingThis && (
+                        <Ionicons
+                          name="volume-high"
+                          size={12}
+                          color={active ? colors.primaryText : colors.gold}
+                        />
+                      )}
+                      <Text
+                        style={[
+                          styles.chipText,
+                          { color: active ? colors.primaryText : colors.text },
+                        ]}
+                        numberOfLines={1}
+                      >
+                        {s.label}
                       </Text>
                     </TouchableOpacity>
                   );
@@ -927,9 +1041,41 @@ const styles = StyleSheet.create({
     paddingHorizontal: 6,
     alignItems: 'center',
   },
+  soundPillTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
   soundPillTitle: {
     fontSize: 13,
     fontWeight: '700',
+  },
+  tapHint: {
+    fontSize: 11.5,
+    textAlign: 'center',
+    marginTop: 8,
+  },
+  playingBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    borderRadius: 11,
+    borderWidth: 1,
+    paddingVertical: 9,
+    paddingHorizontal: 12,
+    marginTop: 10,
+  },
+  playingBannerText: {
+    color: '#FFFFFF',
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  soundChipRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 3,
   },
   soundPillSub: {
     fontSize: 10.5,

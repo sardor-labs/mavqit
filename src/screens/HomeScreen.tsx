@@ -21,7 +21,6 @@ import {
   NOTIFIABLE_PRAYERS,
   PRAYER_ORDER,
 } from '../data/islamicDates';
-import { adhanPlayer } from '../services/adhanPlayer';
 import {
   formatDateKey,
   getNextPrayerInfo,
@@ -61,7 +60,6 @@ export const HomeScreen: React.FC = () => {
 
   const [now, setNow] = useState(() => new Date());
   const [refreshing, setRefreshing] = useState(false);
-  const [playingAzon, setPlayingAzon] = useState(false);
   const [prayedMap, setPrayedMap] = useState<PrayedMap>(EMPTY_PRAYED);
 
   const todayKey = formatDateKey(now);
@@ -98,10 +96,6 @@ export const HomeScreen: React.FC = () => {
       setNow(new Date());
     }, 15000);
     return () => clearInterval(id);
-  }, []);
-
-  useEffect(() => {
-    return adhanPlayer.subscribe(({ playing }) => setPlayingAzon(playing));
   }, []);
 
   const nextInfo = useMemo(
@@ -174,11 +168,9 @@ export const HomeScreen: React.FC = () => {
           now={now}
           school={settings.school}
           isOffline={isOffline}
-          playingAzon={playingAzon}
           fastingInfo={fastingInfo}
           notificationsEnabled={settings.notificationsEnabled}
           onPressCity={() => setCityPickerVisible(true)}
-          onPressAzon={() => adhanPlayer.play(settings.adhanSound)}
           onPressNotifications={() => openSettings('notifications')}
           onPressSettings={() => openSettings('main')}
         />

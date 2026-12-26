@@ -61,7 +61,9 @@
           "icon": "./assets/android-icon-monochrome.png",
           "color": "#064E3B",
           "sounds": [
-            "./assets/sounds/adhan.wav"
+            "./assets/sounds/adhan.wav",
+            "./assets/sounds/alarm.wav",
+            "./assets/sounds/chime_tone.wav"
           ]
         }
       ],

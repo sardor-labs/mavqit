@@ -4,6 +4,7 @@ import {
   PrayerAlertMode,
   PreReminderMinutes,
   TahajjudReminderOffset,
+  TahajjudSoundKey,
 } from '../types';
 
 export const ALLOWED_API_HOSTS = [
@@ -87,6 +88,13 @@ function sanitizeAlertMode(val: unknown, fallback: PrayerAlertMode): PrayerAlert
   return fallback;
 }
 
+function sanitizeTahajjudSound(val: unknown, fallback: TahajjudSoundKey): TahajjudSoundKey {
+  if (val === 'alarm' || val === 'adhan' || val === 'tone' || val === 'vibrate') {
+    return val;
+  }
+  return fallback;
+}
+
 /**
  * Validates a persisted AppSettings object read from AsyncStorage.
  */
@@ -162,6 +170,7 @@ export function sanitizeSettings(raw: unknown, defaults: AppSettings): AppSettin
         ? obj.tahajjudReminderEnabled
         : defaults.tahajjudReminderEnabled,
     tahajjudReminderOffset: tahajjudOffset,
+    tahajjudSound: sanitizeTahajjudSound(obj.tahajjudSound, defaults.tahajjudSound),
     jumaReminderEnabled:
       typeof obj.jumaReminderEnabled === 'boolean'
         ? obj.jumaReminderEnabled

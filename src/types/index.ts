@@ -38,6 +38,8 @@ export type PreReminderMinutes = 0 | 5 | 10 | 15 | 30;
 
 export type TahajjudReminderOffset = 0 | 30 | 45 | 60;
 
+export type TahajjudSoundKey = 'alarm' | 'adhan' | 'tone' | 'vibrate';
+
 export interface AppSettings {
   themeMode: 'light' | 'dark';
   school: 1 | 0; // 1 = Hanafiy (default), 0 = Shafi'iy
@@ -48,6 +50,7 @@ export interface AppSettings {
   preReminderMinutes: PreReminderMinutes;
   tahajjudReminderEnabled: boolean;
   tahajjudReminderOffset: TahajjudReminderOffset; // 0 = exact last third start
+  tahajjudSound: TahajjudSoundKey;
   jumaReminderEnabled: boolean;
   fastingReminderEnabled: boolean;
   adhanSound: AdhanSoundKey;

@@ -1,6 +1,9 @@
 import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-audio';
+import * as Haptics from 'expo-haptics';
 import { AdhanSoundKey } from '../types';
 import { isSafeHttpsUrl } from './security';
+
+export type PreviewSoundKey = AdhanSoundKey | 'tone' | 'alarm';
 
 export interface AdhanSoundOption {
   key: AdhanSoundKey;
@@ -29,16 +32,22 @@ export const ADHAN_SOUNDS: AdhanSoundOption[] = [
   },
 ];
 
-// Bundled offline fallback sound
+// Bundled offline notification & preview sounds
 const LOCAL_CHIME = require('../../assets/sounds/adhan.wav');
+const LOCAL_TONE = require('../../assets/sounds/chime_tone.wav');
+const LOCAL_ALARM = require('../../assets/sounds/alarm.wav');
 
 class AdhanPlayerService {
   private player: AudioPlayer | null = null;
   private isConfigured = false;
-  private currentKey: AdhanSoundKey | null = null;
-  private listeners = new Set<(state: { playing: boolean; key: AdhanSoundKey | null }) => void>();
+  private currentKey: PreviewSoundKey | null = null;
+  private listeners = new Set<
+    (state: { playing: boolean; key: PreviewSoundKey | null }) => void
+  >();
 
-  subscribe(listener: (state: { playing: boolean; key: AdhanSoundKey | null }) => void): () => void {
+  subscribe(
+    listener: (state: { playing: boolean; key: PreviewSoundKey | null }) => void
+  ): () => void {
     this.listeners.add(listener);
     listener({ playing: Boolean(this.player?.playing), key: this.currentKey });
     return () => {
@@ -46,7 +55,7 @@ class AdhanPlayerService {
     };
   }
 
-  private emit(playing: boolean, key: AdhanSoundKey | null) {
+  private emit(playing: boolean, key: PreviewSoundKey | null) {
     for (const l of this.listeners) {
       l({ playing, key });
     }
@@ -65,21 +74,37 @@ class AdhanPlayerService {
     }
   }
 
-  async play(soundKey: AdhanSoundKey): Promise<void> {
+  async play(
+    soundKey: PreviewSoundKey,
+    options?: { toggleIfSame?: boolean }
+  ): Promise<void> {
     try {
       await this.ensureAudioMode();
 
-      const option = ADHAN_SOUNDS.find((o) => o.key === soundKey);
-      const safeRemote =
-        soundKey !== 'chime' &&
-        option?.remoteUrl &&
-        isSafeHttpsUrl(option.remoteUrl, ['www.islamcan.com'])
-          ? option.remoteUrl
-          : null;
-      const source = safeRemote ?? LOCAL_CHIME;
+      let source: string | number;
+      if (soundKey === 'alarm') {
+        source = LOCAL_ALARM;
+      } else if (soundKey === 'tone') {
+        source = LOCAL_TONE;
+      } else if (soundKey === 'chime') {
+        source = LOCAL_CHIME;
+      } else {
+        const option = ADHAN_SOUNDS.find((o) => o.key === soundKey);
+        const safeRemote =
+          option?.remoteUrl &&
+          isSafeHttpsUrl(option.remoteUrl, ['www.islamcan.com'])
+            ? option.remoteUrl
+            : null;
+        source = safeRemote ?? LOCAL_CHIME;
+      }
 
-      // Toggle off if already playing same sound
-      if (this.player && this.player.playing && this.currentKey === soundKey) {
+      // Toggle off if already playing same sound (default behavior)
+      if (
+        options?.toggleIfSame !== false &&
+        this.player &&
+        this.player.playing &&
+        this.currentKey === soundKey
+      ) {
         this.stop();
         return;
       }
@@ -104,8 +129,8 @@ class AdhanPlayerService {
       this.emit(true, soundKey);
     } catch {
       // Fallback to local offline chime if streaming fails
-      if (soundKey !== 'chime') {
-        await this.play('chime');
+      if (soundKey === 'makkah' || soundKey === 'madinah') {
+        await this.play('chime', options);
       } else {
         this.emit(false, null);
       }
@@ -127,3 +152,14 @@ class AdhanPlayerService {
 }
 
 export const adhanPlayer = new AdhanPlayerService();
+
+/**
+ * Distinct double haptic pulse for previewing vibration-only alerts.
+ */
+export function previewVibration(): void {
+  adhanPlayer.stop();
+  void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+  setTimeout(() => {
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
+  }, 160);
+}

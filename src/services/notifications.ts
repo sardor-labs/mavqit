@@ -2,12 +2,18 @@ import { Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import { getFastingDayInfo, NOTIFIABLE_PRAYERS, PRAYER_NAMES_UZ } from '../data/islamicDates';
 import { getTahajjudInfo } from './prayerApi';
-import { AppSettings, DayPrayerTimes, PrayerAlertMode } from '../types';
+import {
+  AppSettings,
+  DayPrayerTimes,
+  PrayerAlertMode,
+  TahajjudSoundKey,
+} from '../types';
 
 const ADHAN_CHANNEL_ID = 'adhan-channel';
 const TONE_CHANNEL_ID = 'tone-channel';
 const VIBRATE_CHANNEL_ID = 'vibrate-channel';
 const SILENT_CHANNEL_ID = 'silent-channel';
+const TAHAJJUD_ALARM_CHANNEL_ID = 'tahajjud-alarm-channel';
 const REMINDER_CHANNEL_ID = 'reminder-channel';
 
 let handlerConfigured = false;
@@ -40,12 +46,31 @@ export async function ensureNotificationChannels(): Promise<void> {
 
   await Notifications.setNotificationChannelAsync(TONE_CHANNEL_ID, {
     name: 'Namoz vaqtlari (Oddiy ovoz)',
-    description: 'Namoz vaqti kirganda telefon standart ovozi bilan eslatadi',
+    description: 'Namoz vaqti kirganda mayin qo‘ng‘iroqcha ovozi bilan eslatadi',
     importance: Notifications.AndroidImportance.HIGH,
-    sound: 'default',
+    sound: 'chime_tone.wav',
     vibrationPattern: [0, 200, 150, 200],
     lightColor: '#C9962B',
     enableVibrate: true,
+  });
+
+  await Notifications.setNotificationChannelAsync(TAHAJJUD_ALARM_CHANNEL_ID, {
+    name: 'Tahajjud budilnigi',
+    description: 'Tahajjud vaqtida uyg‘otuvchi kuchli budilnik ovozi',
+    importance: Notifications.AndroidImportance.MAX,
+    sound: 'alarm.wav',
+    bypassDnd: true,
+    enableVibrate: true,
+    vibrationPattern: [0, 600, 250, 600, 250, 600, 250, 600],
+    lightColor: '#818CF8',
+    audioAttributes: {
+      usage: Notifications.AndroidAudioUsage.ALARM,
+      contentType: Notifications.AndroidAudioContentType.SONIFICATION,
+      flags: {
+        enforceAudibility: true,
+        requestHardwareAudioVideoSynchronization: false,
+      },
+    },
   });
 
   await Notifications.setNotificationChannelAsync(VIBRATE_CHANNEL_ID, {
@@ -99,11 +124,11 @@ function buildPrayerDate(day: DayPrayerTimes, hhmm: string): Date {
 
 function mapAlertMode(mode: PrayerAlertMode): {
   channelId: string;
-  sound: 'adhan.wav' | 'default' | undefined;
+  sound: 'adhan.wav' | 'chime_tone.wav' | undefined;
 } {
   switch (mode) {
     case 'tone':
-      return { channelId: TONE_CHANNEL_ID, sound: 'default' };
+      return { channelId: TONE_CHANNEL_ID, sound: 'chime_tone.wav' };
     case 'vibrate':
       return { channelId: VIBRATE_CHANNEL_ID, sound: undefined };
     case 'silent':
@@ -111,6 +136,23 @@ function mapAlertMode(mode: PrayerAlertMode): {
     case 'adhan':
     default:
       return { channelId: ADHAN_CHANNEL_ID, sound: 'adhan.wav' };
+  }
+}
+
+function mapTahajjudSound(key: TahajjudSoundKey): {
+  channelId: string;
+  sound: 'alarm.wav' | 'adhan.wav' | 'chime_tone.wav' | undefined;
+} {
+  switch (key) {
+    case 'adhan':
+      return { channelId: ADHAN_CHANNEL_ID, sound: 'adhan.wav' };
+    case 'tone':
+      return { channelId: TONE_CHANNEL_ID, sound: 'chime_tone.wav' };
+    case 'vibrate':
+      return { channelId: VIBRATE_CHANNEL_ID, sound: undefined };
+    case 'alarm':
+    default:
+      return { channelId: TAHAJJUD_ALARM_CHANNEL_ID, sound: 'alarm.wav' };
   }
 }
 
@@ -219,18 +261,23 @@ export async function schedulePrayerNotifications(
           const tahajjudDate = new Date(fajrDate.getTime() - offsetMin * 60 * 1000);
 
           if (tahajjudDate.getTime() > nowMs + 5000) {
+            const tSound = mapTahajjudSound(settings.tahajjudSound ?? 'alarm');
             await Notifications.scheduleNotificationAsync({
               content: {
                 title: 'Tahajjud vaqti',
                 body: `${cityName} · Tun oxirgi uchdan biri: ${tahajjud.start} – ${tahajjud.end}`,
-                sound: 'default',
+                ...(tSound.sound ? { sound: tSound.sound } : { sound: false }),
                 color: '#818CF8',
-                data: { type: 'tahajjud', dateKey: day.dateKey },
+                data: {
+                  type: 'tahajjud',
+                  dateKey: day.dateKey,
+                  sound: settings.tahajjudSound ?? 'alarm',
+                },
               },
               trigger: {
                 type: Notifications.SchedulableTriggerInputTypes.DATE,
                 date: tahajjudDate,
-                channelId: REMINDER_CHANNEL_ID,
+                channelId: tSound.channelId,
               },
             });
             scheduledCount++;

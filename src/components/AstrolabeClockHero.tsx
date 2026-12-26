@@ -39,11 +39,9 @@ interface AstrolabeClockHeroProps {
   now: Date;
   school: 1 | 0;
   isOffline: boolean;
-  playingAzon: boolean;
   fastingInfo: FastingDayInfo | null;
   notificationsEnabled: boolean;
   onPressCity: () => void;
-  onPressAzon: () => void;
   onPressNotifications: () => void;
   onPressSettings: () => void;
 }
@@ -395,11 +393,9 @@ export const AstrolabeClockHero: React.FC<AstrolabeClockHeroProps> = ({
   now,
   school,
   isOffline,
-  playingAzon,
   fastingInfo,
   notificationsEnabled,
   onPressCity,
-  onPressAzon,
   onPressNotifications,
   onPressSettings,
 }) => {
@@ -429,20 +425,6 @@ export const AstrolabeClockHero: React.FC<AstrolabeClockHeroProps> = ({
           <Text style={styles.brandText}>Mavqit</Text>
         </View>
         <View style={styles.actions}>
-          <TouchableOpacity
-            activeOpacity={0.78}
-            onPress={onPressAzon}
-            style={[
-              styles.iconBtn,
-              playingAzon && { backgroundColor: '#DC2626', borderColor: '#FCA5A5' },
-            ]}
-          >
-            <Ionicons
-              name={playingAzon ? 'stop' : 'volume-high-outline'}
-              size={17}
-              color={playingAzon ? '#FFFFFF' : '#E5B94C'}
-            />
-          </TouchableOpacity>
           <TouchableOpacity
             activeOpacity={0.78}
             onPress={onPressNotifications}

@@ -45,6 +45,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   preReminderMinutes: 10,
   tahajjudReminderEnabled: false,
   tahajjudReminderOffset: 0,
+  tahajjudSound: 'alarm',
   jumaReminderEnabled: false,
   fastingReminderEnabled: false,
   adhanSound: 'makkah',
@@ -209,6 +210,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     settings.preReminderMinutes,
     settings.tahajjudReminderEnabled,
     settings.tahajjudReminderOffset,
+    settings.tahajjudSound,
     settings.jumaReminderEnabled,
     settings.fastingReminderEnabled,
   ]);
