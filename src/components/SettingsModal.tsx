@@ -15,6 +15,7 @@ import { CALCULATION_METHODS } from '../data/islamicDates';
 import { useApp } from '../context/AppContext';
 import { ADHAN_SOUNDS, adhanPlayer } from '../services/adhanPlayer';
 import { sendTestNotification } from '../services/notifications';
+import { checkUpdateManually, getOtaMeta } from '../services/otaUpdates';
 import { useTheme } from '../theme/ThemeContext';
 import { AdhanSoundKey } from '../types';
 
@@ -28,6 +29,17 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ visible, onClose }
   const { city, settings, updateSettings, enableNotifications, scheduledCount } = useApp();
   const [playingKey, setPlayingKey] = useState<AdhanSoundKey | null>(null);
   const [sendingTest, setSendingTest] = useState(false);
+  const [checkingUpdate, setCheckingUpdate] = useState(false);
+  const otaMeta = getOtaMeta();
+
+  const handleCheckUpdate = async () => {
+    setCheckingUpdate(true);
+    const res = await checkUpdateManually();
+    setCheckingUpdate(false);
+    if (res.status !== 'updated') {
+      Alert.alert('Yangilanish', res.message);
+    }
+  };
 
   useEffect(() => {
     return adhanPlayer.subscribe(({ playing, key }) => {
@@ -292,6 +304,44 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ visible, onClose }
                 </View>
               );
             })}
+          </View>
+
+          {/* OTA Auto-Update Info */}
+          <Text style={[styles.sectionTitle, { color: colors.textMuted }]}>
+            Ilova va Yangilanish (OTA)
+          </Text>
+          <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+            <View style={styles.rowBetween}>
+              <View style={styles.rowLeft}>
+                <View style={[styles.iconBox, { backgroundColor: colors.goldSoft }]}>
+                  <Ionicons name="cloud-download-outline" size={18} color={colors.gold} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.rowTitle, { color: colors.text }]}>
+                    Mavqit v{otaMeta.version}
+                  </Text>
+                  <Text style={[styles.rowSub, { color: colors.textMuted }]}>
+                    {otaMeta.isEnabled
+                      ? `Avtomatik yangilanish faol · #${otaMeta.updateId}`
+                      : 'Avtomatik yangilanish tayyorlanmoqda'}
+                  </Text>
+                </View>
+              </View>
+            </View>
+            <TouchableOpacity
+              activeOpacity={0.78}
+              onPress={handleCheckUpdate}
+              disabled={checkingUpdate}
+              style={[
+                styles.testBtn,
+                { backgroundColor: colors.goldSoft, borderColor: colors.gold },
+              ]}
+            >
+              <Ionicons name="refresh-outline" size={16} color={colors.goldText} />
+              <Text style={[styles.testBtnText, { color: colors.goldText }]}>
+                {checkingUpdate ? 'Tekshirilmoqda...' : 'Yangilanishni tekshirish'}
+              </Text>
+            </TouchableOpacity>
           </View>
 
           <Text style={[styles.footerNote, { color: colors.textMuted }]}>
