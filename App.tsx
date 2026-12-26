@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { AppState } from 'react-native';
+import { useFonts } from 'expo-font';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ErrorBoundary } from './src/components/ErrorBoundary';
@@ -39,6 +40,10 @@ const AppContent: React.FC = () => {
 };
 
 export default function App() {
+  useFonts({
+    ScheherazadeNew: require('./assets/fonts/ScheherazadeNew-Regular.ttf'),
+  });
+
   return (
     <SafeAreaProvider>
       <ThemeProvider>

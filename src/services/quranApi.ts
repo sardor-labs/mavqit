@@ -17,6 +17,39 @@ export interface QuranSurahDetail {
   fromCache: boolean;
 }
 
+const ARABIC_INDIC_DIGITS = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
+
+/**
+ * Converts ASCII digits to Arabic-Indic numerals for Mushaf ayah medallions (e.g. 255 -> ٢٥٥).
+ */
+export function toArabicIndic(num: number): string {
+  return String(Math.max(0, Math.floor(num))).replace(
+    /\d/g,
+    (d) => ARABIC_INDIC_DIGITS[Number(d)] ?? d
+  );
+}
+
+/**
+ * Strips the leading Bismillah prefix included in Ayah 1 of non-Fatiha/non-Tawbah suras
+ * by AlQuran Cloud's quran-uthmani edition so it does not duplicate the Bismillah header.
+ */
+export function stripLeadingBismillah(
+  text: string,
+  surahNumber: number,
+  ayahNumberInSurah: number
+): string {
+  const clean = (text ?? '').replace(/^\uFEFF/, '').trim();
+  if (surahNumber === 1 || surahNumber === 9 || ayahNumberInSurah !== 1) {
+    return clean;
+  }
+  const stripped = clean
+    .replace(/^بِسْمِ\s+ٱللَّهِ\s+ٱلرَّحْمَٰنِ\s+ٱلرَّحِيمِ\s*/u, '')
+    .replace(/^بِسْمِ\s+اللَّهِ\s+الرَّحْمَٰنِ\s+الرَّحِيمِ\s*/u, '')
+    .replace(/^بِسْمِ\s+اللّهِ\s+الرَّحْمٰنِ\s+الرَّحِيْمِ\s*/u, '')
+    .trim();
+  return stripped || clean;
+}
+
 interface AlQuranAyah {
   number: number;
   numberInSurah: number;
