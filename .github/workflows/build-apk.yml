@@ -61,7 +61,7 @@ jobs:
         run: |
           if gh release view latest >/dev/null 2>&1; then
             gh release upload latest Mavqit.apk --clobber
-            gh release edit latest --title "Mavqit v3.2 (Xavfsiz & Mukammal · OTA)" --notes "Mavqit v3.2 — Xavfsizlik kuchaytirildi (RECORD_AUDIO olib tashlandi, HTTPS allowlist, kiritilgan ma'lumotlar tekshiruvi, ErrorBoundary), batareya tejamkor Qibla + GPS tugmasi, Usturlob yorliqlari, Taqvim oylik boshqaruv, Duolar ulashish/saqlash va Tasbeh bayram xabari."
+            gh release edit latest --title "Mavqit v3.3 (Aniq Budilnik va Namoz Eslatmalari)" --notes "Mavqit v3.3 — Tungi uyqu rejimida (Doze) ham aniq ishlaydigan AlarmManager.setAlarmClock() tizimi, 30 soniyalik 3 to'lqinli mexanik Tahajjud budilnigi, zamonaviy Azon va MIUI bildirishnoma ovozlari, hamda 10 soniyalik yopiq ekran budilnik testi."
           else
-            gh release create latest Mavqit.apk --title "Mavqit v3.2 (Xavfsiz & Mukammal · OTA)" --notes "Mavqit v3.2 — Xavfsizlik kuchaytirildi (RECORD_AUDIO olib tashlandi, HTTPS allowlist, kiritilgan ma'lumotlar tekshiruvi, ErrorBoundary), batareya tejamkor Qibla + GPS tugmasi, Usturlob yorliqlari, Taqvim oylik boshqaruv, Duolar ulashish/saqlash va Tasbeh bayram xabari."
+            gh release create latest Mavqit.apk --title "Mavqit v3.3 (Aniq Budilnik va Namoz Eslatmalari)" --notes "Mavqit v3.3 — Tungi uyqu rejimida (Doze) ham aniq ishlaydigan AlarmManager.setAlarmClock() tizimi, 30 soniyalik 3 to'lqinli mexanik Tahajjud budilnigi, zamonaviy Azon va MIUI bildirishnoma ovozlari, hamda 10 soniyalik yopiq ekran budilnik testi."
           fi

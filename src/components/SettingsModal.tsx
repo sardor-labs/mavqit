@@ -26,7 +26,12 @@ import {
   PreviewSoundKey,
   previewVibration,
 } from '../services/adhanPlayer';
-import { sendTestNotification } from '../services/notifications';
+import {
+  openBatteryOptimizationSettings,
+  openExactAlarmSettings,
+  sendClosedScreenAlarmTest,
+  sendTestNotification,
+} from '../services/notifications';
 import { checkUpdateManually, getOtaMeta } from '../services/otaUpdates';
 import { getTahajjudInfo } from '../services/prayerApi';
 import { useTheme } from '../theme/ThemeContext';
@@ -94,12 +99,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ visible, onClose }
     enableNotifications,
     toggleTahajjudReminder,
     scheduledCount,
+    nextAlarmSummary,
     settingsInitialView,
   } = useApp();
 
   const [view, setView] = useState<SettingsModalView>('main');
   const [playingKey, setPlayingKey] = useState<PreviewSoundKey | null>(null);
   const [sendingTest, setSendingTest] = useState(false);
+  const [sendingAlarmTest, setSendingAlarmTest] = useState(false);
   const [checkingUpdate, setCheckingUpdate] = useState(false);
   const [methodsExpanded, setMethodsExpanded] = useState(false);
   const [timePickerOpen, setTimePickerOpen] = useState(false);
@@ -161,6 +168,23 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ visible, onClose }
       );
     } else {
       Alert.alert('Tayyor', '2 soniyadan keyin sinov bildirishnomasi keladi.');
+    }
+  };
+
+  const handleClosedScreenAlarmTest = async () => {
+    setSendingAlarmTest(true);
+    const ok = await sendClosedScreenAlarmTest(city.uzName);
+    setSendingAlarmTest(false);
+    if (!ok) {
+      Alert.alert(
+        'Budilnik testi yuborilmadi',
+        "Iltimos, bildirishnoma va aniq budilnik ruxsatini yoqing."
+      );
+    } else {
+      Alert.alert(
+        'Budilnik testi yoqildi',
+        '10 soniyadan keyin haqiqiy budilnik chaladi. Hozir ekraningizni qulflab tekshiring!'
+      );
     }
   };
 
@@ -622,9 +646,17 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ visible, onClose }
                     </Text>
                     <Text style={[styles.rowSub, { color: colors.textMuted }]}>
                       {settings.notificationsEnabled
-                        ? `${scheduledCount} ta eslatma rejalashtirilgan`
+                        ? `${scheduledCount} ta eslatma`
                         : 'O‘chirilgan'}
                     </Text>
+                    {settings.notificationsEnabled && nextAlarmSummary ? (
+                      <Text
+                        style={[styles.nextAlarmText, { color: colors.goldText }]}
+                        numberOfLines={1}
+                      >
+                        {nextAlarmSummary}
+                      </Text>
+                    ) : null}
                   </View>
                 </View>
                 <Switch
@@ -635,21 +667,97 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ visible, onClose }
                 />
               </View>
 
-              <TouchableOpacity
-                activeOpacity={0.78}
-                onPress={handleTestNotification}
-                disabled={sendingTest}
-                style={[
-                  styles.testBtn,
-                  { backgroundColor: colors.goldSoft, borderColor: colors.gold },
-                ]}
-              >
-                <Ionicons name="paper-plane-outline" size={15} color={colors.goldText} />
-                <Text style={[styles.testBtnText, { color: colors.goldText }]}>
-                  {sendingTest ? 'Yuborilmoqda...' : 'Sinov bildirishnomasi yuborish'}
-                </Text>
-              </TouchableOpacity>
+              <View style={styles.testBtnRow}>
+                <TouchableOpacity
+                  activeOpacity={0.78}
+                  onPress={handleTestNotification}
+                  disabled={sendingTest}
+                  style={[
+                    styles.testBtnHalf,
+                    { backgroundColor: colors.surfaceAlt, borderColor: colors.border },
+                  ]}
+                >
+                  <Ionicons name="paper-plane-outline" size={14} color={colors.text} />
+                  <Text
+                    style={[styles.testBtnHalfText, { color: colors.text }]}
+                    numberOfLines={1}
+                  >
+                    {sendingTest ? 'Yuborilmoqda...' : 'Sinov (2 son)'}
+                  </Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  activeOpacity={0.78}
+                  onPress={handleClosedScreenAlarmTest}
+                  disabled={sendingAlarmTest}
+                  style={[
+                    styles.testBtnHalf,
+                    { backgroundColor: colors.goldSoft, borderColor: colors.gold },
+                  ]}
+                >
+                  <Ionicons name="alarm-outline" size={15} color={colors.goldText} />
+                  <Text
+                    style={[styles.testBtnHalfText, { color: colors.goldText }]}
+                    numberOfLines={1}
+                  >
+                    {sendingAlarmTest ? 'Rejalashtirildi...' : 'Budilnik testi (10 son)'}
+                  </Text>
+                </TouchableOpacity>
+              </View>
             </View>
+
+            {/* Android Overnight Reliability Card */}
+            {Platform.OS === 'android' && (
+              <>
+                <Text style={[styles.sectionTitle, { color: colors.textMuted }]}>
+                  Tungi ishonchli ishlash
+                </Text>
+                <View
+                  style={[
+                    styles.card,
+                    { backgroundColor: colors.surface, borderColor: colors.border },
+                  ]}
+                >
+                  <Text style={[styles.reliabilityHint, { color: colors.textMuted }]}>
+                    Tunda budilnik va azon vaqtida chalishi uchun batareya cheklovini
+                    &apos;Cheklanmagan&apos; qiling va aniq budilnik ruxsatini tekshiring.
+                  </Text>
+                  <View style={styles.testBtnRow}>
+                    <TouchableOpacity
+                      activeOpacity={0.78}
+                      onPress={() => void openBatteryOptimizationSettings()}
+                      style={[
+                        styles.testBtnHalf,
+                        { backgroundColor: colors.surfaceAlt, borderColor: colors.border },
+                      ]}
+                    >
+                      <Ionicons name="battery-charging-outline" size={15} color={colors.gold} />
+                      <Text
+                        style={[styles.testBtnHalfText, { color: colors.text }]}
+                        numberOfLines={1}
+                      >
+                        Batareya sozlamasi
+                      </Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      activeOpacity={0.78}
+                      onPress={() => void openExactAlarmSettings()}
+                      style={[
+                        styles.testBtnHalf,
+                        { backgroundColor: colors.surfaceAlt, borderColor: colors.border },
+                      ]}
+                    >
+                      <Ionicons name="shield-checkmark-outline" size={15} color={colors.gold} />
+                      <Text
+                        style={[styles.testBtnHalfText, { color: colors.text }]}
+                        numberOfLines={1}
+                      >
+                        Aniq budilnik ruxsati
+                      </Text>
+                    </TouchableOpacity>
+                  </View>
+                </View>
+              </>
+            )}
 
             {/* Per-Prayer Alert Modes */}
             <Text style={[styles.sectionTitle, { color: colors.textMuted }]}>
@@ -1296,6 +1404,36 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   testBtnText: { fontSize: 13, fontWeight: '700' },
+  nextAlarmText: {
+    fontSize: 11.5,
+    fontWeight: '700',
+    marginTop: 2,
+    fontVariant: ['tabular-nums'],
+  },
+  testBtnRow: {
+    flexDirection: 'row',
+    gap: 8,
+    marginTop: 9,
+  },
+  testBtnHalf: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 5,
+    paddingVertical: 9,
+    paddingHorizontal: 6,
+    borderRadius: 10,
+    borderWidth: 1,
+  },
+  testBtnHalfText: {
+    fontSize: 11.5,
+    fontWeight: '700',
+  },
+  reliabilityHint: {
+    fontSize: 12,
+    lineHeight: 17,
+  },
   soundGrid: {
     flexDirection: 'row',
     gap: 7,

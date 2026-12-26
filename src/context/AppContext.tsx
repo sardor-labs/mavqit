@@ -10,6 +10,7 @@ import { AppState } from 'react-native';
 import { DEFAULT_CITY } from '../data/cities';
 import {
   configureNotifications,
+  getScheduledAlarmSummary,
   requestNotificationPermission,
   schedulePrayerNotifications,
 } from '../services/notifications';
@@ -73,6 +74,7 @@ interface AppContextValue {
   error: string | null;
   refreshSchedule: (force?: boolean) => Promise<void>;
   scheduledCount: number;
+  nextAlarmSummary: string | null;
   cityPickerVisible: boolean;
   setCityPickerVisible: (v: boolean) => void;
   settingsModalVisible: boolean;
@@ -88,11 +90,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [city, setCityState] = useState<City>(DEFAULT_CITY);
   const [settings, setSettings] = useState<AppSettings>(DEFAULT_SETTINGS);
   const [monthSchedule, setMonthSchedule] = useState<DayPrayerTimes[]>([]);
-  const [nextMonthFirstDay, setNextMonthFirstDay] = useState<DayPrayerTimes | null>(null);
+  const [nextMonthDays, setNextMonthDays] = useState<DayPrayerTimes[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isOffline, setIsOffline] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [scheduledCount, setScheduledCount] = useState(0);
+  const [nextAlarmSummary, setNextAlarmSummary] = useState<string | null>(null);
   const [cityPickerVisible, setCityPickerVisible] = useState(false);
   const [settingsModalVisible, setSettingsModalVisible] = useState(false);
   const [settingsInitialView, setSettingsInitialView] = useState<SettingsModalView>('main');
@@ -170,9 +173,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setMonthSchedule(res.days);
         setIsOffline(res.isOffline);
 
-        // Preload next month's day 1 if we are near the end of the month (for Isha->Fajr rollover & notifications)
+        // Preload next month's first 5 days near month-end (for Isha->Fajr rollover & 5-day alarm window)
         const daysInMonth = new Date(year, month, 0).getDate();
-        if (now.getDate() >= daysInMonth - 4) {
+        if (now.getDate() >= daysInMonth - 5) {
           const nextDate = new Date(year, month, 1);
           const nextRes = await fetchMonthlySchedule(
             targetCity,
@@ -182,9 +185,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             targetSettings.school,
             false
           );
-          setNextMonthFirstDay(nextRes.days[0] ?? null);
+          setNextMonthDays(nextRes.days.slice(0, 5));
         } else {
-          setNextMonthFirstDay(null);
+          setNextMonthDays([]);
         }
       } catch {
         setError("Namoz vaqtlarini yuklashda xatolik yuz berdi.");
@@ -203,17 +206,26 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     void loadCurrentMonth(city, settings, false);
   }, [hydrated, city, activeYearMonth, settings.method, settings.school, loadCurrentMonth]);
 
-  // Reschedule local notifications when schedule or notification settings change
+  // Reschedule local notifications when schedule, day, or notification settings change
   useEffect(() => {
     if (!hydrated || monthSchedule.length === 0) return;
-    const pool = nextMonthFirstDay ? [...monthSchedule, nextMonthFirstDay] : monthSchedule;
-    void schedulePrayerNotifications(pool, settings, city.uzName).then((count) => {
-      setScheduledCount(count);
+    let active = true;
+    const pool = nextMonthDays.length > 0 ? [...monthSchedule, ...nextMonthDays] : monthSchedule;
+    void schedulePrayerNotifications(pool, settings, city.uzName).then(async (count) => {
+      if (!active) return;
+      const summary = await getScheduledAlarmSummary();
+      if (!active) return;
+      setScheduledCount(summary.total > 0 ? summary.total : count);
+      setNextAlarmSummary(settings.notificationsEnabled ? summary.nextSummary : null);
     });
+    return () => {
+      active = false;
+    };
   }, [
     hydrated,
+    todayKey,
     monthSchedule,
-    nextMonthFirstDay,
+    nextMonthDays,
     city.uzName,
     settings.notificationsEnabled,
     settings.prayerNotifications,
@@ -319,9 +331,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const today = monthSchedule.find((item) => item.dateKey === todayKey) ?? null;
     const tomorrow =
       monthSchedule.find((item) => item.dateKey === tomorrowKey) ??
-      (nextMonthFirstDay?.dateKey === tomorrowKey ? nextMonthFirstDay : null);
+      nextMonthDays.find((item) => item.dateKey === tomorrowKey) ??
+      null;
     return { todayTimes: today, tomorrowTimes: tomorrow };
-  }, [todayKey, monthSchedule, nextMonthFirstDay]);
+  }, [todayKey, monthSchedule, nextMonthDays]);
 
   const value: AppContextValue = {
     city,
@@ -339,6 +352,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     error,
     refreshSchedule,
     scheduledCount,
+    nextAlarmSummary,
     cityPickerVisible,
     setCityPickerVisible,
     settingsModalVisible,

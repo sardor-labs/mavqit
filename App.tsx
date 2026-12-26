@@ -6,6 +6,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ErrorBoundary } from './src/components/ErrorBoundary';
 import { AppProvider } from './src/context/AppContext';
 import { AppNavigator } from './src/navigation/AppNavigator';
+import { setupAlarmResponseListener } from './src/services/notifications';
 import { checkAndApplySilentUpdate } from './src/services/otaUpdates';
 import { ThemeProvider, useTheme } from './src/theme/ThemeContext';
 
@@ -16,6 +17,7 @@ const AppContent: React.FC = () => {
   useEffect(() => {
     lastCheckRef.current = Date.now();
     void checkAndApplySilentUpdate();
+    const removeAlarmListener = setupAlarmResponseListener();
 
     const sub = AppState.addEventListener('change', (state) => {
       if (state === 'active' && Date.now() - lastCheckRef.current > 2 * 60 * 1000) {
@@ -25,6 +27,7 @@ const AppContent: React.FC = () => {
     });
 
     return () => {
+      removeAlarmListener();
       sub.remove();
     };
   }, []);
