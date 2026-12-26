@@ -1,4 +1,99 @@
-import { CalculationMethodOption, IslamicEvent, NotifiablePrayerKey, PrayerKey } from '../types';
+import {
+  CalculationMethodOption,
+  DayPrayerTimes,
+  IslamicEvent,
+  NotifiablePrayerKey,
+  PrayerKey,
+} from '../types';
+
+export interface FastingDayInfo {
+  isFastingDay: true;
+  isRamadan: boolean;
+  label: string;
+  reason: string;
+}
+
+/**
+ * Determines whether a given day is Ramadan or a recommended Sunnah fasting day.
+ * Returns null on forbidden fasting days (Eid al-Fitr, Eid al-Adha, Tashriq days 11-13)
+ * and on ordinary non-fasting days.
+ */
+export function getFastingDayInfo(day: DayPrayerTimes | null): FastingDayInfo | null {
+  if (!day) return null;
+
+  const { hijriMonthNumber: hm, hijriDay: hd, weekdayIndex: wd } = day;
+
+  // Forbidden fasting days MUST override Mon/Thu/13th
+  if (hm === 10 && hd === 1) return null; // Ramazon hayiti (Iyd al-Fitr)
+  if (hm === 12 && hd >= 10 && hd <= 13) return null; // Qurbon hayiti va Tashriq kunlari
+
+  if (hm === 9) {
+    return {
+      isFastingDay: true,
+      isRamadan: true,
+      label: `Ramazon · ${hd}-kun`,
+      reason: 'Muborak Ramazon ro‘zasi',
+    };
+  }
+  if (hm === 12 && hd === 9) {
+    return {
+      isFastingDay: true,
+      isRamadan: false,
+      label: 'Arafa kuni',
+      reason: 'Arafa kuni sunnat ro‘zasi',
+    };
+  }
+  if (hm === 1 && (hd === 9 || hd === 10 || hd === 11)) {
+    return {
+      isFastingDay: true,
+      isRamadan: false,
+      label: hd === 10 ? 'Ashuro kuni' : 'Ashuro · Muharram',
+      reason: 'Muharram oyidagi sunnat ro‘za',
+    };
+  }
+  if (hm === 12 && hd >= 1 && hd <= 8) {
+    return {
+      isFastingDay: true,
+      isRamadan: false,
+      label: `Zulhijja · ${hd}-kun`,
+      reason: 'Zulhijjaning fazilatli kunlari',
+    };
+  }
+  if (hd === 13 || hd === 14 || hd === 15) {
+    return {
+      isFastingDay: true,
+      isRamadan: false,
+      label: 'Ayyomul Biyz',
+      reason: 'Hijriy oyning oq kunlari (13–15)',
+    };
+  }
+  if (hm === 10 && hd >= 2) {
+    return {
+      isFastingDay: true,
+      isRamadan: false,
+      label: 'Shavvol ro‘zasi',
+      reason: 'Shavvol oyining 6 kunlik sunnat ro‘zasi',
+    };
+  }
+  if (wd === 1) {
+    return {
+      isFastingDay: true,
+      isRamadan: false,
+      label: 'Dushanba ro‘zasi',
+      reason: 'Haftalik sunnat ro‘za kuni',
+    };
+  }
+  if (wd === 4) {
+    return {
+      isFastingDay: true,
+      isRamadan: false,
+      label: 'Payshanba ro‘zasi',
+      reason: 'Haftalik sunnat ro‘za kuni',
+    };
+  }
+
+  return null;
+}
 
 export const PRAYER_ORDER: PrayerKey[] = [
   'Fajr',

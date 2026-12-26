@@ -20,7 +20,11 @@ import Svg, {
 } from 'react-native-svg';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
-import { NOTIFIABLE_PRAYERS, PRAYER_NAMES_UZ } from '../data/islamicDates';
+import {
+  FastingDayInfo,
+  NOTIFIABLE_PRAYERS,
+  PRAYER_NAMES_UZ,
+} from '../data/islamicDates';
 import { getNextPrayerInfo } from '../services/prayerApi';
 import { DayPrayerTimes, NextPrayerInfo, NotifiablePrayerKey } from '../types';
 
@@ -36,8 +40,11 @@ interface AstrolabeClockHeroProps {
   school: 1 | 0;
   isOffline: boolean;
   playingAzon: boolean;
+  fastingInfo: FastingDayInfo | null;
+  notificationsEnabled: boolean;
   onPressCity: () => void;
   onPressAzon: () => void;
+  onPressNotifications: () => void;
   onPressSettings: () => void;
 }
 
@@ -389,8 +396,11 @@ export const AstrolabeClockHero: React.FC<AstrolabeClockHeroProps> = ({
   school,
   isOffline,
   playingAzon,
+  fastingInfo,
+  notificationsEnabled,
   onPressCity,
   onPressAzon,
+  onPressNotifications,
   onPressSettings,
 }) => {
   // Quantized to minute so the heavy 72-tick SVG dial only re-renders ~once/min
@@ -433,6 +443,23 @@ export const AstrolabeClockHero: React.FC<AstrolabeClockHeroProps> = ({
               color={playingAzon ? '#FFFFFF' : '#E5B94C'}
             />
           </TouchableOpacity>
+          <TouchableOpacity
+            activeOpacity={0.78}
+            onPress={onPressNotifications}
+            style={[
+              styles.iconBtn,
+              notificationsEnabled && {
+                backgroundColor: 'rgba(229, 185, 76, 0.2)',
+                borderColor: 'rgba(229, 185, 76, 0.45)',
+              },
+            ]}
+          >
+            <Ionicons
+              name={notificationsEnabled ? 'notifications' : 'notifications-outline'}
+              size={17}
+              color="#E5B94C"
+            />
+          </TouchableOpacity>
           <TouchableOpacity activeOpacity={0.78} onPress={onPressSettings} style={styles.iconBtn}>
             <Ionicons name="settings-outline" size={17} color="#E5B94C" />
           </TouchableOpacity>
@@ -459,15 +486,42 @@ export const AstrolabeClockHero: React.FC<AstrolabeClockHeroProps> = ({
         />
       </View>
 
-      {/* Bottom Slim Saharlik / Iftorlik & Date Strip */}
-      <View style={styles.metaStrip}>
-        <View style={styles.metaItem}>
-          <Text style={styles.metaLabel}>Saharlik</Text>
-          <Text style={styles.metaValue}>{saharlik}</Text>
+      {/* Bottom Smart Strip: Saharlik/Iftorlik ONLY on Ramadan & Sunnah fasting days */}
+      {fastingInfo ? (
+        <View style={styles.metaStrip}>
+          <View style={styles.metaItem}>
+            <Text style={styles.metaLabel}>Saharlik</Text>
+            <Text style={styles.metaValue}>{saharlik}</Text>
+          </View>
+          <View style={styles.metaDivider} />
+          <View style={[styles.metaItem, { flex: 1.65 }]}>
+            <View style={styles.fastingPill}>
+              <Ionicons
+                name={fastingInfo.isRamadan ? 'moon' : 'sparkles'}
+                size={10}
+                color="#050507"
+              />
+              <Text style={styles.fastingPillText} numberOfLines={1}>
+                {fastingInfo.label}
+              </Text>
+            </View>
+            <Text style={[styles.hijriCenter, { marginTop: 3 }]} numberOfLines={1}>
+              {hijriLabel}
+            </Text>
+            <Text style={styles.gregCenter} numberOfLines={1}>
+              {gregorianLabel}
+              {school === 1 ? ' · Hanafiy' : ' · Shafi‘iy'}
+            </Text>
+          </View>
+          <View style={styles.metaDivider} />
+          <View style={styles.metaItem}>
+            <Text style={styles.metaLabel}>Iftorlik</Text>
+            <Text style={styles.metaValue}>{iftorlik}</Text>
+          </View>
         </View>
-        <View style={styles.metaDivider} />
-        <View style={[styles.metaItem, { flex: 1.5 }]}>
-          <Text style={styles.hijriCenter} numberOfLines={1}>
+      ) : (
+        <View style={styles.metaStripPlain}>
+          <Text style={styles.hijriCenterPlain} numberOfLines={1}>
             {hijriLabel}
           </Text>
           <Text style={styles.gregCenter} numberOfLines={1}>
@@ -475,12 +529,7 @@ export const AstrolabeClockHero: React.FC<AstrolabeClockHeroProps> = ({
             {school === 1 ? ' · Hanafiy' : ' · Shafi‘iy'}
           </Text>
         </View>
-        <View style={styles.metaDivider} />
-        <View style={styles.metaItem}>
-          <Text style={styles.metaLabel}>Iftorlik</Text>
-          <Text style={styles.metaValue}>{iftorlik}</Text>
-        </View>
-      </View>
+      )}
     </LinearGradient>
   );
 };
@@ -612,12 +661,42 @@ const styles = StyleSheet.create({
   },
   hijriCenter: {
     color: '#F8FAFC',
-    fontSize: 12.5,
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  hijriCenterPlain: {
+    color: '#FDE68A',
+    fontSize: 13.5,
     fontWeight: '700',
   },
   gregCenter: {
     color: '#A1A1AA',
     fontSize: 10.5,
     marginTop: 1,
+  },
+  metaStripPlain: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(255,255,255,0.04)',
+    borderWidth: 1,
+    borderColor: 'rgba(229,185,76,0.2)',
+    borderRadius: 16,
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+    marginTop: 6,
+  },
+  fastingPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: '#E5B94C',
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 99,
+  },
+  fastingPillText: {
+    color: '#050507',
+    fontSize: 9.5,
+    fontWeight: '800',
   },
 });

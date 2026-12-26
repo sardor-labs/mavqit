@@ -5,6 +5,7 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  TouchableOpacity,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -16,11 +17,17 @@ import { getDailyWisdom } from '../data/dailyWisdom';
 import {
   formatGregorianDateUz,
   formatHijriDateUz,
+  getFastingDayInfo,
   NOTIFIABLE_PRAYERS,
   PRAYER_ORDER,
 } from '../data/islamicDates';
 import { adhanPlayer } from '../services/adhanPlayer';
-import { formatDateKey, getNextPrayerInfo, isPrayerPassed } from '../services/prayerApi';
+import {
+  formatDateKey,
+  getNextPrayerInfo,
+  getTahajjudInfo,
+  isPrayerPassed,
+} from '../services/prayerApi';
 import { readJSON, STORAGE_KEYS, writeJSON } from '../services/storage';
 import { useTheme } from '../theme/ThemeContext';
 import { NotifiablePrayerKey } from '../types';
@@ -47,8 +54,9 @@ export const HomeScreen: React.FC = () => {
     isOffline,
     refreshSchedule,
     togglePrayerNotification,
+    toggleTahajjudReminder,
     setCityPickerVisible,
-    setSettingsModalVisible,
+    openSettings,
   } = useApp();
 
   const [now, setNow] = useState(() => new Date());
@@ -99,6 +107,16 @@ export const HomeScreen: React.FC = () => {
   const nextInfo = useMemo(
     () => getNextPrayerInfo(todayTimes, tomorrowTimes, now),
     [todayTimes, tomorrowTimes, now]
+  );
+
+  const fastingInfo = useMemo(
+    () => getFastingDayInfo(todayTimes),
+    [todayTimes]
+  );
+
+  const tahajjudInfo = useMemo(
+    () => getTahajjudInfo(todayTimes, tomorrowTimes),
+    [todayTimes, tomorrowTimes]
   );
 
   const wisdom = useMemo(() => getDailyWisdom(now), [now.getDate()]);
@@ -157,9 +175,12 @@ export const HomeScreen: React.FC = () => {
           school={settings.school}
           isOffline={isOffline}
           playingAzon={playingAzon}
+          fastingInfo={fastingInfo}
+          notificationsEnabled={settings.notificationsEnabled}
           onPressCity={() => setCityPickerVisible(true)}
           onPressAzon={() => adhanPlayer.play(settings.adhanSound)}
-          onPressSettings={() => setSettingsModalVisible(true)}
+          onPressNotifications={() => openSettings('notifications')}
+          onPressSettings={() => openSettings('main')}
         />
 
         <View style={styles.body}>
@@ -218,12 +239,81 @@ export const HomeScreen: React.FC = () => {
                   isPrayed={isPrayed}
                   onTogglePrayed={togglePrayed}
                   school={settings.school}
+                  isFastingDay={Boolean(fastingInfo)}
                   isNotificationEnabled={isNotifOn}
                   notificationsMasterEnabled={settings.notificationsEnabled}
                   onToggleNotification={handleTogglePrayerNotif}
                 />
               );
             })
+          )}
+
+          {/* Tahajjud Time & Quick Reminder Card */}
+          {tahajjudInfo && (
+            <TouchableOpacity
+              activeOpacity={0.82}
+              onPress={() => openSettings('notifications')}
+              style={[
+                styles.tahajjudCard,
+                {
+                  backgroundColor: colors.surface,
+                  borderColor: settings.tahajjudReminderEnabled
+                    ? '#818CF8'
+                    : colors.border,
+                  borderWidth: settings.tahajjudReminderEnabled ? 1.3 : 1,
+                },
+              ]}
+            >
+              <View style={styles.tahajjudLeft}>
+                <View style={styles.tahajjudIconBox}>
+                  <Ionicons name="moon-outline" size={18} color="#818CF8" />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.tahajjudTitle, { color: colors.text }]}>
+                    Tahajjud vaqti
+                  </Text>
+                  <Text style={[styles.tahajjudSub, { color: colors.textMuted }]} numberOfLines={1}>
+                    Oxirgi uchdan bir · Yarim tun: {tahajjudInfo.midnight}
+                  </Text>
+                </View>
+              </View>
+
+              <View style={styles.tahajjudRight}>
+                <Text style={[styles.tahajjudTime, { color: colors.goldText }]}>
+                  {tahajjudInfo.start} – {tahajjudInfo.end}
+                </Text>
+                <TouchableOpacity
+                  activeOpacity={0.75}
+                  onPress={() => void toggleTahajjudReminder()}
+                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                  style={[
+                    styles.tahajjudBell,
+                    {
+                      backgroundColor: settings.tahajjudReminderEnabled
+                        ? 'rgba(129, 140, 248, 0.2)'
+                        : colors.surfaceAlt,
+                      borderColor: settings.tahajjudReminderEnabled
+                        ? '#818CF8'
+                        : colors.border,
+                    },
+                  ]}
+                >
+                  <Ionicons
+                    name={
+                      settings.tahajjudReminderEnabled
+                        ? 'notifications'
+                        : 'notifications-off-outline'
+                    }
+                    size={16}
+                    color={
+                      settings.tahajjudReminderEnabled
+                        ? '#818CF8'
+                        : colors.textMuted
+                    }
+                  />
+                </TouchableOpacity>
+              </View>
+            </TouchableOpacity>
           )}
 
           {/* Obsidian & Gold Daily Wisdom Card */}
@@ -296,6 +386,56 @@ const styles = StyleSheet.create({
   },
   loadingText: {
     fontSize: 14,
+  },
+  tahajjudCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    borderRadius: 16,
+    paddingVertical: 11,
+    paddingHorizontal: 13,
+    marginTop: 4,
+    gap: 8,
+  },
+  tahajjudLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    flex: 1,
+  },
+  tahajjudIconBox: {
+    width: 34,
+    height: 34,
+    borderRadius: 11,
+    backgroundColor: 'rgba(129, 140, 248, 0.14)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  tahajjudTitle: {
+    fontSize: 14.5,
+    fontWeight: '700',
+  },
+  tahajjudSub: {
+    fontSize: 11,
+    marginTop: 1,
+  },
+  tahajjudRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  tahajjudTime: {
+    fontSize: 12.5,
+    fontWeight: '800',
+    fontVariant: ['tabular-nums'],
+  },
+  tahajjudBell: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   wisdomCard: {
     marginTop: 10,

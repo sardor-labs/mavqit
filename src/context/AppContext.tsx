@@ -35,11 +35,24 @@ export const DEFAULT_SETTINGS: AppSettings = {
     Maghrib: true,
     Isha: true,
   },
+  prayerAlertModes: {
+    Fajr: 'adhan',
+    Dhuhr: 'adhan',
+    Asr: 'adhan',
+    Maghrib: 'adhan',
+    Isha: 'adhan',
+  },
   preReminderMinutes: 10,
+  tahajjudReminderEnabled: false,
+  tahajjudReminderOffset: 0,
+  jumaReminderEnabled: false,
+  fastingReminderEnabled: false,
   adhanSound: 'makkah',
   tasbihSound: true,
   tasbihHaptic: true,
 };
+
+export type SettingsModalView = 'main' | 'notifications';
 
 interface AppContextValue {
   city: City;
@@ -47,6 +60,7 @@ interface AppContextValue {
   settings: AppSettings;
   updateSettings: (partial: Partial<AppSettings>) => void;
   togglePrayerNotification: (prayerKey: NotifiablePrayerKey) => Promise<void>;
+  toggleTahajjudReminder: () => Promise<void>;
   enableNotifications: (enabled: boolean) => Promise<boolean>;
   monthSchedule: DayPrayerTimes[];
   todayTimes: DayPrayerTimes | null;
@@ -60,6 +74,8 @@ interface AppContextValue {
   setCityPickerVisible: (v: boolean) => void;
   settingsModalVisible: boolean;
   setSettingsModalVisible: (v: boolean) => void;
+  settingsInitialView: SettingsModalView;
+  openSettings: (view?: SettingsModalView) => void;
 }
 
 const AppContext = createContext<AppContextValue | null>(null);
@@ -76,7 +92,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [scheduledCount, setScheduledCount] = useState(0);
   const [cityPickerVisible, setCityPickerVisible] = useState(false);
   const [settingsModalVisible, setSettingsModalVisible] = useState(false);
+  const [settingsInitialView, setSettingsInitialView] = useState<SettingsModalView>('main');
   const [todayKey, setTodayKey] = useState(() => formatDateKey(new Date()));
+
+  const openSettings = useCallback((view: SettingsModalView = 'main') => {
+    setSettingsInitialView(view);
+    setSettingsModalVisible(true);
+  }, []);
 
   // Track midnight & month rollover even when app stays open across days
   useEffect(() => {
@@ -183,7 +205,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     city.uzName,
     settings.notificationsEnabled,
     settings.prayerNotifications,
+    settings.prayerAlertModes,
     settings.preReminderMinutes,
+    settings.tahajjudReminderEnabled,
+    settings.tahajjudReminderOffset,
+    settings.jumaReminderEnabled,
+    settings.fastingReminderEnabled,
   ]);
 
   const setCity = useCallback((nextCity: City) => {
@@ -199,6 +226,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         prayerNotifications: {
           ...prev.prayerNotifications,
           ...(partial.prayerNotifications ?? {}),
+        },
+        prayerAlertModes: {
+          ...prev.prayerAlertModes,
+          ...(partial.prayerAlertModes ?? {}),
         },
       };
       void writeJSON(STORAGE_KEYS.SETTINGS, next);
@@ -244,6 +275,21 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     [settings.notificationsEnabled, settings.prayerNotifications, updateSettings]
   );
 
+  const toggleTahajjudReminder = useCallback(async () => {
+    if (!settings.tahajjudReminderEnabled) {
+      if (!settings.notificationsEnabled) {
+        const granted = await requestNotificationPermission();
+        if (!granted) return;
+      }
+      updateSettings({
+        notificationsEnabled: true,
+        tahajjudReminderEnabled: true,
+      });
+      return;
+    }
+    updateSettings({ tahajjudReminderEnabled: false });
+  }, [settings.tahajjudReminderEnabled, settings.notificationsEnabled, updateSettings]);
+
   const refreshSchedule = useCallback(
     async (force = true) => {
       await loadCurrentMonth(city, settings, force);
@@ -269,6 +315,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     settings,
     updateSettings,
     togglePrayerNotification,
+    toggleTahajjudReminder,
     enableNotifications,
     monthSchedule,
     todayTimes,
@@ -282,6 +329,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setCityPickerVisible,
     settingsModalVisible,
     setSettingsModalVisible,
+    settingsInitialView,
+    openSettings,
   };
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;

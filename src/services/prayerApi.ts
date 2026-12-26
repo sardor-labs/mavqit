@@ -35,6 +35,46 @@ function parseTimeToMinutes(hhmm: string): number {
   return h * 60 + m;
 }
 
+export function minutesToHHMM(totalMinutes: number): string {
+  const norm = ((Math.round(totalMinutes) % 1440) + 1440) % 1440;
+  const h = Math.floor(norm / 60);
+  const m = norm % 60;
+  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+}
+
+export interface TahajjudInfo {
+  start: string; // HH:MM — Last third of night starts
+  end: string; // HH:MM — Fajr time
+  midnight: string; // HH:MM — Islamic midnight (halfway Maghrib -> Fajr)
+  nightDurationMin: number;
+}
+
+/**
+ * Calculates Islamic midnight and Tahajjud (last third of the night)
+ * from today's Maghrib to tomorrow's Fajr (falling back to today's Fajr).
+ */
+export function getTahajjudInfo(
+  today: DayPrayerTimes | null,
+  tomorrow: DayPrayerTimes | null
+): TahajjudInfo | null {
+  if (!today) return null;
+  const maghribMin = parseTimeToMinutes(today.timings.Maghrib);
+  const fajrStr = tomorrow?.timings.Fajr ?? today.timings.Fajr;
+  const fajrMin = parseTimeToMinutes(fajrStr);
+  const nightMin = (fajrMin - maghribMin + 1440) % 1440;
+  if (nightMin <= 0) return null;
+
+  const midnightMin = (maghribMin + Math.round(nightMin / 2)) % 1440;
+  const lastThirdMin = (maghribMin + Math.round((nightMin * 2) / 3)) % 1440;
+
+  return {
+    start: minutesToHHMM(lastThirdMin),
+    end: fajrStr,
+    midnight: minutesToHHMM(midnightMin),
+    nightDurationMin: nightMin,
+  };
+}
+
 function parseTimeToDate(baseDate: Date, hhmm: string): Date {
   const [h, m] = hhmm.split(':').map((n) => parseInt(n, 10) || 0);
   const d = new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate(), h, m, 0, 0);

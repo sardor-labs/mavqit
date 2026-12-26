@@ -58,13 +58,53 @@ export function smoothAngle(prevDeg: number, nextDeg: number, alpha = 0.2): numb
 /**
  * Convert raw expo-sensors Magnetometer (x, y) to compass heading [0, 360).
  * Assumes portrait phone held flat facing upward.
+ * North (0, +1) -> 0°, East (-1, 0) -> 90°, South (0, -1) -> 180°, West (+1, 0) -> 270°.
  */
 export function magnetometerToHeading(x: number, y: number): number {
-  let angle = Math.atan2(y, x) * RAD_TO_DEG;
-  angle = angle >= 0 ? angle : angle + 360;
-  // Adjust so top edge pointing North yields 0°
-  const heading = (90 - angle + 360) % 360;
-  return heading;
+  return ((Math.atan2(-x, y) * RAD_TO_DEG) + 360) % 360;
+}
+
+/**
+ * Convert Android expo-sensors DeviceMotion `rotation.alpha` (radians) to heading [0, 360).
+ * DeviceMotionModule on Android emits `alpha = -rotationResult[0]` from TYPE_ROTATION_VECTOR.
+ */
+export function deviceMotionAlphaToHeading(alphaRad: number): number {
+  return (((-alphaRad * RAD_TO_DEG) % 360) + 360) % 360;
+}
+
+/**
+ * Tilt-compensated compass heading from Accelerometer (ax, ay, az) and Magnetometer (mx, my, mz).
+ * Matches Android SensorManager.getRotationMatrix + getOrientation cross-product math.
+ * Flat phone A=(0,0,1): M=(0,1,-0.5)->0°, M=(-1,0,-0.5)->90°, M=(0,-1,-0.5)->180°, M=(1,0,-0.5)->270°.
+ */
+export function computeTiltCompensatedHeading(
+  ax: number,
+  ay: number,
+  az: number,
+  mx: number,
+  my: number,
+  mz: number
+): number | null {
+  const ex = my * az - mz * ay;
+  const ey = mz * ax - mx * az;
+  const ez = mx * ay - my * ax;
+
+  const normE = Math.hypot(ex, ey, ez);
+  const normA = Math.hypot(ax, ay, az);
+  if (normE < 1e-4 || normA < 1e-4) {
+    return null;
+  }
+
+  const exNorm = ex / normE;
+  const eyNorm = ey / normE;
+  const ezNorm = ez / normE;
+
+  const axNorm = ax / normA;
+  const azNorm = az / normA;
+
+  // N = A × E (y component for top-of-phone North projection)
+  const ny = azNorm * exNorm - axNorm * ezNorm;
+  return ((Math.atan2(eyNorm, ny) * RAD_TO_DEG) + 360) % 360;
 }
 
 /**

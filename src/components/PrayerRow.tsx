@@ -17,6 +17,7 @@ interface PrayerRowProps {
   notificationsMasterEnabled?: boolean;
   onToggleNotification?: (key: NotifiablePrayerKey) => void;
   school?: 1 | 0;
+  isFastingDay?: boolean;
 }
 
 export const PrayerRow: React.FC<PrayerRowProps> = React.memo(({
@@ -30,6 +31,7 @@ export const PrayerRow: React.FC<PrayerRowProps> = React.memo(({
   notificationsMasterEnabled = false,
   onToggleNotification,
   school = 1,
+  isFastingDay = false,
 }) => {
   const { colors, isDark } = useTheme();
   const isSunrise = prayerKey === 'Sunrise';
@@ -38,6 +40,14 @@ export const PrayerRow: React.FC<PrayerRowProps> = React.memo(({
       ? school === 1
         ? 'Hanafiy'
         : 'Shafi‘iy'
+      : prayerKey === 'Fajr'
+      ? isFastingDay
+        ? 'Saharlik tugashi · Tong'
+        : 'Tonggi farz namoz'
+      : prayerKey === 'Maghrib'
+      ? isFastingDay
+        ? 'Iftor · Quyosh botishi'
+        : 'Quyosh botishi'
       : PRAYER_SUBTITLES_UZ[prayerKey];
 
   const rowBg = isNext

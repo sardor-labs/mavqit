@@ -1,4 +1,10 @@
-import { AppSettings, City } from '../types';
+import {
+  AppSettings,
+  City,
+  PrayerAlertMode,
+  PreReminderMinutes,
+  TahajjudReminderOffset,
+} from '../types';
 
 export const ALLOWED_API_HOSTS = [
   'api.aladhan.com',
@@ -74,6 +80,13 @@ export function sanitizeCity(raw: unknown): City | null {
   };
 }
 
+function sanitizeAlertMode(val: unknown, fallback: PrayerAlertMode): PrayerAlertMode {
+  if (val === 'adhan' || val === 'tone' || val === 'vibrate' || val === 'silent') {
+    return val;
+  }
+  return fallback;
+}
+
 /**
  * Validates a persisted AppSettings object read from AsyncStorage.
  */
@@ -86,12 +99,21 @@ export function sanitizeSettings(raw: unknown, defaults: AppSettings): AppSettin
     typeof obj.method === 'number' && Number.isInteger(obj.method) && obj.method >= 0 && obj.method <= 23
       ? obj.method
       : defaults.method;
-  const preReminder =
+  const preReminder: PreReminderMinutes =
     obj.preReminderMinutes === 0 ||
+    obj.preReminderMinutes === 5 ||
     obj.preReminderMinutes === 10 ||
-    obj.preReminderMinutes === 15
+    obj.preReminderMinutes === 15 ||
+    obj.preReminderMinutes === 30
       ? obj.preReminderMinutes
       : defaults.preReminderMinutes;
+  const tahajjudOffset: TahajjudReminderOffset =
+    obj.tahajjudReminderOffset === 0 ||
+    obj.tahajjudReminderOffset === 30 ||
+    obj.tahajjudReminderOffset === 45 ||
+    obj.tahajjudReminderOffset === 60
+      ? obj.tahajjudReminderOffset
+      : defaults.tahajjudReminderOffset;
   const adhanSound =
     obj.adhanSound === 'makkah' ||
     obj.adhanSound === 'madinah' ||
@@ -106,6 +128,10 @@ export function sanitizeSettings(raw: unknown, defaults: AppSettings): AppSettin
   const pn =
     obj.prayerNotifications && typeof obj.prayerNotifications === 'object'
       ? (obj.prayerNotifications as Record<string, unknown>)
+      : {};
+  const pm =
+    obj.prayerAlertModes && typeof obj.prayerAlertModes === 'object'
+      ? (obj.prayerAlertModes as Record<string, unknown>)
       : {};
 
   return {
@@ -123,7 +149,27 @@ export function sanitizeSettings(raw: unknown, defaults: AppSettings): AppSettin
       Maghrib: typeof pn.Maghrib === 'boolean' ? pn.Maghrib : defaults.prayerNotifications.Maghrib,
       Isha: typeof pn.Isha === 'boolean' ? pn.Isha : defaults.prayerNotifications.Isha,
     },
+    prayerAlertModes: {
+      Fajr: sanitizeAlertMode(pm.Fajr, defaults.prayerAlertModes.Fajr),
+      Dhuhr: sanitizeAlertMode(pm.Dhuhr, defaults.prayerAlertModes.Dhuhr),
+      Asr: sanitizeAlertMode(pm.Asr, defaults.prayerAlertModes.Asr),
+      Maghrib: sanitizeAlertMode(pm.Maghrib, defaults.prayerAlertModes.Maghrib),
+      Isha: sanitizeAlertMode(pm.Isha, defaults.prayerAlertModes.Isha),
+    },
     preReminderMinutes: preReminder,
+    tahajjudReminderEnabled:
+      typeof obj.tahajjudReminderEnabled === 'boolean'
+        ? obj.tahajjudReminderEnabled
+        : defaults.tahajjudReminderEnabled,
+    tahajjudReminderOffset: tahajjudOffset,
+    jumaReminderEnabled:
+      typeof obj.jumaReminderEnabled === 'boolean'
+        ? obj.jumaReminderEnabled
+        : defaults.jumaReminderEnabled,
+    fastingReminderEnabled:
+      typeof obj.fastingReminderEnabled === 'boolean'
+        ? obj.fastingReminderEnabled
+        : defaults.fastingReminderEnabled,
     adhanSound,
     tasbihSound:
       typeof obj.tasbihSound === 'boolean' ? obj.tasbihSound : defaults.tasbihSound,

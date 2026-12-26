@@ -1,9 +1,13 @@
 import { Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
-import { NOTIFIABLE_PRAYERS, PRAYER_NAMES_UZ } from '../data/islamicDates';
-import { AppSettings, DayPrayerTimes } from '../types';
+import { getFastingDayInfo, NOTIFIABLE_PRAYERS, PRAYER_NAMES_UZ } from '../data/islamicDates';
+import { getTahajjudInfo } from './prayerApi';
+import { AppSettings, DayPrayerTimes, PrayerAlertMode } from '../types';
 
 const ADHAN_CHANNEL_ID = 'adhan-channel';
+const TONE_CHANNEL_ID = 'tone-channel';
+const VIBRATE_CHANNEL_ID = 'vibrate-channel';
+const SILENT_CHANNEL_ID = 'silent-channel';
 const REMINDER_CHANNEL_ID = 'reminder-channel';
 
 let handlerConfigured = false;
@@ -23,6 +27,7 @@ export function configureNotifications(): void {
 
 export async function ensureNotificationChannels(): Promise<void> {
   if (Platform.OS !== 'android') return;
+
   await Notifications.setNotificationChannelAsync(ADHAN_CHANNEL_ID, {
     name: 'Namoz vaqtlari (Azon)',
     description: 'Har bir namoz vaqti kirganda azon va bildirishnoma yuboradi',
@@ -33,12 +38,41 @@ export async function ensureNotificationChannels(): Promise<void> {
     enableVibrate: true,
   });
 
+  await Notifications.setNotificationChannelAsync(TONE_CHANNEL_ID, {
+    name: 'Namoz vaqtlari (Oddiy ovoz)',
+    description: 'Namoz vaqti kirganda telefon standart ovozi bilan eslatadi',
+    importance: Notifications.AndroidImportance.HIGH,
+    sound: 'default',
+    vibrationPattern: [0, 200, 150, 200],
+    lightColor: '#C9962B',
+    enableVibrate: true,
+  });
+
+  await Notifications.setNotificationChannelAsync(VIBRATE_CHANNEL_ID, {
+    name: 'Namoz vaqtlari (Tebranish)',
+    description: 'Ovozsiz faqat tebranish orqali eslatadi',
+    importance: Notifications.AndroidImportance.HIGH,
+    sound: null,
+    vibrationPattern: [0, 300, 200, 300],
+    lightColor: '#C9962B',
+    enableVibrate: true,
+  });
+
+  await Notifications.setNotificationChannelAsync(SILENT_CHANNEL_ID, {
+    name: 'Namoz vaqtlari (Jim)',
+    description: 'Ovoz va tebranishsiz jim bildirishnoma',
+    importance: Notifications.AndroidImportance.LOW,
+    sound: null,
+    enableVibrate: false,
+  });
+
   await Notifications.setNotificationChannelAsync(REMINDER_CHANNEL_ID, {
-    name: 'Namozdan oldingi eslatma',
-    description: 'Namoz kirishidan 10-15 daqiqa oldin eslatma yuboradi',
+    name: 'Qo‘shimcha eslatmalar',
+    description: 'Namozdan oldingi, Tahajjud, Juma va Saharlik eslatmalari',
     importance: Notifications.AndroidImportance.DEFAULT,
     sound: 'default',
     lightColor: '#C9962B',
+    enableVibrate: true,
   });
 }
 
@@ -63,8 +97,26 @@ function buildPrayerDate(day: DayPrayerTimes, hhmm: string): Date {
   return new Date(day.gregorianYear, day.gregorianMonth - 1, day.gregorianDay, h, m, 0, 0);
 }
 
+function mapAlertMode(mode: PrayerAlertMode): {
+  channelId: string;
+  sound: 'adhan.wav' | 'default' | undefined;
+} {
+  switch (mode) {
+    case 'tone':
+      return { channelId: TONE_CHANNEL_ID, sound: 'default' };
+    case 'vibrate':
+      return { channelId: VIBRATE_CHANNEL_ID, sound: undefined };
+    case 'silent':
+      return { channelId: SILENT_CHANNEL_ID, sound: undefined };
+    case 'adhan':
+    default:
+      return { channelId: ADHAN_CHANNEL_ID, sound: 'adhan.wav' };
+  }
+}
+
 /**
- * Cancels previous schedules and schedules up to 5 upcoming days of enabled prayers.
+ * Cancels previous schedules and schedules up to 5 upcoming days of enabled prayers,
+ * pre-prayer reminders, Tahajjud, Juma, and fasting Saharlik reminders.
  */
 export async function schedulePrayerNotifications(
   days: DayPrayerTimes[],
@@ -89,42 +141,48 @@ export async function schedulePrayerNotifications(
     await ensureNotificationChannels();
 
     const nowMs = Date.now();
-    const todayKey = `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(
+    const today = new Date();
+    const todayKey = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(
       2,
       '0'
-    )}-${String(new Date().getDate()).padStart(2, '0')}`;
+    )}-${String(today.getDate()).padStart(2, '0')}`;
 
     const upcomingDays = days.filter((d) => d.dateKey >= todayKey).slice(0, 5);
     let scheduledCount = 0;
 
-    for (const day of upcomingDays) {
+    for (let i = 0; i < upcomingDays.length; i++) {
+      const day = upcomingDays[i];
+      const dayIndexInAll = days.findIndex((d) => d.dateKey === day.dateKey);
+      const prevDay = dayIndexInAll > 0 ? days[dayIndexInAll - 1] : null;
+
+      // 1. Per-prayer exact notification + optional pre-reminder
       for (const prayerKey of NOTIFIABLE_PRAYERS) {
         if (!settings.prayerNotifications[prayerKey]) continue;
 
         const prayerTimeStr = day.timings[prayerKey];
         const prayerDate = buildPrayerDate(day, prayerTimeStr);
         const prayerName = PRAYER_NAMES_UZ[prayerKey];
+        const alertMode = settings.prayerAlertModes?.[prayerKey] ?? 'adhan';
+        const { channelId, sound } = mapAlertMode(alertMode);
 
-        // Exact prayer notification
         if (prayerDate.getTime() > nowMs + 5000) {
           await Notifications.scheduleNotificationAsync({
             content: {
               title: `${prayerName} vaqti kirdi`,
               body: `${cityName} · ${prayerTimeStr}. Alloh namozlaringizni qabul qilsin.`,
-              sound: 'adhan.wav',
-              color: '#065F46',
-              data: { prayerKey, dateKey: day.dateKey },
+              ...(sound ? { sound } : { sound: false }),
+              color: alertMode === 'adhan' ? '#065F46' : '#C9962B',
+              data: { prayerKey, dateKey: day.dateKey, mode: alertMode },
             },
             trigger: {
               type: Notifications.SchedulableTriggerInputTypes.DATE,
               date: prayerDate,
-              channelId: ADHAN_CHANNEL_ID,
+              channelId,
             },
           });
           scheduledCount++;
         }
 
-        // Pre-prayer reminder (10 or 15 minutes before)
         if (settings.preReminderMinutes > 0) {
           const reminderDate = new Date(
             prayerDate.getTime() - settings.preReminderMinutes * 60 * 1000
@@ -141,6 +199,86 @@ export async function schedulePrayerNotifications(
               trigger: {
                 type: Notifications.SchedulableTriggerInputTypes.DATE,
                 date: reminderDate,
+                channelId: REMINDER_CHANNEL_ID,
+              },
+            });
+            scheduledCount++;
+          }
+        }
+      }
+
+      // 2. Tahajjud reminder (for the night ending at this day's Fajr)
+      if (settings.tahajjudReminderEnabled) {
+        const tahajjud = getTahajjudInfo(prevDay ?? day, day);
+        if (tahajjud) {
+          const fajrDate = buildPrayerDate(day, day.timings.Fajr);
+          const offsetMin =
+            settings.tahajjudReminderOffset === 0
+              ? Math.round(tahajjud.nightDurationMin / 3)
+              : settings.tahajjudReminderOffset;
+          const tahajjudDate = new Date(fajrDate.getTime() - offsetMin * 60 * 1000);
+
+          if (tahajjudDate.getTime() > nowMs + 5000) {
+            await Notifications.scheduleNotificationAsync({
+              content: {
+                title: 'Tahajjud vaqti',
+                body: `${cityName} · Tun oxirgi uchdan biri: ${tahajjud.start} – ${tahajjud.end}`,
+                sound: 'default',
+                color: '#818CF8',
+                data: { type: 'tahajjud', dateKey: day.dateKey },
+              },
+              trigger: {
+                type: Notifications.SchedulableTriggerInputTypes.DATE,
+                date: tahajjudDate,
+                channelId: REMINDER_CHANNEL_ID,
+              },
+            });
+            scheduledCount++;
+          }
+        }
+      }
+
+      // 3. Juma reminder (1 hour before Friday Dhuhr)
+      if (settings.jumaReminderEnabled && day.weekdayIndex === 5) {
+        const dhuhrDate = buildPrayerDate(day, day.timings.Dhuhr);
+        const jumaDate = new Date(dhuhrDate.getTime() - 60 * 60 * 1000);
+        if (jumaDate.getTime() > nowMs + 5000) {
+          await Notifications.scheduleNotificationAsync({
+            content: {
+              title: 'Juma muborak!',
+              body: `Juma namoziga 1 soat qoldi (${day.timings.Dhuhr}). Kahf surasi va salavotni unutmang.`,
+              sound: 'default',
+              color: '#34D399',
+              data: { type: 'juma', dateKey: day.dateKey },
+            },
+            trigger: {
+              type: Notifications.SchedulableTriggerInputTypes.DATE,
+              date: jumaDate,
+              channelId: REMINDER_CHANNEL_ID,
+            },
+          });
+          scheduledCount++;
+        }
+      }
+
+      // 4. Saharlik / Fasting day reminder (30 min before Fajr on Ramadan/Sunnah days)
+      if (settings.fastingReminderEnabled) {
+        const fInfo = getFastingDayInfo(day);
+        if (fInfo) {
+          const fajrDate = buildPrayerDate(day, day.timings.Fajr);
+          const saharDate = new Date(fajrDate.getTime() - 30 * 60 * 1000);
+          if (saharDate.getTime() > nowMs + 5000) {
+            await Notifications.scheduleNotificationAsync({
+              content: {
+                title: `Saharlik eslatmasi · ${fInfo.label}`,
+                body: `Saharlik tugashiga 30 daqiqa qoldi (Bomdod: ${day.timings.Fajr}).`,
+                sound: 'default',
+                color: '#E5B94C',
+                data: { type: 'fasting', dateKey: day.dateKey },
+              },
+              trigger: {
+                type: Notifications.SchedulableTriggerInputTypes.DATE,
+                date: saharDate,
                 channelId: REMINDER_CHANNEL_ID,
               },
             });
@@ -165,7 +303,7 @@ export async function sendTestNotification(cityName: string): Promise<boolean> {
     await Notifications.scheduleNotificationAsync({
       content: {
         title: 'Mavqit · Sinov',
-        body: `${cityName} uchun azon bildirishnomalari muvaffaqiyatli sozlandi.`,
+        body: `${cityName} uchun bildirishnomalar muvaffaqiyatli sozlandi.`,
         sound: 'adhan.wav',
         color: '#065F46',
       },

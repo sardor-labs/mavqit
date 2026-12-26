@@ -32,13 +32,24 @@ export interface DayPrayerTimes {
 
 export type AdhanSoundKey = 'makkah' | 'madinah' | 'chime';
 
+export type PrayerAlertMode = 'adhan' | 'tone' | 'vibrate' | 'silent';
+
+export type PreReminderMinutes = 0 | 5 | 10 | 15 | 30;
+
+export type TahajjudReminderOffset = 0 | 30 | 45 | 60;
+
 export interface AppSettings {
   themeMode: 'light' | 'dark';
   school: 1 | 0; // 1 = Hanafiy (default), 0 = Shafi'iy
   method: number; // 3 = Muslim World League (default)
   notificationsEnabled: boolean;
   prayerNotifications: Record<NotifiablePrayerKey, boolean>;
-  preReminderMinutes: 0 | 10 | 15;
+  prayerAlertModes: Record<NotifiablePrayerKey, PrayerAlertMode>;
+  preReminderMinutes: PreReminderMinutes;
+  tahajjudReminderEnabled: boolean;
+  tahajjudReminderOffset: TahajjudReminderOffset; // 0 = exact last third start
+  jumaReminderEnabled: boolean;
+  fastingReminderEnabled: boolean;
   adhanSound: AdhanSoundKey;
   tasbihSound: boolean;
   tasbihHaptic: boolean;
