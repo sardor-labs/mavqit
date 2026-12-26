@@ -9,6 +9,8 @@ import {
 
 export const ALLOWED_API_HOSTS = [
   'api.aladhan.com',
+  'namozvaqti.uz',
+  'islomapi.uz',
   'geocoding-api.open-meteo.com',
   'www.islamcan.com',
   'api.alquran.cloud',
@@ -64,6 +66,12 @@ export function sanitizeCity(raw: unknown): City | null {
   if (typeof obj.name !== 'string' || !obj.name.trim()) return null;
   if (typeof obj.uzName !== 'string' || !obj.uzName.trim()) return null;
 
+  const tahajjudCustomTime =
+    typeof obj.tahajjudCustomTime === 'string' &&
+    /^([01]\d|2[0-3]):[0-5]\d$/.test(obj.tahajjudCustomTime)
+      ? obj.tahajjudCustomTime
+      : null;
+
   return {
     id: obj.id.slice(0, 80),
     name: obj.name.slice(0, 80),
@@ -104,7 +112,11 @@ export function sanitizeSettings(raw: unknown, defaults: AppSettings): AppSettin
 
   const school = obj.school === 0 || obj.school === 1 ? obj.school : defaults.school;
   const methodNum =
-    typeof obj.method === 'number' && Number.isInteger(obj.method) && obj.method >= 0 && obj.method <= 23
+    obj.method === 99 ||
+    (typeof obj.method === 'number' &&
+      Number.isInteger(obj.method) &&
+      obj.method >= 0 &&
+      obj.method <= 23)
       ? obj.method
       : defaults.method;
   const preReminder: PreReminderMinutes =
@@ -142,6 +154,12 @@ export function sanitizeSettings(raw: unknown, defaults: AppSettings): AppSettin
       ? (obj.prayerAlertModes as Record<string, unknown>)
       : {};
 
+  const tahajjudCustomTime =
+    typeof obj.tahajjudCustomTime === 'string' &&
+    /^([01]\d|2[0-3]):[0-5]\d$/.test(obj.tahajjudCustomTime)
+      ? obj.tahajjudCustomTime
+      : null;
+
   return {
     themeMode,
     school,
@@ -170,6 +188,7 @@ export function sanitizeSettings(raw: unknown, defaults: AppSettings): AppSettin
         ? obj.tahajjudReminderEnabled
         : defaults.tahajjudReminderEnabled,
     tahajjudReminderOffset: tahajjudOffset,
+    tahajjudCustomTime,
     tahajjudSound: sanitizeTahajjudSound(obj.tahajjudSound, defaults.tahajjudSound),
     jumaReminderEnabled:
       typeof obj.jumaReminderEnabled === 'boolean'
@@ -179,6 +198,7 @@ export function sanitizeSettings(raw: unknown, defaults: AppSettings): AppSettin
       typeof obj.fastingReminderEnabled === 'boolean'
         ? obj.fastingReminderEnabled
         : defaults.fastingReminderEnabled,
+    islomUzDefaultApplied: obj.islomUzDefaultApplied === true,
     adhanSound,
     tasbihSound:
       typeof obj.tasbihSound === 'boolean' ? obj.tasbihSound : defaults.tasbihSound,

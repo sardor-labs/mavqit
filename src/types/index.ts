@@ -27,7 +27,7 @@ export interface DayPrayerTimes {
   hijriYear: number;
   hijriMonthName?: string;
   timings: Record<PrayerKey, string>; // HH:MM (24h)
-  source: 'aladhan' | 'offline';
+  source: 'islomuz' | 'aladhan' | 'offline';
 }
 
 export type AdhanSoundKey = 'makkah' | 'madinah' | 'chime';
@@ -50,9 +50,11 @@ export interface AppSettings {
   preReminderMinutes: PreReminderMinutes;
   tahajjudReminderEnabled: boolean;
   tahajjudReminderOffset: TahajjudReminderOffset; // 0 = exact last third start
+  tahajjudCustomTime: string | null; // "HH:MM" override, or null for automatic
   tahajjudSound: TahajjudSoundKey;
   jumaReminderEnabled: boolean;
   fastingReminderEnabled: boolean;
+  islomUzDefaultApplied?: boolean;
   adhanSound: AdhanSoundKey;
   tasbihSound: boolean;
   tasbihHaptic: boolean;

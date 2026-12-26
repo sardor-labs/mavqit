@@ -182,6 +182,12 @@ export const WEEKDAYS_SHORT_UZ: string[] = [
 
 export const CALCULATION_METHODS: CalculationMethodOption[] = [
   {
+    id: 99,
+    name: 'Islom.uz / O‘zbekiston (Rasmiy)',
+    shortName: 'Islom.uz (O‘MI)',
+    description: 'O‘zbekiston Musulmonlari Idorasi rasmiy taqvimi (aniq daqiqalik)',
+  },
+  {
     id: 3,
     name: 'Butun Dunyo Islom Uyushmasi (MWL)',
     shortName: 'MWL (Islom Uyushmasi)',

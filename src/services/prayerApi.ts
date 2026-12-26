@@ -1,8 +1,179 @@
 import { CalculationMethod, Coordinates, Madhab, PrayerTimes } from 'adhan';
+import { CURATED_CITIES } from '../data/cities';
 import { PRAYER_NAMES_UZ, PRAYER_ORDER } from '../data/islamicDates';
 import { City, DayPrayerTimes, NextPrayerInfo, PrayerKey } from '../types';
 import { readJSON, STORAGE_KEYS, writeJSON } from './storage';
 import { isSafeHttpsUrl, isValidCoordinates } from './security';
+
+const UZ_OFFICIAL_SLUGS = new Set<string>([
+  'andijon', 'angren', 'asaka', 'bekobod', 'bogdod', 'boka', 'boyovut', 'boysun',
+  'buxoro', 'chortoq', 'chust', 'dehqonobod', 'denov', 'dostlik', 'fargona', 'forish',
+  'gallaorol', 'gazalkent', 'gazli', 'gijduvon', 'guliston', 'guzor', 'hazorasp', 'ishtixon',
+  'jizzax', 'jondor', 'kattaqorgon', 'konimex', 'margilon', 'marhamat', 'mirbozor', 'moynoq',
+  'muborak', 'namangan', 'navoiy', 'nukus', 'nurafshon', 'nurota', 'olmaliq', 'oltiariq',
+  'parkent', 'paxtaobod', 'paytug', 'piskent', 'pop1', 'qarshi', 'qongirot', 'qoqon',
+  'qorakol', 'quva', 'rishton', 'samarqand', 'sardoba', 'shahrisabz', 'shahrixon', 'sherobod',
+  'shorchi', 'shovot', 'sirdaryo', 'taxtakopir', 'termiz', 'tortkol', 'toshkent', 'uchqorgon',
+  'uchquduq', 'urganch', 'urgut', 'xiva', 'xojaobod', 'xonobod', 'xonqa', 'yangibozor',
+  'yangiyol', 'zarafshon', 'zomin',
+]);
+
+const UZ_SLUG_ALIASES: Record<string, string> = {
+  tashkent: 'toshkent',
+  samarkand: 'samarqand',
+  bukhara: 'buxoro',
+  andijan: 'andijon',
+  fergana: 'fargona',
+  kokand: 'qoqon',
+  margilan: 'margilon',
+  termez: 'termiz',
+  urgench: 'urganch',
+  khiva: 'xiva',
+  navoi: 'navoiy',
+  jizzakh: 'jizzax',
+  gulistan: 'guliston',
+  almalyk: 'olmaliq',
+  chirchiq: 'toshkent',
+  chirchik: 'toshkent',
+  pop: 'pop1',
+  karshi: 'qarshi',
+  shakhrisabz: 'shahrisabz',
+};
+
+function normalizeSlugKey(str: string): string {
+  return str
+    .toLowerCase()
+    .replace(/['‘’`ʻʼ´]/g, '')
+    .replace(/[^a-z0-9]/g, '');
+}
+
+function haversineKmSimple(lat1: number, lon1: number, lat2: number, lon2: number): number {
+  const toRad = (d: number) => (d * Math.PI) / 180;
+  const dLat = toRad(lat2 - lat1);
+  const dLon = toRad(lon2 - lon1);
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+  return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+function resolveUzbekistanSlug(city: City): string | null {
+  const candidates = [city.uzName, city.name, ...(city.aliases ?? [])];
+  for (const raw of candidates) {
+    const key = normalizeSlugKey(raw);
+    if (!key) continue;
+    if (UZ_OFFICIAL_SLUGS.has(key)) return key;
+    if (UZ_SLUG_ALIASES[key]) return UZ_SLUG_ALIASES[key];
+  }
+
+  // Fallback for GPS-detected locations inside Uzbekistan bounding box
+  const inUzBounds =
+    city.isUzbekistan ||
+    (city.latitude >= 37 &&
+      city.latitude <= 45.6 &&
+      city.longitude >= 55.9 &&
+      city.longitude <= 73.2);
+
+  if (inUzBounds) {
+    let bestSlug: string | null = null;
+    let bestDist = Infinity;
+    for (const c of CURATED_CITIES) {
+      if (!c.isUzbekistan) continue;
+      const d = haversineKmSimple(city.latitude, city.longitude, c.latitude, c.longitude);
+      if (d < bestDist) {
+        bestDist = d;
+        const k = normalizeSlugKey(c.uzName);
+        bestSlug = UZ_OFFICIAL_SLUGS.has(k) ? k : UZ_SLUG_ALIASES[k] ?? null;
+      }
+    }
+    if (bestSlug && bestDist <= 35) {
+      return bestSlug;
+    }
+  }
+
+  return null;
+}
+
+async function fetchNamozvaqtiMonth(
+  slug: string,
+  year: number,
+  month: number
+): Promise<DayPrayerTimes[] | null> {
+  // namozvaqti.uz/oylik/{month}/{slug} serves the current year's official taqvim table
+  if (year !== new Date().getFullYear()) return null;
+
+  const url = `https://namozvaqti.uz/oylik/${month}/${encodeURIComponent(slug)}`;
+  if (!isSafeHttpsUrl(url, ['namozvaqti.uz'])) return null;
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 8000);
+
+  try {
+    const res = await fetch(url, {
+      signal: controller.signal,
+      headers: { 'User-Agent': 'Mavqit/3.2' },
+    });
+    if (!res.ok) return null;
+
+    const html = await res.text();
+    const rowMatches = html.match(/<tr[^>]*>[\s\S]*?<\/tr>/gi);
+    if (!rowMatches) return null;
+
+    const days: DayPrayerTimes[] = [];
+    const seenDays = new Set<number>();
+
+    for (const rowHtml of rowMatches) {
+      const clean = rowHtml
+        .replace(/<[^>]+>/g, ' ')
+        .replace(/&nbsp;/gi, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+
+      const m = clean.match(
+        /^(\d{1,2})\s+\S+\s+(\d{2}:\d{2})\s+(\d{2}:\d{2})\s+(\d{2}:\d{2})\s+(\d{2}:\d{2})\s+(\d{2}:\d{2})\s+(\d{2}:\d{2})(?:\s+(\d{1,2}))?/
+      );
+      if (!m) continue;
+
+      const gDay = parseInt(m[1], 10);
+      if (gDay < 1 || gDay > 31 || seenDays.has(gDay)) continue;
+      seenDays.add(gDay);
+
+      const dateObj = new Date(year, month - 1, gDay);
+      const offlineHijri = getOfflineHijriDate(dateObj);
+      const parsedQamar = m[8] ? parseInt(m[8], 10) : 0;
+      const hijriDay =
+        parsedQamar >= 1 && parsedQamar <= 30 ? parsedQamar : offlineHijri.day;
+
+      days.push({
+        dateKey: `${year}-${String(month).padStart(2, '0')}-${String(gDay).padStart(2, '0')}`,
+        gregorianDay: gDay,
+        gregorianMonth: month,
+        gregorianYear: year,
+        weekdayIndex: dateObj.getDay(),
+        hijriDay,
+        hijriMonthNumber: offlineHijri.month,
+        hijriYear: offlineHijri.year,
+        timings: {
+          Fajr: sanitizeTime(m[2]),
+          Sunrise: sanitizeTime(m[3]),
+          Dhuhr: sanitizeTime(m[4]),
+          Asr: sanitizeTime(m[5]),
+          Maghrib: sanitizeTime(m[6]),
+          Isha: sanitizeTime(m[7]),
+        },
+        source: 'islomuz',
+      });
+    }
+
+    if (days.length < 28) return null;
+    days.sort((a, b) => a.gregorianDay - b.gregorianDay);
+    return days;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
 
 /**
  * Strip timezone offset suffix such as "05:51 (+05)" -> "05:51".
@@ -109,6 +280,14 @@ function getAdhanParams(methodId: number, school: 1 | 0) {
       params = CalculationMethod.MuslimWorldLeague();
       params.fajrAngle = 16;
       params.ishaAngle = 15;
+      break;
+    case 99:
+      // Islom.uz / O'zbekiston Musulmonlari Idorasi official parameters
+      params = CalculationMethod.Other();
+      params.fajrAngle = 15.5;
+      params.ishaAngle = 15.0;
+      params.adjustments.dhuhr = 5;
+      params.adjustments.maghrib = 1;
       break;
     case 3:
     default:
@@ -220,7 +399,7 @@ interface AladhanDayItem {
 function buildCacheKey(city: City, year: number, month: number, method: number, school: 1 | 0): string {
   const lat = city.latitude.toFixed(2);
   const lon = city.longitude.toFixed(2);
-  return `${STORAGE_KEYS.CALENDAR_PREFIX}${lat}_${lon}_${year}_${month}_${method}_${school}`;
+  return `${STORAGE_KEYS.CALENDAR_PREFIX}${lat}_${lon}_${year}_${month}_${method}_${school}_v2`;
 }
 
 export interface MonthlyScheduleResult {
@@ -262,6 +441,19 @@ export async function fetchMonthlySchedule(
     };
   }
 
+  // Primary zero-error official calendar for Uzbekistan cities (Islom.uz / O'MI Hanafi)
+  if (method === 99 && school === 1) {
+    const uzSlug = resolveUzbekistanSlug(city);
+    if (uzSlug) {
+      const officialDays = await fetchNamozvaqtiMonth(uzSlug, year, month);
+      if (officialDays && officialDays.length >= 28) {
+        monthMemoryCache.set(cacheKey, officialDays);
+        await writeJSON(cacheKey, officialDays);
+        return { days: officialDays, fromCache: false, isOffline: false };
+      }
+    }
+  }
+
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 8500);
 
@@ -269,7 +461,10 @@ export async function fetchMonthlySchedule(
     if (!isValidCoordinates(city.latitude, city.longitude)) {
       throw new Error('Invalid coordinates');
     }
-    const url = `https://api.aladhan.com/v1/calendar/${year}/${month}?latitude=${city.latitude}&longitude=${city.longitude}&method=${method}&school=${school}`;
+    const url =
+      method === 99
+        ? `https://api.aladhan.com/v1/calendar/${year}/${month}?latitude=${city.latitude}&longitude=${city.longitude}&method=99&methodSettings=15.5,null,15.0&tune=0,0,0,5,0,1,0,0,0&school=${school}`
+        : `https://api.aladhan.com/v1/calendar/${year}/${month}?latitude=${city.latitude}&longitude=${city.longitude}&method=${method}&school=${school}`;
     if (!isSafeHttpsUrl(url, ['api.aladhan.com'])) {
       throw new Error('Unsafe URL blocked');
     }

@@ -26,7 +26,7 @@ import {
 export const DEFAULT_SETTINGS: AppSettings = {
   themeMode: 'light',
   school: 1, // Hanafiy default (Uzbekistan / Central Asia)
-  method: 3, // Muslim World League (Butun Dunyo Islom Uyushmasi)
+  method: 99, // Islom.uz / O'zbekiston Musulmonlari Idorasi (official zero-error taqvim)
   notificationsEnabled: false,
   prayerNotifications: {
     Fajr: true,
@@ -45,9 +45,11 @@ export const DEFAULT_SETTINGS: AppSettings = {
   preReminderMinutes: 10,
   tahajjudReminderEnabled: false,
   tahajjudReminderOffset: 0,
+  tahajjudCustomTime: null,
   tahajjudSound: 'alarm',
   jumaReminderEnabled: false,
   fastingReminderEnabled: false,
+  islomUzDefaultApplied: true,
   adhanSound: 'makkah',
   tasbihSound: true,
   tasbihHaptic: true,
@@ -130,7 +132,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (validCity) {
         setCityState(validCity);
       }
-      setSettings(sanitizeSettings(savedSettings, DEFAULT_SETTINGS));
+      const hydratedSettings = sanitizeSettings(savedSettings, DEFAULT_SETTINGS);
+      // One-time upgrade: migrate existing users from old default MWL (3) to official Islom.uz (99)
+      if (savedSettings && !hydratedSettings.islomUzDefaultApplied) {
+        if (hydratedSettings.method === 3) {
+          hydratedSettings.method = 99;
+        }
+        hydratedSettings.islomUzDefaultApplied = true;
+        void writeJSON(STORAGE_KEYS.SETTINGS, hydratedSettings);
+      }
+      setSettings(hydratedSettings);
       setHydrated(true);
     });
     return () => {
@@ -210,6 +221,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     settings.preReminderMinutes,
     settings.tahajjudReminderEnabled,
     settings.tahajjudReminderOffset,
+    settings.tahajjudCustomTime,
     settings.tahajjudSound,
     settings.jumaReminderEnabled,
     settings.fastingReminderEnabled,

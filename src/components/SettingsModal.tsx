@@ -12,6 +12,7 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import * as Haptics from 'expo-haptics';
 import { Ionicons } from '@expo/vector-icons';
 import {
   CALCULATION_METHODS,
@@ -101,6 +102,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ visible, onClose }
   const [sendingTest, setSendingTest] = useState(false);
   const [checkingUpdate, setCheckingUpdate] = useState(false);
   const [methodsExpanded, setMethodsExpanded] = useState(false);
+  const [timePickerOpen, setTimePickerOpen] = useState(false);
+  const [pickHour, setPickHour] = useState(3);
+  const [pickMinute, setPickMinute] = useState(0);
   const otaMeta = getOtaMeta();
 
   const selectedMethod =
@@ -117,6 +121,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ visible, onClose }
     } else {
       adhanPlayer.stop();
       setMethodsExpanded(false);
+      setTimePickerOpen(false);
     }
   }, [visible, settingsInitialView]);
 
@@ -203,6 +208,43 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ visible, onClose }
       }
     }
     updateSettings(partial);
+  };
+
+  const handleToggleTahajjudPicker = () => {
+    if (!timePickerOpen) {
+      const seed = settings.tahajjudCustomTime ?? tahajjudInfo?.start ?? '03:00';
+      const [h, m] = seed.split(':').map((n) => parseInt(n, 10) || 0);
+      setPickHour(((h % 24) + 24) % 24);
+      setPickMinute(((m % 60) + 60) % 60);
+    }
+    void Haptics.selectionAsync();
+    setTimePickerOpen((v) => !v);
+  };
+
+  const stepHour = (delta: number) => {
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    setPickHour((h) => (h + delta + 24) % 24);
+  };
+
+  const stepMinute = (delta: number) => {
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    setPickMinute((m) => (m + delta + 60) % 60);
+  };
+
+  const handleSaveTahajjudTime = async () => {
+    const formatted = `${String(pickHour).padStart(2, '0')}:${String(pickMinute).padStart(2, '0')}`;
+    await ensureNotifThenUpdate({
+      tahajjudCustomTime: formatted,
+      tahajjudReminderEnabled: true,
+    });
+    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    setTimePickerOpen(false);
+  };
+
+  const handleClearTahajjudCustomTime = () => {
+    updateSettings({ tahajjudCustomTime: null });
+    void Haptics.selectionAsync();
+    setTimePickerOpen(false);
   };
 
   return (
@@ -535,9 +577,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ visible, onClose }
             </View>
 
             <Text style={[styles.footerNote, { color: colors.textMuted }]}>
-              Namoz vaqtlari Butun Dunyo Islom Uyushmasi (Muslim World League) va Aladhan API orqali
-              dunyoning istalgan shahri uchun olinadi. Internet bo‘lmasa, oflayn astronomik hisoblash
-              ishga tushadi.
+              O‘zbekiston shaharlari uchun namoz vaqtlari rasmiy Islom.uz / O‘MI taqvimidan aniq
+              daqiqalik olinadi. Xorijda yoki oflayn rejimda astronomik hisoblash ishlaydi.
             </Text>
           </ScrollView>
         ) : (
@@ -780,37 +821,170 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ visible, onClose }
               </View>
 
               <View style={[styles.divider, { backgroundColor: colors.border }]} />
-              <Text style={[styles.subHeader, { color: colors.textMuted }]}>
-                Qachon eslatilsin? (Bomdoddan oldin)
-              </Text>
-              <View style={styles.chipRow}>
-                {TAHAJJUD_OFFSETS.map((opt) => {
-                  const active = settings.tahajjudReminderOffset === opt.val;
-                  return (
+
+              {/* Single dedicated Time Picker toggle exclusively for Tahajjud */}
+              <TouchableOpacity
+                activeOpacity={0.8}
+                onPress={handleToggleTahajjudPicker}
+                style={[
+                  styles.timePickerBtn,
+                  {
+                    backgroundColor: settings.tahajjudCustomTime
+                      ? colors.goldSoft
+                      : colors.surfaceAlt,
+                    borderColor:
+                      settings.tahajjudCustomTime || timePickerOpen
+                        ? colors.gold
+                        : colors.border,
+                  },
+                ]}
+              >
+                <Ionicons name="time-outline" size={16} color={colors.gold} />
+                <Text
+                  style={[
+                    styles.timePickerBtnText,
+                    { color: settings.tahajjudCustomTime ? colors.goldText : colors.text },
+                  ]}
+                  numberOfLines={1}
+                >
+                  {settings.tahajjudCustomTime
+                    ? `Aniq vaqt: ${settings.tahajjudCustomTime}`
+                    : `Aniq vaqt tanlash (Avto: ${tahajjudInfo?.start ?? '--:--'})`}
+                </Text>
+                <Ionicons
+                  name={timePickerOpen ? 'chevron-up' : 'chevron-down'}
+                  size={17}
+                  color={colors.gold}
+                />
+              </TouchableOpacity>
+
+              {timePickerOpen && (
+                <View
+                  style={[
+                    styles.pickerPanel,
+                    { backgroundColor: colors.bg, borderColor: colors.gold },
+                  ]}
+                >
+                  <Text style={[styles.pickerDisplay, { color: colors.goldText }]}>
+                    {String(pickHour).padStart(2, '0')} : {String(pickMinute).padStart(2, '0')}
+                  </Text>
+
+                  <View style={styles.pickerControls}>
+                    {/* Hour Stepper */}
+                    <View style={styles.pickerCol}>
+                      <Text style={[styles.pickerColLabel, { color: colors.textMuted }]}>
+                        Soat
+                      </Text>
+                      <View style={styles.stepperRow}>
+                        <TouchableOpacity
+                          onPress={() => stepHour(-1)}
+                          style={[
+                            styles.stepBtn,
+                            { backgroundColor: colors.surface, borderColor: colors.border },
+                          ]}
+                        >
+                          <Text style={[styles.stepBtnText, { color: colors.text }]}>−</Text>
+                        </TouchableOpacity>
+                        <TouchableOpacity
+                          onPress={() => stepHour(1)}
+                          style={[
+                            styles.stepBtn,
+                            { backgroundColor: colors.surface, borderColor: colors.border },
+                          ]}
+                        >
+                          <Text style={[styles.stepBtnText, { color: colors.text }]}>+</Text>
+                        </TouchableOpacity>
+                      </View>
+                    </View>
+
+                    {/* Minute Stepper */}
+                    <View style={[styles.pickerCol, { flex: 1.5 }]}>
+                      <Text style={[styles.pickerColLabel, { color: colors.textMuted }]}>
+                        Daqiqa
+                      </Text>
+                      <View style={styles.stepperRow}>
+                        {[-5, -1, 1, 5].map((delta) => (
+                          <TouchableOpacity
+                            key={delta}
+                            onPress={() => stepMinute(delta)}
+                            style={[
+                              styles.stepBtnSmall,
+                              { backgroundColor: colors.surface, borderColor: colors.border },
+                            ]}
+                          >
+                            <Text style={[styles.stepBtnSmallText, { color: colors.text }]}>
+                              {delta > 0 ? `+${delta}` : String(delta)}
+                            </Text>
+                          </TouchableOpacity>
+                        ))}
+                      </View>
+                    </View>
+                  </View>
+
+                  <View style={styles.pickerActions}>
                     <TouchableOpacity
-                      key={opt.val}
-                      onPress={() => updateSettings({ tahajjudReminderOffset: opt.val })}
+                      activeOpacity={0.8}
+                      onPress={handleClearTahajjudCustomTime}
                       style={[
-                        styles.chip,
-                        {
-                          backgroundColor: active ? colors.primary : colors.surfaceAlt,
-                          borderColor: active ? colors.gold : colors.border,
-                        },
+                        styles.pickerActionBtn,
+                        { backgroundColor: colors.surface, borderColor: colors.border },
                       ]}
                     >
-                      <Text
-                        style={[
-                          styles.chipText,
-                          { color: active ? colors.primaryText : colors.text },
-                        ]}
-                        numberOfLines={1}
-                      >
-                        {opt.label}
+                      <Text style={[styles.pickerActionText, { color: colors.textMuted }]}>
+                        Avto (oxirgi 1/3)
                       </Text>
                     </TouchableOpacity>
-                  );
-                })}
-              </View>
+                    <TouchableOpacity
+                      activeOpacity={0.82}
+                      onPress={() => void handleSaveTahajjudTime()}
+                      style={[
+                        styles.pickerActionBtn,
+                        { backgroundColor: colors.primary, borderColor: colors.gold },
+                      ]}
+                    >
+                      <Text style={[styles.pickerActionText, { color: colors.primaryText }]}>
+                        Saqlash
+                      </Text>
+                    </TouchableOpacity>
+                  </View>
+                </View>
+              )}
+
+              {!settings.tahajjudCustomTime && (
+                <>
+                  <Text style={[styles.subHeader, { color: colors.textMuted, marginTop: 9 }]}>
+                    Qachon eslatilsin? (Bomdoddan oldin)
+                  </Text>
+                  <View style={styles.chipRow}>
+                    {TAHAJJUD_OFFSETS.map((opt) => {
+                      const active = settings.tahajjudReminderOffset === opt.val;
+                      return (
+                        <TouchableOpacity
+                          key={opt.val}
+                          onPress={() => updateSettings({ tahajjudReminderOffset: opt.val })}
+                          style={[
+                            styles.chip,
+                            {
+                              backgroundColor: active ? colors.primary : colors.surfaceAlt,
+                              borderColor: active ? colors.gold : colors.border,
+                            },
+                          ]}
+                        >
+                          <Text
+                            style={[
+                              styles.chipText,
+                              { color: active ? colors.primaryText : colors.text },
+                            ]}
+                            numberOfLines={1}
+                          >
+                            {opt.label}
+                          </Text>
+                        </TouchableOpacity>
+                      );
+                    })}
+                  </View>
+                </>
+              )}
 
               <View style={[styles.divider, { backgroundColor: colors.border }]} />
               <Text style={[styles.subHeader, { color: colors.textMuted }]}>
@@ -1076,6 +1250,96 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 3,
+  },
+  timePickerBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+    paddingHorizontal: 11,
+    paddingVertical: 9,
+    borderRadius: 10,
+    borderWidth: 1,
+  },
+  timePickerBtnText: {
+    flex: 1,
+    fontSize: 12.5,
+    fontWeight: '700',
+    fontVariant: ['tabular-nums'],
+  },
+  pickerPanel: {
+    marginTop: 8,
+    borderRadius: 12,
+    borderWidth: 1,
+    padding: 12,
+  },
+  pickerDisplay: {
+    fontSize: 34,
+    fontWeight: '800',
+    textAlign: 'center',
+    fontVariant: ['tabular-nums'],
+    letterSpacing: 1.5,
+    marginBottom: 10,
+  },
+  pickerControls: {
+    flexDirection: 'row',
+    gap: 10,
+    marginBottom: 10,
+  },
+  pickerCol: {
+    flex: 1,
+    alignItems: 'center',
+  },
+  pickerColLabel: {
+    fontSize: 11,
+    fontWeight: '700',
+    textTransform: 'uppercase',
+    marginBottom: 5,
+  },
+  stepperRow: {
+    flexDirection: 'row',
+    gap: 5,
+    width: '100%',
+  },
+  stepBtn: {
+    flex: 1,
+    height: 36,
+    borderRadius: 9,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  stepBtnText: {
+    fontSize: 18,
+    fontWeight: '800',
+  },
+  stepBtnSmall: {
+    flex: 1,
+    height: 36,
+    borderRadius: 9,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  stepBtnSmallText: {
+    fontSize: 12,
+    fontWeight: '800',
+    fontVariant: ['tabular-nums'],
+  },
+  pickerActions: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  pickerActionBtn: {
+    flex: 1,
+    paddingVertical: 9,
+    borderRadius: 9,
+    borderWidth: 1,
+    alignItems: 'center',
+  },
+  pickerActionText: {
+    fontSize: 12.5,
+    fontWeight: '700',
   },
   soundPillSub: {
     fontSize: 10.5,

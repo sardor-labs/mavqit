@@ -265,7 +265,9 @@ export const HomeScreen: React.FC = () => {
                     Tahajjud vaqti
                   </Text>
                   <Text style={[styles.tahajjudSub, { color: colors.textMuted }]} numberOfLines={1}>
-                    Oxirgi uchdan bir · Yarim tun: {tahajjudInfo.midnight}
+                    {settings.tahajjudReminderEnabled && settings.tahajjudCustomTime
+                      ? `Eslatma: ${settings.tahajjudCustomTime} · Yarim tun: ${tahajjudInfo.midnight}`
+                      : `Oxirgi uchdan bir · Yarim tun: ${tahajjudInfo.midnight}`}
                   </Text>
                 </View>
               </View>

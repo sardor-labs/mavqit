@@ -249,39 +249,54 @@ export async function schedulePrayerNotifications(
         }
       }
 
-      // 2. Tahajjud reminder (for the night ending at this day's Fajr)
+      // 2. Tahajjud reminder (custom HH:MM time OR automatic night last third)
       if (settings.tahajjudReminderEnabled) {
         const tahajjud = getTahajjudInfo(prevDay ?? day, day);
-        if (tahajjud) {
+        const customTime =
+          settings.tahajjudCustomTime &&
+          /^([01]\d|2[0-3]):[0-5]\d$/.test(settings.tahajjudCustomTime)
+            ? settings.tahajjudCustomTime
+            : null;
+
+        let tahajjudDate: Date | null = null;
+        let tahajjudBody = '';
+
+        if (customTime) {
+          tahajjudDate = buildPrayerDate(day, customTime);
+          tahajjudBody = tahajjud
+            ? `${cityName} · Tanlangan vaqt: ${customTime} (${tahajjud.start} – ${tahajjud.end})`
+            : `${cityName} · Tanlangan vaqt: ${customTime}`;
+        } else if (tahajjud) {
           const fajrDate = buildPrayerDate(day, day.timings.Fajr);
           const offsetMin =
             settings.tahajjudReminderOffset === 0
               ? Math.round(tahajjud.nightDurationMin / 3)
               : settings.tahajjudReminderOffset;
-          const tahajjudDate = new Date(fajrDate.getTime() - offsetMin * 60 * 1000);
+          tahajjudDate = new Date(fajrDate.getTime() - offsetMin * 60 * 1000);
+          tahajjudBody = `${cityName} · Tun oxirgi uchdan biri: ${tahajjud.start} – ${tahajjud.end}`;
+        }
 
-          if (tahajjudDate.getTime() > nowMs + 5000) {
-            const tSound = mapTahajjudSound(settings.tahajjudSound ?? 'alarm');
-            await Notifications.scheduleNotificationAsync({
-              content: {
-                title: 'Tahajjud vaqti',
-                body: `${cityName} · Tun oxirgi uchdan biri: ${tahajjud.start} – ${tahajjud.end}`,
-                ...(tSound.sound ? { sound: tSound.sound } : { sound: false }),
-                color: '#818CF8',
-                data: {
-                  type: 'tahajjud',
-                  dateKey: day.dateKey,
-                  sound: settings.tahajjudSound ?? 'alarm',
-                },
+        if (tahajjudDate && tahajjudDate.getTime() > nowMs + 5000) {
+          const tSound = mapTahajjudSound(settings.tahajjudSound ?? 'alarm');
+          await Notifications.scheduleNotificationAsync({
+            content: {
+              title: 'Tahajjud vaqti',
+              body: tahajjudBody,
+              ...(tSound.sound ? { sound: tSound.sound } : { sound: false }),
+              color: '#818CF8',
+              data: {
+                type: 'tahajjud',
+                dateKey: day.dateKey,
+                sound: settings.tahajjudSound ?? 'alarm',
               },
-              trigger: {
-                type: Notifications.SchedulableTriggerInputTypes.DATE,
-                date: tahajjudDate,
-                channelId: tSound.channelId,
-              },
-            });
-            scheduledCount++;
-          }
+            },
+            trigger: {
+              type: Notifications.SchedulableTriggerInputTypes.DATE,
+              date: tahajjudDate,
+              channelId: tSound.channelId,
+            },
+          });
+          scheduledCount++;
         }
       }
 
