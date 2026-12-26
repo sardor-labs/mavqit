@@ -1,0 +1,284 @@
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react';
+import { DEFAULT_CITY } from '../data/cities';
+import {
+  configureNotifications,
+  requestNotificationPermission,
+  schedulePrayerNotifications,
+} from '../services/notifications';
+import { fetchMonthlySchedule, formatDateKey } from '../services/prayerApi';
+import { readJSON, STORAGE_KEYS, writeJSON } from '../services/storage';
+import {
+  AppSettings,
+  City,
+  DayPrayerTimes,
+  NotifiablePrayerKey,
+} from '../types';
+
+export const DEFAULT_SETTINGS: AppSettings = {
+  themeMode: 'light',
+  school: 1, // Hanafiy default (Uzbekistan / Central Asia)
+  method: 3, // Muslim World League (Butun Dunyo Islom Uyushmasi)
+  notificationsEnabled: false,
+  prayerNotifications: {
+    Fajr: true,
+    Dhuhr: true,
+    Asr: true,
+    Maghrib: true,
+    Isha: true,
+  },
+  preReminderMinutes: 10,
+  adhanSound: 'makkah',
+  tasbihSound: true,
+  tasbihHaptic: true,
+};
+
+interface AppContextValue {
+  city: City;
+  setCity: (nextCity: City) => void;
+  settings: AppSettings;
+  updateSettings: (partial: Partial<AppSettings>) => void;
+  togglePrayerNotification: (prayerKey: NotifiablePrayerKey) => Promise<void>;
+  enableNotifications: (enabled: boolean) => Promise<boolean>;
+  monthSchedule: DayPrayerTimes[];
+  todayTimes: DayPrayerTimes | null;
+  tomorrowTimes: DayPrayerTimes | null;
+  isLoading: boolean;
+  isOffline: boolean;
+  error: string | null;
+  refreshSchedule: (force?: boolean) => Promise<void>;
+  scheduledCount: number;
+  cityPickerVisible: boolean;
+  setCityPickerVisible: (v: boolean) => void;
+  settingsModalVisible: boolean;
+  setSettingsModalVisible: (v: boolean) => void;
+}
+
+const AppContext = createContext<AppContextValue | null>(null);
+
+export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const [hydrated, setHydrated] = useState(false);
+  const [city, setCityState] = useState<City>(DEFAULT_CITY);
+  const [settings, setSettings] = useState<AppSettings>(DEFAULT_SETTINGS);
+  const [monthSchedule, setMonthSchedule] = useState<DayPrayerTimes[]>([]);
+  const [nextMonthFirstDay, setNextMonthFirstDay] = useState<DayPrayerTimes | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isOffline, setIsOffline] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [scheduledCount, setScheduledCount] = useState(0);
+  const [cityPickerVisible, setCityPickerVisible] = useState(false);
+  const [settingsModalVisible, setSettingsModalVisible] = useState(false);
+
+  // Hydrate persisted city & settings
+  useEffect(() => {
+    configureNotifications();
+    let mounted = true;
+    Promise.all([
+      readJSON<City | null>(STORAGE_KEYS.CITY, null),
+      readJSON<Partial<AppSettings> | null>(STORAGE_KEYS.SETTINGS, null),
+    ]).then(([savedCity, savedSettings]) => {
+      if (!mounted) return;
+      if (savedCity && typeof savedCity.latitude === 'number') {
+        setCityState(savedCity);
+      }
+      if (savedSettings) {
+        setSettings((prev) => ({
+          ...prev,
+          ...savedSettings,
+          prayerNotifications: {
+            ...prev.prayerNotifications,
+            ...(savedSettings.prayerNotifications ?? {}),
+          },
+        }));
+      }
+      setHydrated(true);
+    });
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  const loadCurrentMonth = useCallback(
+    async (targetCity: City, targetSettings: AppSettings, force = false) => {
+      setIsLoading(true);
+      setError(null);
+      try {
+        const now = new Date();
+        const year = now.getFullYear();
+        const month = now.getMonth() + 1;
+
+        const res = await fetchMonthlySchedule(
+          targetCity,
+          year,
+          month,
+          targetSettings.method,
+          targetSettings.school,
+          force
+        );
+
+        setMonthSchedule(res.days);
+        setIsOffline(res.isOffline);
+
+        // Preload next month's day 1 if we are near the end of the month (for Isha->Fajr rollover & notifications)
+        const daysInMonth = new Date(year, month, 0).getDate();
+        if (now.getDate() >= daysInMonth - 4) {
+          const nextDate = new Date(year, month, 1);
+          const nextRes = await fetchMonthlySchedule(
+            targetCity,
+            nextDate.getFullYear(),
+            nextDate.getMonth() + 1,
+            targetSettings.method,
+            targetSettings.school,
+            false
+          );
+          setNextMonthFirstDay(nextRes.days[0] ?? null);
+        } else {
+          setNextMonthFirstDay(null);
+        }
+      } catch {
+        setError("Namoz vaqtlarini yuklashda xatolik yuz berdi.");
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    []
+  );
+
+  // Fetch schedule when hydrated or city/method/school changes
+  useEffect(() => {
+    if (!hydrated) return;
+    void loadCurrentMonth(city, settings, false);
+  }, [hydrated, city, settings.method, settings.school, loadCurrentMonth]);
+
+  // Reschedule local notifications when schedule or notification settings change
+  useEffect(() => {
+    if (!hydrated || monthSchedule.length === 0) return;
+    const pool = nextMonthFirstDay ? [...monthSchedule, nextMonthFirstDay] : monthSchedule;
+    void schedulePrayerNotifications(pool, settings, city.uzName).then((count) => {
+      setScheduledCount(count);
+    });
+  }, [
+    hydrated,
+    monthSchedule,
+    nextMonthFirstDay,
+    city.uzName,
+    settings.notificationsEnabled,
+    settings.prayerNotifications,
+    settings.preReminderMinutes,
+  ]);
+
+  const setCity = useCallback((nextCity: City) => {
+    setCityState(nextCity);
+    void writeJSON(STORAGE_KEYS.CITY, nextCity);
+  }, []);
+
+  const updateSettings = useCallback((partial: Partial<AppSettings>) => {
+    setSettings((prev) => {
+      const next: AppSettings = {
+        ...prev,
+        ...partial,
+        prayerNotifications: {
+          ...prev.prayerNotifications,
+          ...(partial.prayerNotifications ?? {}),
+        },
+      };
+      void writeJSON(STORAGE_KEYS.SETTINGS, next);
+      return next;
+    });
+  }, []);
+
+  const enableNotifications = useCallback(
+    async (enabled: boolean): Promise<boolean> => {
+      if (enabled) {
+        const granted = await requestNotificationPermission();
+        if (!granted) {
+          return false;
+        }
+      }
+      updateSettings({ notificationsEnabled: enabled });
+      return true;
+    },
+    [updateSettings]
+  );
+
+  const togglePrayerNotification = useCallback(
+    async (prayerKey: NotifiablePrayerKey) => {
+      if (!settings.notificationsEnabled) {
+        const granted = await requestNotificationPermission();
+        if (!granted) return;
+        updateSettings({
+          notificationsEnabled: true,
+          prayerNotifications: {
+            ...settings.prayerNotifications,
+            [prayerKey]: true,
+          },
+        });
+        return;
+      }
+      updateSettings({
+        prayerNotifications: {
+          ...settings.prayerNotifications,
+          [prayerKey]: !settings.prayerNotifications[prayerKey],
+        },
+      });
+    },
+    [settings.notificationsEnabled, settings.prayerNotifications, updateSettings]
+  );
+
+  const refreshSchedule = useCallback(
+    async (force = true) => {
+      await loadCurrentMonth(city, settings, force);
+    },
+    [city, settings, loadCurrentMonth]
+  );
+
+  const { todayTimes, tomorrowTimes } = useMemo(() => {
+    const now = new Date();
+    const todayKey = formatDateKey(now);
+    const tomorrowDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+    const tomorrowKey = formatDateKey(tomorrowDate);
+
+    const today = monthSchedule.find((d) => d.dateKey === todayKey) ?? null;
+    const tomorrow =
+      monthSchedule.find((d) => d.dateKey === tomorrowKey) ??
+      (nextMonthFirstDay?.dateKey === tomorrowKey ? nextMonthFirstDay : null);
+    return { todayTimes: today, tomorrowTimes: tomorrow };
+  }, [monthSchedule, nextMonthFirstDay]);
+
+  const value: AppContextValue = {
+    city,
+    setCity,
+    settings,
+    updateSettings,
+    togglePrayerNotification,
+    enableNotifications,
+    monthSchedule,
+    todayTimes,
+    tomorrowTimes,
+    isLoading,
+    isOffline,
+    error,
+    refreshSchedule,
+    scheduledCount,
+    cityPickerVisible,
+    setCityPickerVisible,
+    settingsModalVisible,
+    setSettingsModalVisible,
+  };
+
+  return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
+};
+
+export function useApp(): AppContextValue {
+  const ctx = useContext(AppContext);
+  if (!ctx) {
+    throw new Error('useApp must be used inside AppProvider');
+  }
+  return ctx;
+}

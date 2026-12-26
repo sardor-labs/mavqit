@@ -1,0 +1,36 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+
+export const STORAGE_KEYS = {
+  CITY: '@namoz/selected_city_v1',
+  SETTINGS: '@namoz/settings_v1',
+  THEME: '@namoz/theme_mode_v1',
+  CALENDAR_PREFIX: '@namoz/cal_v1_',
+  TASBIH_STATE: '@namoz/tasbih_state_v1',
+  DUA_FAVORITES: '@namoz/dua_favorites_v1',
+};
+
+export async function readJSON<T>(key: string, fallback: T): Promise<T> {
+  try {
+    const raw = await AsyncStorage.getItem(key);
+    if (!raw) return fallback;
+    return JSON.parse(raw) as T;
+  } catch {
+    return fallback;
+  }
+}
+
+export async function writeJSON<T>(key: string, value: T): Promise<void> {
+  try {
+    await AsyncStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // Ignore storage quota/serialization errors gracefully
+  }
+}
+
+export async function removeKey(key: string): Promise<void> {
+  try {
+    await AsyncStorage.removeItem(key);
+  } catch {
+    // Ignore
+  }
+}
