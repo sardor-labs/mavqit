@@ -12,10 +12,10 @@ import { CityPickerModal } from '../components/CityPickerModal';
 import { SettingsModal } from '../components/SettingsModal';
 import { useApp } from '../context/AppContext';
 import { CalendarScreen } from '../screens/CalendarScreen';
-import { DuasScreen } from '../screens/DuasScreen';
 import { HomeScreen } from '../screens/HomeScreen';
 import { QiblaScreen } from '../screens/QiblaScreen';
-import { TasbihScreen } from '../screens/TasbihScreen';
+import { QuranScreen } from '../screens/QuranScreen';
+import { ZikrScreen } from '../screens/ZikrScreen';
 import { useTheme } from '../theme/ThemeContext';
 
 const Tab = createBottomTabNavigator();
@@ -27,14 +27,14 @@ function getTabIcon(
   switch (routeName) {
     case 'Namoz':
       return focused ? 'time' : 'time-outline';
-    case 'Taqvim':
-      return focused ? 'calendar' : 'calendar-outline';
+    case "Qur'on":
+      return focused ? 'book' : 'book-outline';
     case 'Qibla':
       return focused ? 'compass' : 'compass-outline';
-    case 'Tasbeh':
-      return focused ? 'radio-button-on' : 'radio-button-off';
-    case 'Duolar':
-      return focused ? 'book' : 'book-outline';
+    case 'Taqvim':
+      return focused ? 'calendar' : 'calendar-outline';
+    case 'Zikr':
+      return focused ? 'sparkles' : 'sparkles-outline';
     default:
       return 'ellipse-outline';
   }
@@ -161,10 +161,10 @@ export const AppNavigator: React.FC = () => {
         }}
       >
         <Tab.Screen name="Namoz" component={HomeScreen} />
-        <Tab.Screen name="Taqvim" component={CalendarScreen} />
+        <Tab.Screen name="Qur'on" component={QuranScreen} />
         <Tab.Screen name="Qibla" component={QiblaScreen} />
-        <Tab.Screen name="Tasbeh" component={TasbihScreen} />
-        <Tab.Screen name="Duolar" component={DuasScreen} />
+        <Tab.Screen name="Taqvim" component={CalendarScreen} />
+        <Tab.Screen name="Zikr" component={ZikrScreen} />
       </Tab.Navigator>
 
       <CityPickerModal

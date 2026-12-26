@@ -34,7 +34,7 @@ const BENTO_TILES: BentoTile[] = [
 
 const SPOTLIGHT_DUA_ID = 'namoz-2'; // Oyatul Kursiy
 
-export const DuasScreen: React.FC = () => {
+export const DuasScreen: React.FC<{ embedded?: boolean }> = ({ embedded = false }) => {
   const insets = useSafeAreaInsets();
   const { colors, isDark } = useTheme();
 
@@ -144,7 +144,7 @@ export const DuasScreen: React.FC = () => {
 
   return (
     <View style={[styles.root, { backgroundColor: colors.bg }]}>
-      <View style={[styles.topArea, { paddingTop: insets.top + 14 }]}>
+      <View style={[styles.topArea, { paddingTop: embedded ? 4 : insets.top + 14 }]}>
         <View style={styles.headerRow}>
           <Text style={[styles.title, { color: colors.text }]}>Duolar</Text>
           <View style={styles.fontControls}>

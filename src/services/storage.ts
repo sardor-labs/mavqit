@@ -10,6 +10,10 @@ export const STORAGE_KEYS = {
   PRAYED_PREFIX: '@namoz/prayed_v1_',
   DUA_FONT_SCALE: '@namoz/dua_font_scale_v1',
   DUA_PROGRESS_PREFIX: '@namoz/dua_progress_v1_',
+  QURAN_SURAH_PREFIX: '@namoz/quran_surah_v1_',
+  QURAN_LAST_READ: '@namoz/quran_last_read_v1',
+  QURAN_BOOKMARKS: '@namoz/quran_bookmarks_v1',
+  QURAN_PREFS: '@namoz/quran_prefs_v1',
 };
 
 export async function readJSON<T>(key: string, fallback: T): Promise<T> {

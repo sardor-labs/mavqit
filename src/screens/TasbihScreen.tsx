@@ -45,7 +45,7 @@ const BEAD_RING_R = 104;
  * Pure AMOLED canvas with glowing Arabic calligraphy, 33 3D-shaded golden pearl beads
  * illuminating clockwise, concentric golden ripple waves, and tactile +1 button.
  */
-export const TasbihScreen: React.FC = () => {
+export const TasbihScreen: React.FC<{ embedded?: boolean }> = ({ embedded = false }) => {
   const insets = useSafeAreaInsets();
   const { colors, isDark } = useTheme();
   const { settings, updateSettings } = useApp();
@@ -214,7 +214,10 @@ export const TasbihScreen: React.FC = () => {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={[
           styles.content,
-          { paddingTop: insets.top + 14, paddingBottom: 112 + insets.bottom },
+          {
+            paddingTop: embedded ? 6 : insets.top + 14,
+            paddingBottom: 112 + insets.bottom,
+          },
         ]}
       >
         {/* Minimal Luxury Header */}

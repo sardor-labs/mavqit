@@ -4,6 +4,8 @@ export const ALLOWED_API_HOSTS = [
   'api.aladhan.com',
   'geocoding-api.open-meteo.com',
   'www.islamcan.com',
+  'api.alquran.cloud',
+  'cdn.islamic.network',
 ] as const;
 
 /**
