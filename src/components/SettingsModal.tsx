@@ -27,6 +27,7 @@ import {
   previewVibration,
 } from '../services/adhanPlayer';
 import {
+  requestNotificationPermission,
   sendClosedScreenAlarmTest,
   sendTestNotification,
 } from '../services/notifications';
@@ -1261,6 +1262,47 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ visible, onClose }
                   thumbColor="#FFFFFF"
                 />
               </View>
+
+              {Platform.OS === 'android' && (
+                <>
+                  <View style={[styles.divider, { backgroundColor: colors.border }]} />
+                  <View style={styles.rowBetween}>
+                    <View style={styles.rowLeft}>
+                      <View style={[styles.iconBox, { backgroundColor: 'rgba(153, 246, 228, 0.14)' }]}>
+                        <Ionicons name="radio-outline" size={17} color="#34D399" />
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <Text style={[styles.rowTitle, { color: colors.text }]}>
+                          Doimiy jonli namoz satri
+                        </Text>
+                        <Text style={[styles.rowSub, { color: colors.textMuted }]}>
+                          Bildirishnoma pardasida keyingi namoz doim ko‘rinib turadi
+                        </Text>
+                      </View>
+                    </View>
+                    <Switch
+                      value={settings.livePrayerBarEnabled}
+                      onValueChange={(v) => {
+                        void (async () => {
+                          if (v) {
+                            const ok = await requestNotificationPermission();
+                            if (!ok) {
+                              Alert.alert(
+                                'Ruxsat kerak',
+                                'Jonli namoz satrini ko‘rsatish uchun bildirishnoma ruxsatini yoqing.'
+                              );
+                              return;
+                            }
+                          }
+                          updateSettings({ livePrayerBarEnabled: v });
+                        })();
+                      }}
+                      trackColor={{ false: colors.border, true: '#34D399' }}
+                      thumbColor="#FFFFFF"
+                    />
+                  </View>
+                </>
+              )}
             </View>
           </ScrollView>
         )}

@@ -6,9 +6,10 @@ import React, {
   useMemo,
   useState,
 } from 'react';
-import { AppState } from 'react-native';
+import { AppState, Platform } from 'react-native';
+import * as Notifications from 'expo-notifications';
 import { consumeNativeCheckins } from '../../modules/mavqit-alarm';
-import { syncPrayerWidget } from '../../modules/mavqit-widget';
+import { setLivePrayerBarEnabled, syncPrayerWidget } from '../../modules/mavqit-widget';
 import { DEFAULT_CITY } from '../data/cities';
 import {
   configureNotifications,
@@ -54,6 +55,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   jumaReminderEnabled: false,
   fastingReminderEnabled: false,
   postPrayerCheckEnabled: true,
+  livePrayerBarEnabled: true,
   islomUzDefaultApplied: true,
   adhanSound: 'modern',
   tasbihSound: true,
@@ -317,6 +319,27 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }),
     });
   }, [hydrated, city.uzName, monthSchedule, nextMonthDays, todayKey]);
+
+  // Sync ongoing sticky live prayer notification bar (Android only, non-prompting)
+  useEffect(() => {
+    if (!hydrated || Platform.OS !== 'android') return;
+    if (!settings.livePrayerBarEnabled) {
+      void setLivePrayerBarEnabled(false);
+      return;
+    }
+    let active = true;
+    void Notifications.getPermissionsAsync()
+      .then((perms) => {
+        if (!active) return;
+        void setLivePrayerBarEnabled(perms.granted);
+      })
+      .catch(() => {
+        // Ignore permission check failure gracefully
+      });
+    return () => {
+      active = false;
+    };
+  }, [hydrated, settings.livePrayerBarEnabled, settings.notificationsEnabled, monthSchedule.length]);
 
   const setCity = useCallback((nextCity: City) => {
     setCityState(nextCity);

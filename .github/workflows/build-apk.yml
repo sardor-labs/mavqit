@@ -61,7 +61,7 @@ jobs:
         run: |
           if gh release view latest >/dev/null 2>&1; then
             gh release upload latest Mavqit.apk --clobber
-            gh release edit latest --title "Mavqit v4.0 (Yangi Vidjetlar, Bomdod Budilnigi, Namoz/Qazo va Xatm)" --notes "Mavqit v4.0 — 4×2 Shohona vidjet (R2 Halqa), yangi 4×1 ixcham vidjet (C2 Oltin Chiziq), Bomdod uchun to'liq ekranli budilnik, namozdan 30 daqiqa keyin «O'qidingizmi?» (Ha / Yo'q) nazorat bildirishnomasi, Namoz kuzatuvchisi va Qazo hisoblagich, hamda Qur'on Xatm rejasi (30 juz)."
+            gh release edit latest --title "Mavqit v1.0 (Shisha & Nur, Jonli Satr, Vidjetlar, Budilnik, Qazo va Xatm)" --notes "Mavqit v1.0 — Yangi 7 · Shisha & Nur ikonkasi va animatsiyali splash ekrani, shaffof shisha pastki menyu, bildirishnoma pardasida doimiy Jonli namoz satri, 4×2 R2 Halqa va 4×1 C2 Oltin Chiziq vidjetlari, Bomdod uchun to'liq ekranli budilnik, 30 daqiqa keyin «O'qidingizmi?» nazorati, Namoz/Qazo kuzatuvchisi va Qur'on Xatm rejasi (30 juz)."
           else
-            gh release create latest Mavqit.apk --title "Mavqit v4.0 (Yangi Vidjetlar, Bomdod Budilnigi, Namoz/Qazo va Xatm)" --notes "Mavqit v4.0 — 4×2 Shohona vidjet (R2 Halqa), yangi 4×1 ixcham vidjet (C2 Oltin Chiziq), Bomdod uchun to'liq ekranli budilnik, namozdan 30 daqiqa keyin «O'qidingizmi?» (Ha / Yo'q) nazorat bildirishnomasi, Namoz kuzatuvchisi va Qazo hisoblagich, hamda Qur'on Xatm rejasi (30 juz)."
+            gh release create latest Mavqit.apk --title "Mavqit v1.0 (Shisha & Nur, Jonli Satr, Vidjetlar, Budilnik, Qazo va Xatm)" --notes "Mavqit v1.0 — Yangi 7 · Shisha & Nur ikonkasi va animatsiyali splash ekrani, shaffof shisha pastki menyu, bildirishnoma pardasida doimiy Jonli namoz satri, 4×2 R2 Halqa va 4×1 C2 Oltin Chiziq vidjetlari, Bomdod uchun to'liq ekranli budilnik, 30 daqiqa keyin «O'qidingizmi?» nazorati, Namoz/Qazo kuzatuvchisi va Qur'on Xatm rejasi (30 juz)."
           fi

@@ -57,6 +57,7 @@ export interface AppSettings {
   jumaReminderEnabled: boolean;
   fastingReminderEnabled: boolean;
   postPrayerCheckEnabled: boolean;
+  livePrayerBarEnabled: boolean;
   islomUzDefaultApplied?: boolean;
   adhanSound: AdhanSoundKey;
   tasbihSound: boolean;

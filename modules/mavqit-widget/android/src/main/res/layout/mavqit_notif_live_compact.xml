@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:id="@+id/ln_root"
+  android:layout_width="match_parent"
+  android:layout_height="wrap_content"
+  android:background="@drawable/mavqit_live_bar_bg"
+  android:orientation="vertical"
+  android:paddingStart="12dp"
+  android:paddingEnd="12dp"
+  android:paddingTop="8dp"
+  android:paddingBottom="8dp">
+
+  <!-- Top Row: Crescent + Next Prayer + Gold Time + Dynamic Urgency Pill -->
+  <LinearLayout
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:baselineAligned="false"
+    android:gravity="center_vertical"
+    android:orientation="horizontal">
+
+    <ImageView
+      android:layout_width="14dp"
+      android:layout_height="14dp"
+      android:layout_marginEnd="6dp"
+      android:contentDescription="@null"
+      android:src="@drawable/mavqit_ic_crescent" />
+
+    <TextView
+      android:id="@+id/tv_ln_name"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:singleLine="true"
+      android:text="Peshin"
+      android:textColor="#FFFFFFFF"
+      android:textSize="14sp"
+      android:textStyle="bold" />
+
+    <TextView
+      android:id="@+id/tv_ln_time"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:layout_marginStart="6dp"
+      android:fontFeatureSettings="tnum"
+      android:singleLine="true"
+      android:text="12:28"
+      android:textColor="#FFE5B94C"
+      android:textSize="13.5sp"
+      android:textStyle="bold" />
+
+    <TextView
+      android:layout_width="0dp"
+      android:layout_height="wrap_content"
+      android:layout_weight="1"
+      android:text="" />
+
+    <TextView
+      android:id="@+id/tv_ln_pill"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:background="@drawable/mavqit_pill_emerald"
+      android:fontFeatureSettings="tnum"
+      android:paddingStart="9dp"
+      android:paddingEnd="9dp"
+      android:paddingTop="3dp"
+      android:paddingBottom="3dp"
+      android:singleLine="true"
+      android:text="2s 14d"
+      android:textColor="#FF34D399"
+      android:textSize="11sp"
+      android:textStyle="bold" />
+  </LinearLayout>
+
+  <!-- Progress Line -->
+  <ProgressBar
+    android:id="@+id/ln_progress"
+    style="?android:attr/progressBarStyleHorizontal"
+    android:layout_width="match_parent"
+    android:layout_height="3dp"
+    android:layout_marginTop="5dp"
+    android:layout_marginBottom="5dp"
+    android:indeterminate="false"
+    android:max="100"
+    android:progress="62"
+    android:progressDrawable="@drawable/mavqit_compact_progress" />
+
+  <!-- Meta Row -->
+  <LinearLayout
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:baselineAligned="false"
+    android:gravity="center_vertical"
+    android:orientation="horizontal">
+
+    <TextView
+      android:id="@+id/tv_ln_meta"
+      android:layout_width="0dp"
+      android:layout_height="wrap_content"
+      android:layout_weight="1"
+      android:ellipsize="end"
+      android:singleLine="true"
+      android:text="Guilin · 27 Dek · 18 Rajab"
+      android:textColor="#99FFFFFF"
+      android:textSize="10sp" />
+
+    <TextView
+      android:id="@+id/tv_ln_after"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:layout_marginStart="8dp"
+      android:fontFeatureSettings="tnum"
+      android:singleLine="true"
+      android:text="Keyingi: Asr 15:19"
+      android:textColor="#99FFFFFF"
+      android:textSize="10sp" />
+  </LinearLayout>
+</LinearLayout>

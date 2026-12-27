@@ -214,6 +214,10 @@ export function sanitizeSettings(raw: unknown, defaults: AppSettings): AppSettin
       typeof obj.postPrayerCheckEnabled === 'boolean'
         ? obj.postPrayerCheckEnabled
         : defaults.postPrayerCheckEnabled,
+    livePrayerBarEnabled:
+      typeof obj.livePrayerBarEnabled === 'boolean'
+        ? obj.livePrayerBarEnabled
+        : defaults.livePrayerBarEnabled,
     islomUzDefaultApplied: obj.islomUzDefaultApplied === true,
     adhanSound,
     tasbihSound:

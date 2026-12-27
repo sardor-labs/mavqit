@@ -20,6 +20,12 @@ class MavqitWidgetModule : Module() {
       MavqitPrayerWidgetProvider.savePayload(ctx, payloadJson)
       MavqitPrayerWidgetProvider.updateAllWidgets(ctx)
       MavqitCompactWidgetProvider.updateAllWidgets(ctx)
+      MavqitLiveBarManager.updateLiveBar(ctx)
+      true
+    }
+
+    AsyncFunction("setLiveBarEnabled") { enabled: Boolean ->
+      MavqitLiveBarManager.setEnabled(ctx, enabled)
       true
     }
   }

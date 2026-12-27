@@ -4,6 +4,7 @@ import { useFonts } from 'expo-font';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ErrorBoundary } from './src/components/ErrorBoundary';
+import { GlassSplashOverlay } from './src/components/GlassSplashOverlay';
 import { AppProvider } from './src/context/AppContext';
 import { AppNavigator } from './src/navigation/AppNavigator';
 import { setupAlarmResponseListener } from './src/services/notifications';
@@ -37,6 +38,7 @@ const AppContent: React.FC = () => {
       <AppProvider>
         <StatusBar style={isDark ? 'light' : 'dark'} />
         <AppNavigator />
+        <GlassSplashOverlay />
       </AppProvider>
     </ErrorBoundary>
   );

@@ -20,6 +20,7 @@ export interface WidgetSyncPayload {
 interface MavqitWidgetNativeModule {
   isAvailable(): boolean;
   syncWidgetData(payloadJson: string): Promise<boolean>;
+  setLiveBarEnabled(enabled: boolean): Promise<boolean>;
 }
 
 const NativeMavqitWidget =
@@ -31,6 +32,15 @@ export async function syncPrayerWidget(payload: WidgetSyncPayload): Promise<bool
   if (Platform.OS !== 'android' || !NativeMavqitWidget) return false;
   try {
     return await NativeMavqitWidget.syncWidgetData(JSON.stringify(payload));
+  } catch {
+    return false;
+  }
+}
+
+export async function setLivePrayerBarEnabled(enabled: boolean): Promise<boolean> {
+  if (Platform.OS !== 'android' || !NativeMavqitWidget) return false;
+  try {
+    return await NativeMavqitWidget.setLiveBarEnabled(enabled);
   } catch {
     return false;
   }

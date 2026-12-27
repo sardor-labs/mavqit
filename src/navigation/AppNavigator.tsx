@@ -6,6 +6,7 @@ import {
   createBottomTabNavigator,
 } from '@react-navigation/bottom-tabs';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from 'expo-haptics';
 import { Ionicons } from '@expo/vector-icons';
 import { CityPickerModal } from '../components/CityPickerModal';
@@ -58,20 +59,36 @@ const FloatingTabBar: React.FC<BottomTabBarProps> = ({
         },
       ]}
     >
-      <View
+      <LinearGradient
+        colors={
+          isDark
+            ? ['rgba(18, 40, 44, 0.86)', 'rgba(8, 17, 20, 0.78)']
+            : ['rgba(255, 255, 255, 0.88)', 'rgba(238, 247, 244, 0.80)']
+        }
+        start={{ x: 0.1, y: 0 }}
+        end={{ x: 0.9, y: 1 }}
         style={[
           styles.floatingPill,
           {
-            backgroundColor: isDark
-              ? 'rgba(11, 12, 16, 0.96)'
-              : 'rgba(255, 255, 255, 0.97)',
             borderColor: isDark
-              ? 'rgba(229, 185, 76, 0.28)'
-              : 'rgba(166, 120, 30, 0.22)',
-            shadowColor: isDark ? '#000000' : '#141519',
+              ? 'rgba(153, 246, 228, 0.24)'
+              : 'rgba(255, 255, 255, 0.92)',
+            shadowColor: isDark ? '#020B0D' : '#0F172A',
           },
         ]}
       >
+        {/* Top specular glass highlight hairline */}
+        <View
+          pointerEvents="none"
+          style={[
+            styles.glassHighlight,
+            {
+              backgroundColor: isDark
+                ? 'rgba(255, 255, 255, 0.18)'
+                : 'rgba(255, 255, 255, 0.92)',
+            },
+          ]}
+        />
         {state.routes.map((route, index) => {
           const isFocused = state.index === index;
 
@@ -87,8 +104,8 @@ const FloatingTabBar: React.FC<BottomTabBarProps> = ({
             }
           };
 
-          const activeColor = isDark ? colors.gold : colors.primary;
-          const inactiveColor = colors.textMuted;
+          const activeColor = isDark ? '#99F6E4' : '#065F46';
+          const inactiveColor = isDark ? 'rgba(255, 255, 255, 0.62)' : colors.textMuted;
 
           return (
             <TouchableOpacity
@@ -103,8 +120,12 @@ const FloatingTabBar: React.FC<BottomTabBarProps> = ({
                   styles.tabItemActive,
                   {
                     backgroundColor: isDark
-                      ? 'rgba(229, 185, 76, 0.18)'
-                      : '#FDF5DE',
+                      ? 'rgba(52, 211, 153, 0.18)'
+                      : 'rgba(6, 95, 70, 0.12)',
+                    borderColor: isDark
+                      ? 'rgba(153, 246, 228, 0.35)'
+                      : 'rgba(6, 95, 70, 0.28)',
+                    borderWidth: 1,
                   },
                 ],
               ]}
@@ -125,7 +146,7 @@ const FloatingTabBar: React.FC<BottomTabBarProps> = ({
             </TouchableOpacity>
           );
         })}
-      </View>
+      </LinearGradient>
     </View>
   );
 };
@@ -201,10 +222,18 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 8,
-    elevation: 14,
-    shadowOpacity: 0.22,
-    shadowRadius: 18,
-    shadowOffset: { width: 0, height: 8 },
+    overflow: 'hidden',
+    elevation: 16,
+    shadowOpacity: 0.28,
+    shadowRadius: 20,
+    shadowOffset: { width: 0, height: 10 },
+  },
+  glassHighlight: {
+    position: 'absolute',
+    top: 0,
+    left: 24,
+    right: 24,
+    height: 1,
   },
   tabItem: {
     height: 46,

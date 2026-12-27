@@ -3,15 +3,15 @@
     "name": "Mavqit",
     "slug": "mavqit",
     "owner": "sardor-labs",
-    "version": "4.0.0",
-    "runtimeVersion": "4.0.0",
+    "version": "1.0.0",
+    "runtimeVersion": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "splash": {
       "image": "./assets/splash-icon.png",
       "resizeMode": "contain",
-      "backgroundColor": "#030305"
+      "backgroundColor": "#041A1D"
     },
     "ios": {
       "supportsTablet": true,
@@ -22,9 +22,9 @@
     },
     "android": {
       "package": "com.mavqit.app",
-      "versionCode": 10,
+      "versionCode": 11,
       "adaptiveIcon": {
-        "backgroundColor": "#030305",
+        "backgroundColor": "#041A1D",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
