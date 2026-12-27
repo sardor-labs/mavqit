@@ -4,7 +4,7 @@ import * as Haptics from 'expo-haptics';
 import { Ionicons } from '@expo/vector-icons';
 import { PRAYER_NAMES_UZ, PRAYER_SUBTITLES_UZ } from '../data/islamicDates';
 import { useTheme } from '../theme/ThemeContext';
-import { NotifiablePrayerKey, PrayerKey } from '../types';
+import { NotifiablePrayerKey, PrayerCheckStatus, PrayerKey } from '../types';
 
 interface PrayerRowProps {
   prayerKey: PrayerKey;
@@ -12,6 +12,7 @@ interface PrayerRowProps {
   isNext: boolean;
   isPassed: boolean;
   isPrayed?: boolean;
+  prayerStatus?: PrayerCheckStatus;
   onTogglePrayed?: (key: NotifiablePrayerKey) => void;
   isNotificationEnabled?: boolean;
   notificationsMasterEnabled?: boolean;
@@ -26,6 +27,7 @@ export const PrayerRow: React.FC<PrayerRowProps> = React.memo(({
   isNext,
   isPassed,
   isPrayed = false,
+  prayerStatus,
   onTogglePrayed,
   isNotificationEnabled = false,
   notificationsMasterEnabled = false,
@@ -35,6 +37,10 @@ export const PrayerRow: React.FC<PrayerRowProps> = React.memo(({
 }) => {
   const { colors, isDark } = useTheme();
   const isSunrise = prayerKey === 'Sunrise';
+  const resolvedStatus: PrayerCheckStatus =
+    prayerStatus !== undefined ? prayerStatus : isPrayed ? 'yes' : null;
+  const isYes = resolvedStatus === 'yes';
+  const isNo = resolvedStatus === 'no';
   const subtitle =
     prayerKey === 'Asr'
       ? school === 1
@@ -58,10 +64,12 @@ export const PrayerRow: React.FC<PrayerRowProps> = React.memo(({
 
   const rowBorder = isNext
     ? colors.gold
-    : isPrayed && !isSunrise
+    : isYes && !isSunrise
     ? isDark
       ? 'rgba(52, 211, 153, 0.35)'
       : '#86EFAC'
+    : isNo && !isSunrise
+    ? 'rgba(245, 158, 11, 0.45)'
     : colors.border;
 
   const handleToggleCheck = () => {
@@ -78,7 +86,7 @@ export const PrayerRow: React.FC<PrayerRowProps> = React.memo(({
           backgroundColor: rowBg,
           borderColor: rowBorder,
           borderWidth: isNext ? 1.4 : 1,
-          opacity: isPassed && !isNext && !isPrayed ? 0.62 : 1,
+          opacity: isPassed && !isNext && !isYes && !isNo ? 0.62 : 1,
         },
       ]}
     >
@@ -95,24 +103,30 @@ export const PrayerRow: React.FC<PrayerRowProps> = React.memo(({
           style={[
             styles.dotWrap,
             {
-              backgroundColor: isPrayed
+              backgroundColor: isYes
                 ? '#34D399'
+                : isNo
+                ? '#F59E0B'
                 : isNext
                 ? colors.gold
                 : isDark
                 ? 'rgba(255,255,255,0.06)'
                 : colors.surfaceAlt,
-              borderColor: isPrayed
+              borderColor: isYes
                 ? '#34D399'
+                : isNo
+                ? '#F59E0B'
                 : isNext
                 ? colors.gold
                 : colors.border,
-              borderWidth: isPrayed || isNext ? 0 : 1,
+              borderWidth: isYes || isNo || isNext ? 0 : 1,
             },
           ]}
         >
-          {isPrayed ? (
+          {isYes ? (
             <Ionicons name="checkmark" size={15} color="#050507" />
+          ) : isNo ? (
+            <Ionicons name="close" size={15} color="#050507" />
           ) : isNext ? (
             <View style={styles.activeInnerDot} />
           ) : (
@@ -144,8 +158,13 @@ export const PrayerRow: React.FC<PrayerRowProps> = React.memo(({
               <Text style={styles.nextBadgeText}>KEYINGI</Text>
             </View>
           )}
-          {!isNext && isPrayed && !isSunrise && (
+          {!isNext && isYes && !isSunrise && (
             <Text style={styles.prayedText}>✓</Text>
+          )}
+          {!isNext && isNo && !isSunrise && (
+            <View style={styles.qazoPill}>
+              <Text style={styles.qazoPillText}>Qazo</Text>
+            </View>
           )}
         </View>
         <Text style={[styles.subtitle, { color: colors.textMuted }]} numberOfLines={1}>
@@ -250,6 +269,19 @@ const styles = StyleSheet.create({
   prayedText: {
     color: '#34D399',
     fontSize: 13,
+    fontWeight: '800',
+  },
+  qazoPill: {
+    backgroundColor: 'rgba(245, 158, 11, 0.16)',
+    borderWidth: 1,
+    borderColor: 'rgba(245, 158, 11, 0.5)',
+    paddingHorizontal: 6,
+    paddingVertical: 1,
+    borderRadius: 5,
+  },
+  qazoPillText: {
+    color: '#F59E0B',
+    fontSize: 9.5,
     fontWeight: '800',
   },
   subtitle: {

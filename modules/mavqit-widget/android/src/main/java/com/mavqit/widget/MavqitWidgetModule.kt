@@ -19,6 +19,7 @@ class MavqitWidgetModule : Module() {
     AsyncFunction("syncWidgetData") { payloadJson: String ->
       MavqitPrayerWidgetProvider.savePayload(ctx, payloadJson)
       MavqitPrayerWidgetProvider.updateAllWidgets(ctx)
+      MavqitCompactWidgetProvider.updateAllWidgets(ctx)
       true
     }
   }

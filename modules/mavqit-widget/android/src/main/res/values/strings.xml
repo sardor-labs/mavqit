@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-  <string name="mavqit_widget_label">Mavqit · Namoz vaqtlari</string>
-  <string name="mavqit_widget_desc">6 vaqt namoz taqvimi (Bomdod, Quyosh, Peshin, Asr, Shom, Xufton) va qolgan vaqt</string>
+  <string name="mavqit_widget_label">Mavqit · Shohona (4×2)</string>
+  <string name="mavqit_widget_desc">6 vaqt namoz taqvimi (Bomdod, Quyosh, Peshin, Asr, Shom, Xufton) va halqa taymer</string>
+  <string name="mavqit_compact_widget_label">Mavqit · Ixcham (4×1)</string>
+  <string name="mavqit_compact_widget_desc">Ixcham 4×1 namoz vaqti, progress chizig‘i va qolgan vaqt</string>
 </resources>

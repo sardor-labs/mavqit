@@ -59,6 +59,11 @@ const PRAYER_SOUND_OPTIONS: Array<{ key: PrayerAlertMode; label: string }> = [
   { key: 'soft', label: 'Yorqin' },
 ];
 
+const FAJR_SOUND_OPTIONS: Array<{ key: PrayerAlertMode; label: string }> = [
+  { key: 'alarm', label: 'Budilnik' },
+  ...PRAYER_SOUND_OPTIONS,
+];
+
 const PRE_REMINDER_OPTIONS: Array<{ val: PreReminderMinutes; label: string }> = [
   { val: 0, label: 'Yo‘q' },
   { val: 5, label: '5 daq' },
@@ -197,7 +202,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ visible, onClose }
   };
 
   const handlePreviewAlertMode = (mode: PrayerAlertMode) => {
-    if (mode === 'adhan') {
+    if (mode === 'alarm') {
+      void adhanPlayer.play('alarm');
+    } else if (mode === 'adhan') {
       void adhanPlayer.play(settings.adhanSound);
     } else if (mode === 'drop') {
       void adhanPlayer.play('drop');
@@ -844,11 +851,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ visible, onClose }
 
                     {enabled && (
                       <View style={styles.modeRow}>
-                        {PRAYER_SOUND_OPTIONS.map((m) => {
+                        {(pk === 'Fajr' ? FAJR_SOUND_OPTIONS : PRAYER_SOUND_OPTIONS).map((m) => {
                           const selected = activeMode === m.key;
                           const isPlayingThis =
+                            (m.key === 'alarm' && playingKey === 'alarm') ||
                             (m.key === 'adhan' && playingKey === settings.adhanSound) ||
-                            (m.key !== 'adhan' && playingKey === m.key);
+                            (m.key !== 'adhan' && m.key !== 'alarm' && playingKey === m.key);
                           return (
                             <TouchableOpacity
                               key={m.key}
@@ -1226,6 +1234,30 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ visible, onClose }
                   value={settings.fastingReminderEnabled}
                   onValueChange={(v) => void ensureNotifThenUpdate({ fastingReminderEnabled: v })}
                   trackColor={{ false: colors.border, true: colors.primaryLight }}
+                  thumbColor="#FFFFFF"
+                />
+              </View>
+
+              <View style={[styles.divider, { backgroundColor: colors.border }]} />
+
+              <View style={styles.rowBetween}>
+                <View style={styles.rowLeft}>
+                  <View style={[styles.iconBox, { backgroundColor: 'rgba(229, 185, 76, 0.16)' }]}>
+                    <Ionicons name="checkmark-done-outline" size={17} color={colors.gold} />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={[styles.rowTitle, { color: colors.text }]}>
+                      Namozdan 30 daq keyin so‘rash
+                    </Text>
+                    <Text style={[styles.rowSub, { color: colors.textMuted }]}>
+                      «O‘qidingizmi?» (Ha / Yo‘q) — avtomatik belgilash va Qazo
+                    </Text>
+                  </View>
+                </View>
+                <Switch
+                  value={settings.postPrayerCheckEnabled}
+                  onValueChange={(v) => void ensureNotifThenUpdate({ postPrayerCheckEnabled: v })}
+                  trackColor={{ false: colors.border, true: colors.gold }}
                   thumbColor="#FFFFFF"
                 />
               </View>

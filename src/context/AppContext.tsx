@@ -7,6 +7,7 @@ import React, {
   useState,
 } from 'react';
 import { AppState } from 'react-native';
+import { consumeNativeCheckins } from '../../modules/mavqit-alarm';
 import { syncPrayerWidget } from '../../modules/mavqit-widget';
 import { DEFAULT_CITY } from '../data/cities';
 import {
@@ -16,6 +17,7 @@ import {
   schedulePrayerNotifications,
 } from '../services/notifications';
 import { fetchMonthlySchedule, formatDateKey } from '../services/prayerApi';
+import { applyNativeCheckins } from '../services/prayerTracker';
 import { sanitizeCity, sanitizeSettings } from '../services/security';
 import { readJSON, STORAGE_KEYS, writeJSON } from '../services/storage';
 import {
@@ -51,6 +53,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   tahajjudSound: 'alarm',
   jumaReminderEnabled: false,
   fastingReminderEnabled: false,
+  postPrayerCheckEnabled: true,
   islomUzDefaultApplied: true,
   adhanSound: 'modern',
   tasbihSound: true,
@@ -82,6 +85,8 @@ interface AppContextValue {
   setSettingsModalVisible: (v: boolean) => void;
   settingsInitialView: SettingsModalView;
   openSettings: (view?: SettingsModalView) => void;
+  checkinSyncVersion: number;
+  notifyTrackerChanged: () => void;
 }
 
 const AppContext = createContext<AppContextValue | null>(null);
@@ -101,6 +106,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [settingsModalVisible, setSettingsModalVisible] = useState(false);
   const [settingsInitialView, setSettingsInitialView] = useState<SettingsModalView>('main');
   const [todayKey, setTodayKey] = useState(() => formatDateKey(new Date()));
+  const [checkinSyncVersion, setCheckinSyncVersion] = useState(0);
+
+  const notifyTrackerChanged = useCallback(() => {
+    setCheckinSyncVersion((v) => v + 1);
+  }, []);
 
   const openSettings = useCallback((view: SettingsModalView = 'main') => {
     setSettingsInitialView(view);
@@ -207,6 +217,40 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     void loadCurrentMonth(city, settings, false);
   }, [hydrated, city, activeYearMonth, settings.method, settings.school, loadCurrentMonth]);
 
+  // Consume native notification check-in taps ("Ha, o'qidim" / "Yo'q")
+  useEffect(() => {
+    if (!hydrated) return;
+    let active = true;
+    const syncCheckins = async () => {
+      try {
+        const pending = await consumeNativeCheckins();
+        if (!active || pending.length === 0) return;
+        const changed = await applyNativeCheckins(pending);
+        if (active && changed) {
+          setCheckinSyncVersion((v) => v + 1);
+        }
+      } catch {
+        // Ignore check-in sync error gracefully
+      }
+    };
+    void syncCheckins();
+    const intervalId = setInterval(() => {
+      if (AppState.currentState === 'active') {
+        void syncCheckins();
+      }
+    }, 5000);
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') {
+        void syncCheckins();
+      }
+    });
+    return () => {
+      active = false;
+      clearInterval(intervalId);
+      sub.remove();
+    };
+  }, [hydrated]);
+
   // Reschedule local notifications when schedule, day, or notification settings change
   useEffect(() => {
     if (!hydrated || monthSchedule.length === 0) return;
@@ -238,6 +282,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     settings.tahajjudSound,
     settings.jumaReminderEnabled,
     settings.fastingReminderEnabled,
+    settings.postPrayerCheckEnabled,
   ]);
 
   // Sync 35-day offline schedule to the native Android 4x2 home screen widget
@@ -393,6 +438,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setSettingsModalVisible,
     settingsInitialView,
     openSettings,
+    checkinSyncVersion,
+    notifyTrackerChanged,
   };
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;

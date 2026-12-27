@@ -11,6 +11,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { Ionicons } from '@expo/vector-icons';
+import { PrayerTrackerPanel } from '../components/PrayerTrackerPanel';
 import { useApp } from '../context/AppContext';
 import {
   GREGORIAN_MONTHS_UZ,
@@ -60,7 +61,7 @@ export const CalendarScreen: React.FC = () => {
   const now = useMemo(() => new Date(), []);
   const todayKey = useMemo(() => formatDateKey(now), [now]);
 
-  const [tab, setTab] = useState<'grid' | 'table'>('grid');
+  const [tab, setTab] = useState<'grid' | 'table' | 'tracker'>('grid');
   const [viewYear, setViewYear] = useState(now.getFullYear());
   const [viewMonth, setViewMonth] = useState(now.getMonth() + 1); // 1..12
   const [days, setDays] = useState<DayPrayerTimes[]>([]);
@@ -165,7 +166,7 @@ export const CalendarScreen: React.FC = () => {
           </View>
         </View>
 
-        {/* Segmented Control: T-A Taqvim Grid | Jadval Table */}
+        {/* Segmented Control: Oy | Jadval | Kuzatuv */}
         <View style={[styles.segment, { backgroundColor: colors.surface, borderColor: colors.border }]}>
           <TouchableOpacity
             onPress={() => setTab('grid')}
@@ -175,7 +176,7 @@ export const CalendarScreen: React.FC = () => {
             ]}
           >
             <Text style={[styles.segText, { color: tab === 'grid' ? colors.goldText : colors.textMuted }]}>
-              Oy Fazali Taqvim
+              Oy
             </Text>
           </TouchableOpacity>
           <TouchableOpacity
@@ -186,13 +187,26 @@ export const CalendarScreen: React.FC = () => {
             ]}
           >
             <Text style={[styles.segText, { color: tab === 'table' ? colors.goldText : colors.textMuted }]}>
-              Oylik Jadval
+              Jadval
+            </Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            onPress={() => setTab('tracker')}
+            style={[
+              styles.segBtn,
+              tab === 'tracker' && { backgroundColor: colors.goldSoft, borderColor: colors.gold, borderWidth: 1 },
+            ]}
+          >
+            <Text style={[styles.segText, { color: tab === 'tracker' ? colors.goldText : colors.textMuted }]}>
+              Kuzatuv
             </Text>
           </TouchableOpacity>
         </View>
       </View>
 
-      {tab === 'grid' ? (
+      {tab === 'tracker' ? (
+        <PrayerTrackerPanel />
+      ) : tab === 'grid' ? (
         <ScrollView
           showsVerticalScrollIndicator={false}
           contentContainerStyle={[styles.scrollContent, { paddingBottom: 112 + insets.bottom }]}

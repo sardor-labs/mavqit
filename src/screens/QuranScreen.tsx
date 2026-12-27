@@ -12,6 +12,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
 import { Ionicons } from '@expo/vector-icons';
+import { QuranKhatmModal } from '../components/QuranKhatmModal';
 import { SURAHS, SurahMeta } from '../data/surahs';
 import {
   fetchSurahDetail,
@@ -493,6 +494,8 @@ export const QuranScreen: React.FC = () => {
   const [prefs, setPrefs] = useState<QuranPrefs>(DEFAULT_PREFS);
   const [selectedKitobAyahNum, setSelectedKitobAyahNum] = useState<number | null>(null);
   const [playerState, setPlayerState] = useState<QuranPlayerState | null>(null);
+  const [khatmModalVisible, setKhatmModalVisible] = useState(false);
+  const [khatmDoneCount, setKhatmDoneCount] = useState(0);
   const listRef = useRef<FlatList<QuranAyah> | null>(null);
 
   useEffect(() => {
@@ -500,9 +503,13 @@ export const QuranScreen: React.FC = () => {
       readJSON<LastRead | null>(STORAGE_KEYS.QURAN_LAST_READ, null),
       readJSON<string[]>(STORAGE_KEYS.QURAN_BOOKMARKS, []),
       readJSON<Partial<QuranPrefs> | null>(STORAGE_KEYS.QURAN_PREFS, null),
-    ]).then(([savedLast, savedBm, savedPrefs]) => {
+      readJSON<{ doneJuz?: number[] } | null>(STORAGE_KEYS.QURAN_KHATM, null),
+    ]).then(([savedLast, savedBm, savedPrefs, savedKhatm]) => {
       if (savedLast && typeof savedLast.surahNumber === 'number') setLastRead(savedLast);
       if (Array.isArray(savedBm)) setBookmarks(savedBm);
+      if (savedKhatm && Array.isArray(savedKhatm.doneJuz)) {
+        setKhatmDoneCount(savedKhatm.doneJuz.length);
+      }
       if (savedPrefs) {
         setPrefs({
           script: savedPrefs.script === 'cyrillic' ? 'cyrillic' : 'latin',
@@ -1182,25 +1189,43 @@ export const QuranScreen: React.FC = () => {
               114 sura · Shayx Muhammad Sodiq tarjimasi
             </Text>
           </View>
-          <TouchableOpacity
-            onPress={() => setShowBookmarksOnly((v) => !v)}
-            style={[
-              styles.bmFilterBtn,
-              {
-                backgroundColor: showBookmarksOnly ? colors.goldSoft : colors.surface,
-                borderColor: showBookmarksOnly ? colors.gold : colors.border,
-              },
-            ]}
-          >
-            <Ionicons
-              name={showBookmarksOnly ? 'bookmark' : 'bookmark-outline'}
-              size={15}
-              color={colors.gold}
-            />
-            <Text style={[styles.bmFilterText, { color: colors.goldText }]}>
-              {bookmarks.length}
-            </Text>
-          </TouchableOpacity>
+          <View style={styles.headerActions}>
+            <TouchableOpacity
+              activeOpacity={0.8}
+              onPress={() => setKhatmModalVisible(true)}
+              style={[
+                styles.khatmBtn,
+                {
+                  backgroundColor: isDark ? '#1D1A12' : colors.goldSoft,
+                  borderColor: colors.gold,
+                },
+              ]}
+            >
+              <Ionicons name="ribbon-outline" size={14} color={colors.gold} />
+              <Text style={[styles.bmFilterText, { color: colors.goldText }]}>
+                {khatmDoneCount > 0 ? `Xatm · ${khatmDoneCount}/30` : 'Xatm'}
+              </Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              onPress={() => setShowBookmarksOnly((v) => !v)}
+              style={[
+                styles.bmFilterBtn,
+                {
+                  backgroundColor: showBookmarksOnly ? colors.goldSoft : colors.surface,
+                  borderColor: showBookmarksOnly ? colors.gold : colors.border,
+                },
+              ]}
+            >
+              <Ionicons
+                name={showBookmarksOnly ? 'bookmark' : 'bookmark-outline'}
+                size={15}
+                color={colors.gold}
+              />
+              <Text style={[styles.bmFilterText, { color: colors.goldText }]}>
+                {bookmarks.length}
+              </Text>
+            </TouchableOpacity>
+          </View>
         </View>
 
         <View
@@ -1286,6 +1311,11 @@ export const QuranScreen: React.FC = () => {
       />
 
       {renderFloatingPlayer()}
+      <QuranKhatmModal
+        visible={khatmModalVisible}
+        onClose={() => setKhatmModalVisible(false)}
+        onProgressChange={setKhatmDoneCount}
+      />
     </View>
   );
 };
@@ -1304,6 +1334,20 @@ const styles = StyleSheet.create({
   },
   title: { fontSize: 22, fontWeight: '800' },
   subtitle: { fontSize: 12, marginTop: 2 },
+  headerActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 7,
+  },
+  khatmBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+    borderRadius: 99,
+    borderWidth: 1,
+  },
   bmFilterBtn: {
     flexDirection: 'row',
     alignItems: 'center',

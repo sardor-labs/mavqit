@@ -92,6 +92,7 @@ export function sanitizeCity(raw: unknown): City | null {
 function sanitizeAlertMode(val: unknown, fallback: PrayerAlertMode): PrayerAlertMode {
   if (val === 'tone') return 'chime';
   if (
+    val === 'alarm' ||
     val === 'adhan' ||
     val === 'drop' ||
     val === 'chime' ||
@@ -209,6 +210,10 @@ export function sanitizeSettings(raw: unknown, defaults: AppSettings): AppSettin
       typeof obj.fastingReminderEnabled === 'boolean'
         ? obj.fastingReminderEnabled
         : defaults.fastingReminderEnabled,
+    postPrayerCheckEnabled:
+      typeof obj.postPrayerCheckEnabled === 'boolean'
+        ? obj.postPrayerCheckEnabled
+        : defaults.postPrayerCheckEnabled,
     islomUzDefaultApplied: obj.islomUzDefaultApplied === true,
     adhanSound,
     tasbihSound:

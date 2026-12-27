@@ -49,9 +49,12 @@ class MavqitPrayerWidgetProvider : AppWidgetProvider() {
     private val COLOR_FUTURE_LBL = Color.parseColor("#A6FFFFFF")
     private val COLOR_FUTURE_TIME = Color.parseColor("#E6FFFFFF")
 
-    private val COLOR_PILL_EMERALD = Color.parseColor("#FF34D399")
-    private val COLOR_PILL_GOLD = Color.parseColor("#FFE5B94C")
-    private val COLOR_PILL_URGENT = Color.parseColor("#FFFB923C")
+    private val COLOR_HALQA_EMERALD_TOP = Color.parseColor("#FF34D399")
+    private val COLOR_HALQA_EMERALD_BOT = Color.parseColor("#E6A7F3D0")
+    private val COLOR_HALQA_GOLD_TOP = Color.parseColor("#FFE5B94C")
+    private val COLOR_HALQA_GOLD_BOT = Color.parseColor("#E6F5D780")
+    private val COLOR_HALQA_URGENT_TOP = Color.parseColor("#FFFB923C")
+    private val COLOR_HALQA_URGENT_BOT = Color.parseColor("#E6FED7AA")
 
     fun savePayload(context: Context, payloadJson: String) {
       context.applicationContext
@@ -59,6 +62,12 @@ class MavqitPrayerWidgetProvider : AppWidgetProvider() {
         .edit()
         .putString(KEY_PAYLOAD, payloadJson)
         .apply()
+    }
+
+    fun readPayload(context: Context): String? {
+      return context.applicationContext
+        .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        .getString(KEY_PAYLOAD, null)
     }
 
     fun updateAllWidgets(context: Context) {
@@ -160,14 +169,13 @@ class MavqitPrayerWidgetProvider : AppWidgetProvider() {
         views.setOnClickPendingIntent(R.id.widget_root, openPI)
       }
 
-      val raw = context
-        .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        .getString(KEY_PAYLOAD, null)
+      val raw = readPayload(context)
 
       if (raw.isNullOrEmpty()) {
         views.setTextViewText(R.id.tv_city, "Mavqit")
         views.setTextViewText(R.id.tv_hijri, "Ilovani oching")
-        views.setTextViewText(R.id.tv_countdown, "--:--")
+        views.setTextViewText(R.id.tv_countdown_top, "--:--")
+        views.setTextViewText(R.id.tv_countdown_bot, "qoldi")
         return views
       }
 
@@ -237,27 +245,41 @@ class MavqitPrayerWidgetProvider : AppWidgetProvider() {
         val totalMin = remainingSec / 60L
         val remH = totalMin / 60L
         val remM = totalMin % 60L
-        val countdownStr = when {
-          totalMin == 0L -> "< 1 daq"
-          totalMin < 60L -> "${totalMin} daq"
-          remM == 0L -> "${remH} soat"
-          else -> "${remH}s ${remM}d"
-        }
-
-        val pillBgRes: Int
-        val pillTextColor: Int
+        val countdownTop: String
+        val countdownBot: String
         when {
-          totalMin < 10L -> {
-            pillBgRes = R.drawable.mavqit_pill_urgent
-            pillTextColor = COLOR_PILL_URGENT
+          totalMin == 0L -> {
+            countdownTop = "<1"
+            countdownBot = "daq"
           }
-          totalMin < 30L -> {
-            pillBgRes = R.drawable.mavqit_pill_gold
-            pillTextColor = COLOR_PILL_GOLD
+          totalMin < 60L -> {
+            countdownTop = "$totalMin"
+            countdownBot = "daq"
           }
           else -> {
-            pillBgRes = R.drawable.mavqit_pill_emerald
-            pillTextColor = COLOR_PILL_EMERALD
+            countdownTop = String.format(Locale.US, "%d:%02d", remH, remM)
+            countdownBot = "qoldi"
+          }
+        }
+
+        val halqaBgRes: Int
+        val halqaTopColor: Int
+        val halqaBotColor: Int
+        when {
+          totalMin < 10L -> {
+            halqaBgRes = R.drawable.mavqit_halqa_urgent
+            halqaTopColor = COLOR_HALQA_URGENT_TOP
+            halqaBotColor = COLOR_HALQA_URGENT_BOT
+          }
+          totalMin < 30L -> {
+            halqaBgRes = R.drawable.mavqit_halqa_gold
+            halqaTopColor = COLOR_HALQA_GOLD_TOP
+            halqaBotColor = COLOR_HALQA_GOLD_BOT
+          }
+          else -> {
+            halqaBgRes = R.drawable.mavqit_halqa_emerald
+            halqaTopColor = COLOR_HALQA_EMERALD_TOP
+            halqaBotColor = COLOR_HALQA_EMERALD_BOT
           }
         }
 
@@ -265,9 +287,11 @@ class MavqitPrayerWidgetProvider : AppWidgetProvider() {
         views.setTextViewText(R.id.tv_hijri, hijriShort)
         views.setTextViewText(R.id.tv_next_name, nextName)
         views.setTextViewText(R.id.tv_next_time, nextTime)
-        views.setTextViewText(R.id.tv_countdown, countdownStr)
-        views.setInt(R.id.tv_countdown, "setBackgroundResource", pillBgRes)
-        views.setTextColor(R.id.tv_countdown, pillTextColor)
+        views.setInt(R.id.halqa_wrap, "setBackgroundResource", halqaBgRes)
+        views.setTextViewText(R.id.tv_countdown_top, countdownTop)
+        views.setTextColor(R.id.tv_countdown_top, halqaTopColor)
+        views.setTextViewText(R.id.tv_countdown_bot, countdownBot)
+        views.setTextColor(R.id.tv_countdown_bot, halqaBotColor)
         views.setProgressBar(R.id.timeline_progress, 100, nextIdx * 20, false)
 
         for (i in 0..5) {

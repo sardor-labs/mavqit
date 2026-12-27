@@ -8,6 +8,8 @@
         <action android:name="com.mavqit.alarm.ACTION_TRIGGER" />
         <action android:name="com.mavqit.alarm.ACTION_STOP" />
         <action android:name="com.mavqit.alarm.ACTION_SNOOZE" />
+        <action android:name="com.mavqit.alarm.ACTION_CHECKIN_YES" />
+        <action android:name="com.mavqit.alarm.ACTION_CHECKIN_NO" />
         <action android:name="android.intent.action.BOOT_COMPLETED" />
         <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
       </intent-filter>

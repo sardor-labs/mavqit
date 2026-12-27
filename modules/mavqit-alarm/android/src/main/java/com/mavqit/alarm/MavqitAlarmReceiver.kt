@@ -1,16 +1,26 @@
 package com.mavqit.alarm
 
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
 import android.content.BroadcastReceiver
+import android.content.ContentResolver
 import android.content.Context
 import android.content.Intent
+import android.media.AudioAttributes
+import android.net.Uri
+import android.os.Build
 import android.os.PowerManager
 import android.util.Log
+import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 
 class MavqitAlarmReceiver : BroadcastReceiver() {
   companion object {
     private const val TAG = "MavqitAlarmReceiver"
     private const val WAKE_LOCK_TIMEOUT_MS = 10_000L
+    private const val CHECKIN_CHANNEL_ID = "mavqit-checkin-v1"
+    private const val CHECKIN_NOTIF_BASE = 9500
   }
 
   override fun onReceive(context: Context, intent: Intent?) {
@@ -30,15 +40,23 @@ class MavqitAlarmReceiver : BroadcastReceiver() {
         }
 
         val id = intent.getStringExtra(AlarmStore.EXTRA_ID) ?: "alarm_${System.currentTimeMillis()}"
+        val title = intent.getStringExtra(AlarmStore.EXTRA_TITLE) ?: "Mavqit"
+        val body = intent.getStringExtra(AlarmStore.EXTRA_BODY) ?: ""
+        val mode = intent.getStringExtra(AlarmStore.EXTRA_MODE) ?: "prayer"
         AlarmStore.removeWithoutCancel(context, id)
+
+        if (mode == "checkin") {
+          showCheckinNotification(context, id, title, body)
+          return
+        }
 
         val serviceIntent = Intent(context, MavqitAlarmService::class.java).apply {
           this.action = MavqitAlarmService.ACTION_START
           putExtra(AlarmStore.EXTRA_ID, id)
-          putExtra(AlarmStore.EXTRA_TITLE, intent.getStringExtra(AlarmStore.EXTRA_TITLE) ?: "Mavqit")
-          putExtra(AlarmStore.EXTRA_BODY, intent.getStringExtra(AlarmStore.EXTRA_BODY) ?: "")
+          putExtra(AlarmStore.EXTRA_TITLE, title)
+          putExtra(AlarmStore.EXTRA_BODY, body)
           putExtra(AlarmStore.EXTRA_SOUND_NAME, intent.getStringExtra(AlarmStore.EXTRA_SOUND_NAME) ?: "alarm_clock")
-          putExtra(AlarmStore.EXTRA_MODE, intent.getStringExtra(AlarmStore.EXTRA_MODE) ?: "prayer")
+          putExtra(AlarmStore.EXTRA_MODE, mode)
           putExtra(AlarmStore.EXTRA_VIBRATE, intent.getBooleanExtra(AlarmStore.EXTRA_VIBRATE, true))
           putExtra(AlarmStore.EXTRA_LOOP, intent.getBooleanExtra(AlarmStore.EXTRA_LOOP, false))
           putExtra(AlarmStore.EXTRA_FULL_SCREEN, intent.getBooleanExtra(AlarmStore.EXTRA_FULL_SCREEN, false))
@@ -48,6 +66,23 @@ class MavqitAlarmReceiver : BroadcastReceiver() {
           ContextCompat.startForegroundService(context, serviceIntent)
         } catch (e: Exception) {
           Log.e(TAG, "Failed to start MavqitAlarmService: ${e.message}", e)
+        }
+      }
+
+      AlarmStore.ACTION_CHECKIN_YES,
+      AlarmStore.ACTION_CHECKIN_NO -> {
+        val dateKey = intent.getStringExtra(AlarmStore.EXTRA_DATE_KEY) ?: ""
+        val prayerKey = intent.getStringExtra(AlarmStore.EXTRA_PRAYER_KEY) ?: ""
+        val notifId = intent.getIntExtra(AlarmStore.EXTRA_NOTIF_ID, -1)
+        val status = if (action == AlarmStore.ACTION_CHECKIN_YES) "yes" else "no"
+        AlarmStore.recordCheckin(context, dateKey, prayerKey, status)
+        if (notifId != -1) {
+          try {
+            val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            nm.cancel(notifId)
+          } catch (_: Exception) {
+            // Ignore cancel failure
+          }
         }
       }
 
@@ -80,5 +115,87 @@ class MavqitAlarmReceiver : BroadcastReceiver() {
         AlarmStore.rescheduleAll(context)
       }
     }
+  }
+
+  private fun showCheckinNotification(context: Context, id: String, title: String, body: String) {
+    val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && nm.getNotificationChannel(CHECKIN_CHANNEL_ID) == null) {
+      val channel = NotificationChannel(
+        CHECKIN_CHANNEL_ID,
+        "Namoz nazorati",
+        NotificationManager.IMPORTANCE_HIGH
+      ).apply {
+        description = "Namozdan 30 daqiqa keyin «O‘qidingizmi?» eslatmasi"
+        lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
+        enableVibration(true)
+        vibrationPattern = longArrayOf(0, 180, 100, 180)
+        val rawResId = context.resources.getIdentifier("notif_soft", "raw", context.packageName)
+        if (rawResId != 0) {
+          val soundUri = Uri.Builder()
+            .scheme(ContentResolver.SCHEME_ANDROID_RESOURCE)
+            .authority(context.packageName)
+            .appendPath("raw")
+            .appendPath("notif_soft")
+            .build()
+          val attrs = AudioAttributes.Builder()
+            .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+            .build()
+          setSound(soundUri, attrs)
+        }
+      }
+      nm.createNotificationChannel(channel)
+    }
+
+    // Parse "checkin-YYYY-MM-DD-PrayerKey"
+    val parts = id.split("-")
+    val dateKey = if (parts.size >= 5) "${parts[1]}-${parts[2]}-${parts[3]}" else ""
+    val prayerKey = if (parts.size >= 5) parts[4] else ""
+    val notifId = CHECKIN_NOTIF_BASE + (id.hashCode() and 0x7FFF)
+
+    val piFlags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+
+    val yesIntent = Intent(context, MavqitAlarmReceiver::class.java).apply {
+      action = AlarmStore.ACTION_CHECKIN_YES
+      putExtra(AlarmStore.EXTRA_DATE_KEY, dateKey)
+      putExtra(AlarmStore.EXTRA_PRAYER_KEY, prayerKey)
+      putExtra(AlarmStore.EXTRA_NOTIF_ID, notifId)
+    }
+    val yesPI = PendingIntent.getBroadcast(context, "$id-yes".hashCode(), yesIntent, piFlags)
+
+    val noIntent = Intent(context, MavqitAlarmReceiver::class.java).apply {
+      action = AlarmStore.ACTION_CHECKIN_NO
+      putExtra(AlarmStore.EXTRA_DATE_KEY, dateKey)
+      putExtra(AlarmStore.EXTRA_PRAYER_KEY, prayerKey)
+      putExtra(AlarmStore.EXTRA_NOTIF_ID, notifId)
+    }
+    val noPI = PendingIntent.getBroadcast(context, "$id-no".hashCode(), noIntent, piFlags)
+
+    val launchIntent = context.packageManager.getLaunchIntentForPackage(context.packageName)
+    val contentPI = launchIntent?.let {
+      it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+      PendingIntent.getActivity(context, "$id-open".hashCode(), it, piFlags)
+    }
+
+    val customIcon = context.resources.getIdentifier("notification_icon", "drawable", context.packageName)
+    val smallIcon = if (customIcon != 0) customIcon else context.applicationInfo.icon
+
+    val notif = NotificationCompat.Builder(context, CHECKIN_CHANNEL_ID)
+      .setSmallIcon(smallIcon)
+      .setContentTitle(title)
+      .setContentText(body)
+      .setPriority(NotificationCompat.PRIORITY_HIGH)
+      .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+      .setAutoCancel(true)
+      .setColor(0xFFE5B94C.toInt())
+      .apply {
+        if (contentPI != null) setContentIntent(contentPI)
+      }
+      .addAction(0, "Ha, o‘qidim ✓", yesPI)
+      .addAction(0, "Yo‘q", noPI)
+      .build()
+
+    nm.notify(notifId, notif)
   }
 }

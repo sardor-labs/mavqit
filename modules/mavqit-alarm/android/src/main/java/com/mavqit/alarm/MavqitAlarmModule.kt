@@ -53,5 +53,14 @@ class MavqitAlarmModule : Module() {
     AsyncFunction("getScheduledAlarms") {
       AlarmStore.getAll(ctx).map { it.toMap() }
     }
+
+    AsyncFunction("getPendingCheckins") {
+      AlarmStore.getPendingCheckinsJson(ctx)
+    }
+
+    AsyncFunction("clearPendingCheckins") {
+      AlarmStore.clearPendingCheckins(ctx)
+      true
+    }
   }
 }

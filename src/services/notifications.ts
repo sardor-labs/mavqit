@@ -216,10 +216,12 @@ function buildPrayerDate(day: DayPrayerTimes, hhmm: string): Date {
 
 function mapAlertMode(mode: PrayerAlertMode): {
   channelId: string;
-  sound: 'adhan_modern.mp3' | 'notif_drop.ogg' | 'notif_chime.ogg' | 'notif_soft.ogg' | undefined;
+  sound: 'alarm_clock.mp3' | 'adhan_modern.mp3' | 'notif_drop.ogg' | 'notif_chime.ogg' | 'notif_soft.ogg' | undefined;
   rawName: string;
 } {
   switch (mode) {
+    case 'alarm':
+      return { channelId: TAHAJJUD_ALARM_CHANNEL_ID, sound: 'alarm_clock.mp3', rawName: 'alarm_clock' };
     case 'drop':
       return { channelId: DROP_CHANNEL_ID, sound: 'notif_drop.ogg', rawName: 'notif_drop' };
     case 'chime':
@@ -329,30 +331,35 @@ async function runSchedulePrayerNotifications(
         const prayerDate = buildPrayerDate(day, prayerTimeStr);
         const prayerName = PRAYER_NAMES_UZ[prayerKey];
         const alertMode = settings.prayerAlertModes?.[prayerKey] ?? 'adhan';
+        const isFajrAlarm = prayerKey === 'Fajr' && alertMode === 'alarm';
         const { channelId, sound, rawName } = mapAlertMode(alertMode);
 
         if (prayerDate.getTime() > nowMs + 5000) {
           try {
+            const title = isFajrAlarm
+              ? 'Bomdod vaqti · Uyg‘oning!'
+              : `${prayerName} vaqti kirdi`;
+            const body = `${cityName} · ${prayerTimeStr}. Alloh namozlaringizni qabul qilsin.`;
             if (useNative) {
               await scheduleNativeAlarm({
                 id: `prayer-${day.dateKey}-${prayerKey}`,
                 timestamp: prayerDate.getTime(),
-                title: `${prayerName} vaqti kirdi`,
-                body: `${cityName} · ${prayerTimeStr}. Alloh namozlaringizni qabul qilsin.`,
+                title,
+                body,
                 soundName: rawName,
-                mode: 'prayer',
-                vibrate: alertMode !== 'silent',
-                loop: false,
-                fullScreen: false,
+                mode: isFajrAlarm ? 'alarm' : 'prayer',
+                vibrate: isFajrAlarm ? true : alertMode !== 'silent',
+                loop: isFajrAlarm,
+                fullScreen: isFajrAlarm,
               });
             } else {
               await Notifications.scheduleNotificationAsync({
                 identifier: `prayer-${day.dateKey}-${prayerKey}`,
                 content: {
-                  title: `${prayerName} vaqti kirdi`,
-                  body: `${cityName} · ${prayerTimeStr}. Alloh namozlaringizni qabul qilsin.`,
+                  title,
+                  body,
                   ...(sound ? { sound } : { sound: false }),
-                  color: alertMode === 'adhan' ? '#065F46' : '#C9962B',
+                  color: isFajrAlarm ? '#E5B94C' : alertMode === 'adhan' ? '#065F46' : '#C9962B',
                   priority: Notifications.AndroidNotificationPriority.HIGH,
                   data: { prayerKey, dateKey: day.dateKey, mode: alertMode },
                 },
@@ -408,6 +415,47 @@ async function runSchedulePrayerNotifications(
               scheduledCount++;
             } catch (err) {
               console.warn('[Mavqit] Failed to schedule pre-reminder:', prayerKey, err);
+            }
+          }
+        }
+
+        // 30-minute post-prayer check-in ("O'qidingizmi?" with Ha / Yo'q)
+        if (settings.postPrayerCheckEnabled) {
+          const checkinDate = new Date(prayerDate.getTime() + 30 * 60 * 1000);
+          if (checkinDate.getTime() > nowMs + 5000) {
+            try {
+              if (useNative) {
+                await scheduleNativeAlarm({
+                  id: `checkin-${day.dateKey}-${prayerKey}`,
+                  timestamp: checkinDate.getTime(),
+                  title: `${prayerName} namozini o‘qidingizmi?`,
+                  body: `${cityName} · ${prayerTimeStr} · Javobni pastdan tanlang`,
+                  soundName: 'notif_soft',
+                  mode: 'checkin',
+                  vibrate: true,
+                  loop: false,
+                  fullScreen: false,
+                });
+              } else {
+                await Notifications.scheduleNotificationAsync({
+                  identifier: `checkin-${day.dateKey}-${prayerKey}`,
+                  content: {
+                    title: `${prayerName} namozini o‘qidingizmi?`,
+                    body: `${cityName} · ${prayerTimeStr} · Javobni pastdan tanlang`,
+                    sound: 'notif_soft.ogg',
+                    color: '#E5B94C',
+                    data: { type: 'checkin', prayerKey, dateKey: day.dateKey },
+                  },
+                  trigger: {
+                    type: Notifications.SchedulableTriggerInputTypes.DATE,
+                    date: checkinDate,
+                    channelId: REMINDER_CHANNEL_ID,
+                  },
+                });
+              }
+              scheduledCount++;
+            } catch (err) {
+              console.warn('[Mavqit] Failed to schedule post-prayer check-in:', prayerKey, err);
             }
           }
         }
@@ -689,6 +737,12 @@ function labelFromAlarmId(id: string, fallbackTitle: string): string {
     const base = PRAYER_NAMES_UZ[pk] ?? 'Namoz';
     return `${base} (oldin)`;
   }
+  if (id.startsWith('checkin-')) {
+    const parts = id.split('-');
+    const pk = parts[parts.length - 1] as NotifiablePrayerKey;
+    const base = PRAYER_NAMES_UZ[pk] ?? 'Namoz';
+    return `${base} (nazorat)`;
+  }
   return fallbackTitle;
 }
 
@@ -704,7 +758,7 @@ export async function getScheduledAlarmSummary(): Promise<{
       const upcoming = nativeList
         .filter((a) => a.timestamp > now - 1000)
         .sort((a, b) => a.timestamp - b.timestamp);
-      const first = upcoming[0];
+      const first = upcoming.find((a) => !a.id.startsWith('checkin-')) ?? upcoming[0];
       return {
         total: upcoming.length,
         nextSummary: first

@@ -73,6 +73,8 @@ object AlarmStore {
   const val ACTION_TRIGGER = "com.mavqit.alarm.ACTION_TRIGGER"
   const val ACTION_STOP = "com.mavqit.alarm.ACTION_STOP"
   const val ACTION_SNOOZE = "com.mavqit.alarm.ACTION_SNOOZE"
+  const val ACTION_CHECKIN_YES = "com.mavqit.alarm.ACTION_CHECKIN_YES"
+  const val ACTION_CHECKIN_NO = "com.mavqit.alarm.ACTION_CHECKIN_NO"
 
   const val EXTRA_ID = "id"
   const val EXTRA_TITLE = "title"
@@ -82,9 +84,14 @@ object AlarmStore {
   const val EXTRA_VIBRATE = "vibrate"
   const val EXTRA_LOOP = "loop"
   const val EXTRA_FULL_SCREEN = "fullScreen"
+  const val EXTRA_DATE_KEY = "dateKey"
+  const val EXTRA_PRAYER_KEY = "prayerKey"
+  const val EXTRA_NOTIF_ID = "notifId"
 
   private const val PREFS_NAME = "mavqit_native_alarms"
   private const val KEY_ALARMS = "scheduled_alarms_json"
+  private const val CHECKIN_PREFS_NAME = "mavqit_checkin_store"
+  private const val KEY_CHECKINS = "pending_checkins_json"
   private const val TAG = "MavqitAlarmStore"
 
   private fun prefs(context: Context) =
@@ -244,5 +251,52 @@ object AlarmStore {
         Log.w(TAG, "Failed to reschedule alarm ${spec.id}: ${e.message}")
       }
     }
+  }
+
+  private fun checkinPrefs(context: Context) =
+    context.applicationContext.getSharedPreferences(CHECKIN_PREFS_NAME, Context.MODE_PRIVATE)
+
+  @Synchronized
+  fun recordCheckin(context: Context, dateKey: String, prayerKey: String, status: String) {
+    if (dateKey.isEmpty() || prayerKey.isEmpty()) return
+    val appCtx = context.applicationContext
+    val raw = checkinPrefs(appCtx).getString(KEY_CHECKINS, null)
+    val kept = mutableListOf<JSONObject>()
+    if (!raw.isNullOrEmpty()) {
+      try {
+        val arr = JSONArray(raw)
+        for (i in 0 until arr.length()) {
+          val obj = arr.optJSONObject(i) ?: continue
+          if (obj.optString("dateKey") == dateKey && obj.optString("prayerKey") == prayerKey) {
+            continue
+          }
+          kept.add(obj)
+        }
+      } catch (_: Exception) {
+        // Ignore corrupt previous array
+      }
+    }
+    kept.add(
+      JSONObject().apply {
+        put("dateKey", dateKey)
+        put("prayerKey", prayerKey)
+        put("status", status)
+        put("ts", System.currentTimeMillis())
+      }
+    )
+    val trimmed = if (kept.size > 50) kept.subList(kept.size - 50, kept.size) else kept
+    val outArr = JSONArray()
+    for (o in trimmed) outArr.put(o)
+    checkinPrefs(appCtx).edit().putString(KEY_CHECKINS, outArr.toString()).apply()
+  }
+
+  @Synchronized
+  fun getPendingCheckinsJson(context: Context): String {
+    return checkinPrefs(context).getString(KEY_CHECKINS, "[]") ?: "[]"
+  }
+
+  @Synchronized
+  fun clearPendingCheckins(context: Context) {
+    checkinPrefs(context).edit().remove(KEY_CHECKINS).apply()
   }
 }

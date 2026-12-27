@@ -1,7 +1,7 @@
 import { Platform } from 'react-native';
 import { requireOptionalNativeModule } from 'expo';
 
-export type NativeAlarmMode = 'alarm' | 'prayer' | 'reminder';
+export type NativeAlarmMode = 'alarm' | 'prayer' | 'reminder' | 'checkin';
 
 export interface NativeAlarmSpec {
   id: string;
@@ -15,6 +15,12 @@ export interface NativeAlarmSpec {
   fullScreen: boolean;
 }
 
+export interface NativeCheckinEntry {
+  dateKey: string;
+  prayerKey: string;
+  status: 'yes' | 'no';
+}
+
 interface MavqitAlarmNativeModule {
   isAvailable(): boolean;
   scheduleAlarm(spec: NativeAlarmSpec): Promise<boolean>;
@@ -22,6 +28,8 @@ interface MavqitAlarmNativeModule {
   cancelAllAlarms(): Promise<boolean>;
   stopRinging(): Promise<boolean>;
   getScheduledAlarms(): Promise<NativeAlarmSpec[]>;
+  getPendingCheckins(): Promise<string>;
+  clearPendingCheckins(): Promise<boolean>;
 }
 
 const NativeMavqitAlarm =
@@ -62,6 +70,27 @@ export async function getScheduledNativeAlarms(): Promise<NativeAlarmSpec[]> {
   if (!NativeMavqitAlarm) return [];
   try {
     return await NativeMavqitAlarm.getScheduledAlarms();
+  } catch {
+    return [];
+  }
+}
+
+export async function consumeNativeCheckins(): Promise<NativeCheckinEntry[]> {
+  if (!NativeMavqitAlarm) return [];
+  try {
+    const raw = await NativeMavqitAlarm.getPendingCheckins();
+    const parsed = JSON.parse(raw) as unknown;
+    await NativeMavqitAlarm.clearPendingCheckins();
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter(
+      (item): item is NativeCheckinEntry =>
+        Boolean(item) &&
+        typeof item === 'object' &&
+        typeof (item as NativeCheckinEntry).dateKey === 'string' &&
+        typeof (item as NativeCheckinEntry).prayerKey === 'string' &&
+        ((item as NativeCheckinEntry).status === 'yes' ||
+          (item as NativeCheckinEntry).status === 'no')
+    );
   } catch {
     return [];
   }

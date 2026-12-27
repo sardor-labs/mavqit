@@ -27,19 +27,16 @@ import {
   getTahajjudInfo,
   isPrayerPassed,
 } from '../services/prayerApi';
-import { readJSON, STORAGE_KEYS, writeJSON } from '../services/storage';
+import {
+  DayPrayerStatusMap,
+  EMPTY_DAY_STATUS,
+  readDayPrayerStatuses,
+  readQazoCounts,
+  writeDayPrayerStatuses,
+  writeQazoCounts,
+} from '../services/prayerTracker';
 import { useTheme } from '../theme/ThemeContext';
 import { NotifiablePrayerKey } from '../types';
-
-type PrayedMap = Record<NotifiablePrayerKey, boolean>;
-
-const EMPTY_PRAYED: PrayedMap = {
-  Fajr: false,
-  Dhuhr: false,
-  Asr: false,
-  Maghrib: false,
-  Isha: false,
-};
 
 export const HomeScreen: React.FC = () => {
   const insets = useSafeAreaInsets();
@@ -56,39 +53,46 @@ export const HomeScreen: React.FC = () => {
     toggleTahajjudReminder,
     setCityPickerVisible,
     openSettings,
+    checkinSyncVersion,
+    notifyTrackerChanged,
   } = useApp();
 
   const [now, setNow] = useState(() => new Date());
   const [refreshing, setRefreshing] = useState(false);
-  const [prayedMap, setPrayedMap] = useState<PrayedMap>(EMPTY_PRAYED);
+  const [statusMap, setStatusMap] = useState<DayPrayerStatusMap>(EMPTY_DAY_STATUS);
 
   const todayKey = formatDateKey(now);
 
   useEffect(() => {
     let active = true;
-    readJSON<Partial<PrayedMap> | null>(STORAGE_KEYS.PRAYED_PREFIX + todayKey, null).then(
-      (saved) => {
-        if (!active) return;
-        setPrayedMap({
-          ...EMPTY_PRAYED,
-          ...(saved ?? {}),
-        });
-      }
-    );
+    readDayPrayerStatuses(todayKey).then((saved) => {
+      if (!active) return;
+      setStatusMap(saved);
+    });
     return () => {
       active = false;
     };
-  }, [todayKey]);
+  }, [todayKey, checkinSyncVersion]);
 
   const togglePrayed = useCallback(
     (key: NotifiablePrayerKey) => {
-      setPrayedMap((prev) => {
-        const next: PrayedMap = { ...prev, [key]: !prev[key] };
-        void writeJSON(STORAGE_KEYS.PRAYED_PREFIX + todayKey, next);
-        return next;
-      });
+      void (async () => {
+        const prev = statusMap[key];
+        const nextStatus = prev === 'yes' ? null : 'yes';
+        const next: DayPrayerStatusMap = { ...statusMap, [key]: nextStatus };
+        setStatusMap(next);
+        await writeDayPrayerStatuses(todayKey, next);
+
+        if (prev === 'no' && nextStatus === 'yes') {
+          const qazo = await readQazoCounts();
+          if (qazo[key] > 0) {
+            await writeQazoCounts({ ...qazo, [key]: Math.max(0, qazo[key] - 1) });
+          }
+        }
+        notifyTrackerChanged();
+      })();
     },
-    [todayKey]
+    [statusMap, todayKey, notifyTrackerChanged]
   );
 
   useEffect(() => {
@@ -126,8 +130,8 @@ export const HomeScreen: React.FC = () => {
   );
 
   const prayedCount = useMemo(
-    () => NOTIFIABLE_PRAYERS.filter((k) => prayedMap[k]).length,
-    [prayedMap]
+    () => NOTIFIABLE_PRAYERS.filter((k) => statusMap[k] === 'yes').length,
+    [statusMap]
   );
 
   const handleTogglePrayerNotif = useCallback(
@@ -218,8 +222,8 @@ export const HomeScreen: React.FC = () => {
                 key !== 'Sunrise'
                   ? settings.prayerNotifications[key as NotifiablePrayerKey]
                   : false;
-              const isPrayed =
-                key !== 'Sunrise' ? prayedMap[key as NotifiablePrayerKey] : false;
+              const prayerStatus =
+                key !== 'Sunrise' ? statusMap[key as NotifiablePrayerKey] : null;
 
               return (
                 <PrayerRow
@@ -228,7 +232,7 @@ export const HomeScreen: React.FC = () => {
                   time={time}
                   isNext={isNext}
                   isPassed={isPassed}
-                  isPrayed={isPrayed}
+                  prayerStatus={prayerStatus}
                   onTogglePrayed={togglePrayed}
                   school={settings.school}
                   isFastingDay={Boolean(fastingInfo)}

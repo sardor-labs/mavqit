@@ -32,7 +32,9 @@ export interface DayPrayerTimes {
 
 export type AdhanSoundKey = 'modern' | 'makkah' | 'madinah';
 
-export type PrayerAlertMode = 'adhan' | 'drop' | 'chime' | 'soft' | 'vibrate' | 'silent';
+export type PrayerAlertMode = 'alarm' | 'adhan' | 'drop' | 'chime' | 'soft' | 'vibrate' | 'silent';
+
+export type PrayerCheckStatus = 'yes' | 'no' | null;
 
 export type PreReminderMinutes = 0 | 5 | 10 | 15 | 30;
 
@@ -54,6 +56,7 @@ export interface AppSettings {
   tahajjudSound: TahajjudSoundKey;
   jumaReminderEnabled: boolean;
   fastingReminderEnabled: boolean;
+  postPrayerCheckEnabled: boolean;
   islomUzDefaultApplied?: boolean;
   adhanSound: AdhanSoundKey;
   tasbihSound: boolean;
