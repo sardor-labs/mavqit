@@ -9,8 +9,12 @@ import { TasbihScreen } from './TasbihScreen';
 
 export const ZikrScreen: React.FC = () => {
   const insets = useSafeAreaInsets();
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
   const [subTab, setSubTab] = useState<'tasbih' | 'duas'>('tasbih');
+
+  const activePillBg = isDark ? 'rgba(52, 211, 153, 0.18)' : 'rgba(6, 95, 70, 0.12)';
+  const activePillBorder = isDark ? 'rgba(153, 246, 228, 0.45)' : 'rgba(6, 95, 70, 0.35)';
+  const activeColor = isDark ? '#99F6E4' : '#065F46';
 
   const switchTab = (next: 'tasbih' | 'duas') => {
     if (next === subTab) return;
@@ -24,7 +28,10 @@ export const ZikrScreen: React.FC = () => {
         <View
           style={[
             styles.segment,
-            { backgroundColor: colors.surface, borderColor: colors.border },
+            {
+              backgroundColor: isDark ? 'rgba(10, 24, 28, 0.85)' : colors.surface,
+              borderColor: isDark ? 'rgba(153, 246, 228, 0.18)' : colors.border,
+            },
           ]}
         >
           <TouchableOpacity
@@ -33,8 +40,8 @@ export const ZikrScreen: React.FC = () => {
             style={[
               styles.segBtn,
               subTab === 'tasbih' && {
-                backgroundColor: colors.goldSoft,
-                borderColor: colors.gold,
+                backgroundColor: activePillBg,
+                borderColor: activePillBorder,
                 borderWidth: 1,
               },
             ]}
@@ -42,12 +49,12 @@ export const ZikrScreen: React.FC = () => {
             <Ionicons
               name={subTab === 'tasbih' ? 'radio-button-on' : 'radio-button-off'}
               size={15}
-              color={subTab === 'tasbih' ? colors.goldText : colors.textMuted}
+              color={subTab === 'tasbih' ? activeColor : colors.textMuted}
             />
             <Text
               style={[
                 styles.segText,
-                { color: subTab === 'tasbih' ? colors.goldText : colors.textMuted },
+                { color: subTab === 'tasbih' ? activeColor : colors.textMuted },
               ]}
             >
               Tasbeh
@@ -60,8 +67,8 @@ export const ZikrScreen: React.FC = () => {
             style={[
               styles.segBtn,
               subTab === 'duas' && {
-                backgroundColor: colors.goldSoft,
-                borderColor: colors.gold,
+                backgroundColor: activePillBg,
+                borderColor: activePillBorder,
                 borderWidth: 1,
               },
             ]}
@@ -69,12 +76,12 @@ export const ZikrScreen: React.FC = () => {
             <Ionicons
               name={subTab === 'duas' ? 'sparkles' : 'sparkles-outline'}
               size={15}
-              color={subTab === 'duas' ? colors.goldText : colors.textMuted}
+              color={subTab === 'duas' ? activeColor : colors.textMuted}
             />
             <Text
               style={[
                 styles.segText,
-                { color: subTab === 'duas' ? colors.goldText : colors.textMuted },
+                { color: subTab === 'duas' ? activeColor : colors.textMuted },
               ]}
             >
               Duolar

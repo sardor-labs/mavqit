@@ -26,7 +26,9 @@ import {
   PRAYER_NAMES_UZ,
 } from '../data/islamicDates';
 import { getNextPrayerInfo } from '../services/prayerApi';
+import { useTheme } from '../theme/ThemeContext';
 import { DayPrayerTimes, NextPrayerInfo, NotifiablePrayerKey } from '../types';
+import { getSkyPhase, LiveSkyBackdrop } from './LiveSkyBackdrop';
 
 interface AstrolabeClockHeroProps {
   insetTop: number;
@@ -128,7 +130,7 @@ const AstrolabeDialSvg = memo<AstrolabeDialSvgProps>(
         const h = todayTimes ? hhmmToHours(todayTimes.timings[pk]) : fajrH;
         const deg = hoursToAngleDeg(h);
         const pos = polar(CX, CY, NODE_R, deg);
-        const labelPos = polar(CX, CY, NODE_R - 20, deg);
+        const labelPos = polar(CX, CY, NODE_R + 12.5, deg);
         return {
           key: pk,
           pos,
@@ -236,13 +238,13 @@ const AstrolabeDialSvg = memo<AstrolabeDialSvgProps>(
         {ticks}
         {hourLabels}
 
-        {/* Subtle engraved astrolabe inner ring */}
+        {/* Subtle frosted astrolabe inner plate for high contrast across all skies */}
         <Circle
           cx={CX}
           cy={CY}
-          r={ARC_R - 12}
-          fill="#07080B"
-          stroke="rgba(229,185,76,0.16)"
+          r={ARC_R - 10}
+          fill="rgba(7, 15, 28, 0.56)"
+          stroke="rgba(229,185,76,0.22)"
           strokeWidth={1}
         />
 
@@ -399,25 +401,25 @@ export const AstrolabeClockHero: React.FC<AstrolabeClockHeroProps> = ({
   onPressNotifications,
   onPressSettings,
 }) => {
+  const { colors, isDark } = useTheme();
   // Quantized to minute so the heavy 72-tick SVG dial only re-renders ~once/min
   const beaconHour = now.getHours() + now.getMinutes() / 60;
+  const skyPhase = useMemo(() => getSkyPhase(todayTimes, now), [todayTimes, beaconHour]);
 
   const saharlik = todayTimes ? subtractMinutes(todayTimes.timings.Fajr, 10) : '--:--';
   const iftorlik = todayTimes?.timings.Maghrib ?? '--:--';
 
   return (
-    <LinearGradient
-      colors={['#030305', '#08090D', '#0C0D12']}
-      start={{ x: 0.5, y: 0 }}
-      end={{ x: 0.5, y: 1 }}
+    <View
       style={[
         styles.hero,
         {
           paddingTop: insetTop + 10,
-          borderBottomColor: 'rgba(229, 185, 76, 0.2)',
+          backgroundColor: isDark ? colors.bg : '#050507',
         },
       ]}
     >
+      <LiveSkyBackdrop phase={skyPhase} bottomColor={isDark ? colors.bg : '#050507'} />
       {/* Top Bar */}
       <View style={styles.topBar}>
         <View style={styles.brandWrap}>
@@ -512,17 +514,15 @@ export const AstrolabeClockHero: React.FC<AstrolabeClockHeroProps> = ({
           </Text>
         </View>
       )}
-    </LinearGradient>
+    </View>
   );
 };
 
 const styles = StyleSheet.create({
   hero: {
     paddingHorizontal: 16,
-    paddingBottom: 16,
-    borderBottomLeftRadius: 30,
-    borderBottomRightRadius: 30,
-    borderBottomWidth: 1,
+    paddingBottom: 14,
+    overflow: 'hidden',
   },
   topBar: {
     flexDirection: 'row',
@@ -535,10 +535,10 @@ const styles = StyleSheet.create({
     gap: 7,
   },
   brandText: {
-    color: '#F5D576',
+    color: '#FFFFFF',
     fontSize: 20,
     fontWeight: '800',
-    letterSpacing: 1,
+    letterSpacing: 0.9,
   },
   actions: {
     flexDirection: 'row',
@@ -548,9 +548,9 @@ const styles = StyleSheet.create({
     width: 34,
     height: 34,
     borderRadius: 17,
-    backgroundColor: 'rgba(229, 185, 76, 0.1)',
+    backgroundColor: 'rgba(5, 10, 18, 0.36)',
     borderWidth: 1,
-    borderColor: 'rgba(229, 185, 76, 0.25)',
+    borderColor: 'rgba(229, 185, 76, 0.38)',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -585,11 +585,11 @@ const styles = StyleSheet.create({
   },
   giantTimer: {
     color: '#FFFFFF',
-    fontSize: 33,
+    fontSize: 28,
     fontWeight: '800',
     fontVariant: ['tabular-nums'],
     fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace',
-    letterSpacing: 0.5,
+    letterSpacing: 0.4,
   },
   cityPill: {
     flexDirection: 'row',

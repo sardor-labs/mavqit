@@ -319,120 +319,219 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ visible, onClose }
 
         {view === 'main' ? (
           <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-            {/* Theme */}
-            <Text style={[styles.sectionTitle, { color: colors.textMuted }]}>Ko‘rinish</Text>
-            <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-              <View style={styles.rowBetween}>
-                <View style={styles.rowLeft}>
-                  <View style={[styles.iconBox, { backgroundColor: colors.surfaceAlt }]}>
-                    <Ionicons name={isDark ? 'moon' : 'sunny'} size={17} color={colors.gold} />
-                  </View>
-                  <View>
-                    <Text style={[styles.rowTitle, { color: colors.text }]}>Tungi (qorong‘u) rejim</Text>
-                    <Text style={[styles.rowSub, { color: colors.textMuted }]}>
-                      {isDark ? 'AMOLED qora va oltin' : 'Yorug‘ krem va oltin'}
-                    </Text>
-                  </View>
-                </View>
-                <Switch
-                  value={isDark}
-                  onValueChange={(v) => setThemeMode(v ? 'dark' : 'light')}
-                  trackColor={{ false: colors.border, true: colors.primaryLight }}
-                  thumbColor="#FFFFFF"
-                />
-              </View>
-            </View>
-
-            {/* Madhab */}
-            <Text style={[styles.sectionTitle, { color: colors.textMuted }]}>Mazhab (Asr vaqti)</Text>
-            <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-              <View style={styles.segmented}>
-                {[
-                  { val: 1 as const, label: 'Hanafiy', sub: 'O‘zbekiston (standart)' },
-                  { val: 0 as const, label: 'Shafi‘iy', sub: 'Boshqa mazhablar' },
-                ].map((opt) => {
-                  const active = settings.school === opt.val;
-                  return (
-                    <TouchableOpacity
-                      key={opt.val}
-                      onPress={() => updateSettings({ school: opt.val })}
-                      style={[
-                        styles.segBtn,
-                        {
-                          backgroundColor: active ? colors.primary : colors.surfaceAlt,
-                          borderColor: active ? colors.gold : 'transparent',
-                        },
-                      ]}
-                    >
-                      <Text style={[styles.segLabel, { color: active ? colors.primaryText : colors.text }]}>
-                        {opt.label}
-                      </Text>
-                      <Text
-                        style={[
-                          styles.segSub,
-                          { color: active ? colors.primaryText : colors.textMuted, opacity: active ? 0.85 : 1 },
-                        ]}
-                      >
-                        {opt.sub}
-                      </Text>
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
-            </View>
-
-            {/* Notifications Summary Card -> Opens rich notification center */}
-            <Text style={[styles.sectionTitle, { color: colors.textMuted }]}>
-              Bildirishnomalar va Eslatmalar
-            </Text>
-            <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-              <View style={styles.rowBetween}>
-                <View style={styles.rowLeft}>
-                  <View style={[styles.iconBox, { backgroundColor: colors.surfaceAlt }]}>
-                    <Ionicons
-                      name={settings.notificationsEnabled ? 'notifications' : 'notifications-off-outline'}
-                      size={17}
-                      color={settings.notificationsEnabled ? colors.gold : colors.textMuted}
-                    />
-                  </View>
-                  <View style={{ flex: 1 }}>
-                    <Text style={[styles.rowTitle, { color: colors.text }]}>
-                      Barcha eslatmalar
-                    </Text>
-                    <Text style={[styles.rowSub, { color: colors.textMuted }]} numberOfLines={1}>
-                      {settings.notificationsEnabled
-                        ? `${scheduledCount} ta eslatma · Tahajjud ${settings.tahajjudReminderEnabled ? 'yoqilgan' : 'o‘chiq'}`
-                        : 'O‘chirilgan'}
-                    </Text>
-                  </View>
-                </View>
-                <Switch
-                  value={settings.notificationsEnabled}
-                  onValueChange={handleToggleMasterNotif}
-                  trackColor={{ false: colors.border, true: colors.primaryLight }}
-                  thumbColor="#FFFFFF"
-                />
-              </View>
-
+            {/* 2x2 Quick Bento Grid */}
+            <View style={styles.bentoGrid}>
               <TouchableOpacity
-                activeOpacity={0.8}
-                onPress={() => switchView('notifications')}
+                activeOpacity={0.82}
+                onPress={() => {
+                  void Haptics.selectionAsync();
+                  setThemeMode(isDark ? 'light' : 'dark');
+                }}
                 style={[
-                  styles.openNotifBtn,
-                  { backgroundColor: colors.goldSoft, borderColor: colors.gold },
+                  styles.bentoTile,
+                  {
+                    backgroundColor: isDark ? 'rgba(52, 211, 153, 0.14)' : 'rgba(6, 95, 70, 0.08)',
+                    borderColor: isDark ? 'rgba(153, 246, 228, 0.35)' : 'rgba(6, 95, 70, 0.25)',
+                  },
                 ]}
               >
-                <Ionicons name="options-outline" size={16} color={colors.goldText} />
-                <Text style={[styles.openNotifBtnText, { color: colors.goldText }]}>
-                  Batafsil sozlash (rejim, Tahajjud, Juma)
+                <Ionicons
+                  name={isDark ? 'moon' : 'sunny'}
+                  size={20}
+                  color={isDark ? '#99F6E4' : '#065F46'}
+                />
+                <Text style={[styles.bentoTitle, { color: colors.text }]}>Ko‘rinish</Text>
+                <Text style={[styles.bentoVal, { color: isDark ? '#99F6E4' : '#065F46' }]}>
+                  {isDark ? 'Tungi' : 'Kunduzgi'}
                 </Text>
-                <Ionicons name="chevron-forward" size={17} color={colors.goldText} />
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                activeOpacity={0.82}
+                onPress={() => {
+                  void Haptics.selectionAsync();
+                  updateSettings({ school: settings.school === 1 ? 0 : 1 });
+                }}
+                style={[
+                  styles.bentoTile,
+                  {
+                    backgroundColor: isDark ? 'rgba(52, 211, 153, 0.14)' : 'rgba(6, 95, 70, 0.08)',
+                    borderColor: isDark ? 'rgba(153, 246, 228, 0.35)' : 'rgba(6, 95, 70, 0.25)',
+                  },
+                ]}
+              >
+                <Ionicons
+                  name="compass-outline"
+                  size={20}
+                  color={isDark ? '#99F6E4' : '#065F46'}
+                />
+                <Text style={[styles.bentoTitle, { color: colors.text }]}>Mazhab</Text>
+                <Text style={[styles.bentoVal, { color: isDark ? '#99F6E4' : '#065F46' }]}>
+                  {settings.school === 1 ? 'Hanafiy' : 'Shafi‘iy'}
+                </Text>
+              </TouchableOpacity>
+
+              {Platform.OS === 'android' ? (
+                <TouchableOpacity
+                  activeOpacity={0.82}
+                  onPress={() => {
+                    void (async () => {
+                      const next = !settings.livePrayerBarEnabled;
+                      if (next) {
+                        const ok = await requestNotificationPermission();
+                        if (!ok) {
+                          Alert.alert(
+                            'Ruxsat kerak',
+                            'Jonli namoz satrini ko‘rsatish uchun bildirishnoma ruxsatini yoqing.'
+                          );
+                          return;
+                        }
+                      }
+                      void Haptics.selectionAsync();
+                      updateSettings({ livePrayerBarEnabled: next });
+                    })();
+                  }}
+                  style={[
+                    styles.bentoTile,
+                    {
+                      backgroundColor: settings.livePrayerBarEnabled
+                        ? isDark
+                          ? 'rgba(52, 211, 153, 0.14)'
+                          : 'rgba(6, 95, 70, 0.08)'
+                        : colors.surface,
+                      borderColor: settings.livePrayerBarEnabled
+                        ? isDark
+                          ? 'rgba(153, 246, 228, 0.35)'
+                          : 'rgba(6, 95, 70, 0.25)'
+                        : colors.border,
+                    },
+                  ]}
+                >
+                  <Ionicons
+                    name={settings.livePrayerBarEnabled ? 'radio' : 'radio-outline'}
+                    size={20}
+                    color={
+                      settings.livePrayerBarEnabled
+                        ? isDark
+                          ? '#99F6E4'
+                          : '#065F46'
+                        : colors.textMuted
+                    }
+                  />
+                  <Text style={[styles.bentoTitle, { color: colors.text }]}>Jonli satr</Text>
+                  <Text
+                    style={[
+                      styles.bentoVal,
+                      {
+                        color: settings.livePrayerBarEnabled
+                          ? isDark
+                            ? '#99F6E4'
+                            : '#065F46'
+                          : colors.textMuted,
+                      },
+                    ]}
+                  >
+                    {settings.livePrayerBarEnabled ? 'Yoqilgan' : 'O‘chiq'}
+                  </Text>
+                </TouchableOpacity>
+              ) : null}
+
+              <TouchableOpacity
+                activeOpacity={0.82}
+                onPress={() => {
+                  void Haptics.selectionAsync();
+                  void handleToggleMasterNotif(!settings.notificationsEnabled);
+                }}
+                style={[
+                  styles.bentoTile,
+                  {
+                    backgroundColor: settings.notificationsEnabled
+                      ? isDark
+                        ? 'rgba(52, 211, 153, 0.14)'
+                        : 'rgba(6, 95, 70, 0.08)'
+                      : colors.surface,
+                    borderColor: settings.notificationsEnabled
+                      ? isDark
+                        ? 'rgba(153, 246, 228, 0.35)'
+                        : 'rgba(6, 95, 70, 0.25)'
+                      : colors.border,
+                  },
+                ]}
+              >
+                <Ionicons
+                  name={
+                    settings.notificationsEnabled
+                      ? 'notifications'
+                      : 'notifications-off-outline'
+                  }
+                  size={20}
+                  color={
+                    settings.notificationsEnabled
+                      ? isDark
+                        ? '#99F6E4'
+                        : '#065F46'
+                      : colors.textMuted
+                  }
+                />
+                <Text style={[styles.bentoTitle, { color: colors.text }]}>Eslatmalar</Text>
+                <Text
+                  style={[
+                    styles.bentoVal,
+                    {
+                      color: settings.notificationsEnabled
+                        ? isDark
+                          ? '#99F6E4'
+                          : '#065F46'
+                        : colors.textMuted,
+                    },
+                  ]}
+                >
+                  {settings.notificationsEnabled ? 'Faol' : 'O‘chiq'}
+                </Text>
               </TouchableOpacity>
             </View>
 
-            {/* Adhan Audio Preview (tap pill to select & immediately listen) */}
+            {/* Compact Notification Center Bento Card */}
+            <TouchableOpacity
+              activeOpacity={0.82}
+              onPress={() => switchView('notifications')}
+              style={[
+                styles.card,
+                styles.bentoActionCard,
+                {
+                  backgroundColor: colors.surface,
+                  borderColor: isDark ? 'rgba(153, 246, 228, 0.20)' : colors.border,
+                  marginTop: 12,
+                },
+              ]}
+            >
+              <View style={styles.rowLeft}>
+                <View style={[styles.iconBox, { backgroundColor: colors.goldSoft }]}>
+                  <Ionicons name="options-outline" size={18} color={colors.gold} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.rowTitle, { color: colors.text }]}>
+                    Bildirishnoma markazi
+                  </Text>
+                  <Text style={[styles.rowSub, { color: colors.textMuted }]} numberOfLines={1}>
+                    Bomdod budilnik · Tahajjud · 30 daq nazorat ({scheduledCount})
+                  </Text>
+                </View>
+              </View>
+              <Ionicons name="chevron-forward" size={19} color={colors.gold} />
+            </TouchableOpacity>
+
+            {/* Azon Sound Compact Card */}
             <Text style={[styles.sectionTitle, { color: colors.textMuted }]}>Azon ovozi</Text>
-            <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+            <View
+              style={[
+                styles.card,
+                {
+                  backgroundColor: colors.surface,
+                  borderColor: isDark ? 'rgba(153, 246, 228, 0.20)' : colors.border,
+                },
+              ]}
+            >
               <View style={styles.soundGrid}>
                 {ADHAN_SOUNDS.map((sound) => {
                   const isSelected = settings.adhanSound === sound.key;
@@ -446,8 +545,16 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ visible, onClose }
                       style={[
                         styles.soundPill,
                         {
-                          backgroundColor: isSelected ? colors.primary : colors.surfaceAlt,
-                          borderColor: isSelected ? colors.gold : colors.border,
+                          backgroundColor: isSelected
+                            ? isDark
+                              ? 'rgba(52, 211, 153, 0.18)'
+                              : colors.primary
+                            : colors.surfaceAlt,
+                          borderColor: isSelected
+                            ? isDark
+                              ? 'rgba(153, 246, 228, 0.45)'
+                              : colors.gold
+                            : colors.border,
                         },
                       ]}
                     >
@@ -455,7 +562,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ visible, onClose }
                         <Text
                           style={[
                             styles.soundPillTitle,
-                            { color: isSelected ? colors.primaryText : colors.text },
+                            {
+                              color: isSelected
+                                ? isDark
+                                  ? '#99F6E4'
+                                  : colors.primaryText
+                                : colors.text,
+                            },
                           ]}
                           numberOfLines={1}
                         >
@@ -465,7 +578,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ visible, onClose }
                           <Ionicons
                             name="volume-high"
                             size={13}
-                            color={isSelected ? colors.primaryText : colors.gold}
+                            color={isSelected ? (isDark ? '#99F6E4' : colors.primaryText) : colors.gold}
                           />
                         )}
                       </View>
@@ -473,8 +586,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ visible, onClose }
                         style={[
                           styles.soundPillSub,
                           {
-                            color: isSelected ? colors.primaryText : colors.textMuted,
-                            opacity: isSelected ? 0.85 : 1,
+                            color: isSelected
+                              ? isDark
+                                ? 'rgba(153, 246, 228, 0.78)'
+                                : colors.primaryText
+                              : colors.textMuted,
                           },
                         ]}
                         numberOfLines={1}
@@ -492,10 +608,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ visible, onClose }
                   onPress={() => adhanPlayer.stop()}
                   style={[
                     styles.previewFullBtn,
-                    {
-                      backgroundColor: colors.danger,
-                      borderColor: colors.danger,
-                    },
+                    { backgroundColor: colors.danger, borderColor: colors.danger },
                   ]}
                 >
                   <Ionicons name="stop" size={14} color="#FFFFFF" />
@@ -514,7 +627,15 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ visible, onClose }
             <Text style={[styles.sectionTitle, { color: colors.textMuted }]}>
               Hisoblash usuli
             </Text>
-            <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+            <View
+              style={[
+                styles.card,
+                {
+                  backgroundColor: colors.surface,
+                  borderColor: isDark ? 'rgba(153, 246, 228, 0.20)' : colors.border,
+                },
+              ]}
+            >
               <TouchableOpacity
                 activeOpacity={0.78}
                 onPress={() => setMethodsExpanded((v) => !v)}
@@ -572,47 +693,45 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ visible, onClose }
                 })}
             </View>
 
-            {/* OTA Auto-Update Info */}
-            <Text style={[styles.sectionTitle, { color: colors.textMuted }]}>
-              Ilova va Yangilanish (OTA)
-            </Text>
-            <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-              <View style={styles.rowBetween}>
-                <View style={styles.rowLeft}>
-                  <View style={[styles.iconBox, { backgroundColor: colors.goldSoft }]}>
-                    <Ionicons name="cloud-download-outline" size={18} color={colors.gold} />
-                  </View>
-                  <View style={{ flex: 1 }}>
-                    <Text style={[styles.rowTitle, { color: colors.text }]}>
-                      Mavqit v{otaMeta.version}
-                    </Text>
-                    <Text style={[styles.rowSub, { color: colors.textMuted }]}>
-                      {otaMeta.isEnabled
-                        ? `Avtomatik yangilanish faol · #${otaMeta.updateId}`
-                        : 'Avtomatik yangilanish tayyorlanmoqda'}
-                    </Text>
-                  </View>
-                </View>
+            {/* Compact Single-Row Version & OTA */}
+            <View
+              style={[
+                styles.card,
+                styles.otaCompactRow,
+                {
+                  backgroundColor: colors.surface,
+                  borderColor: isDark ? 'rgba(153, 246, 228, 0.20)' : colors.border,
+                  marginTop: 12,
+                },
+              ]}
+            >
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.rowTitle, { color: colors.text }]}>
+                  Mavqit v{otaMeta.version}
+                </Text>
+                <Text style={[styles.rowSub, { color: colors.textMuted }]} numberOfLines={1}>
+                  {otaMeta.isEnabled ? `OTA faol · #${otaMeta.updateId}` : 'OTA tayyorlanmoqda'}
+                </Text>
               </View>
               <TouchableOpacity
                 activeOpacity={0.78}
                 onPress={handleCheckUpdate}
                 disabled={checkingUpdate}
                 style={[
-                  styles.testBtn,
+                  styles.otaCheckPill,
                   { backgroundColor: colors.goldSoft, borderColor: colors.gold },
                 ]}
               >
-                <Ionicons name="refresh-outline" size={16} color={colors.goldText} />
-                <Text style={[styles.testBtnText, { color: colors.goldText }]}>
-                  {checkingUpdate ? 'Tekshirilmoqda...' : 'Yangilanishni tekshirish'}
+                <Ionicons name="refresh-outline" size={14} color={colors.goldText} />
+                <Text style={[styles.otaCheckPillText, { color: colors.goldText }]}>
+                  {checkingUpdate ? 'Tekshir...' : 'Tekshirish'}
                 </Text>
               </TouchableOpacity>
             </View>
 
             <Text style={[styles.footerNote, { color: colors.textMuted }]}>
               O‘zbekiston shaharlari uchun namoz vaqtlari rasmiy Islom.uz / O‘MI taqvimidan aniq
-              daqiqalik olinadi. Xorijda yoki oflayn rejimda astronomik hisoblash ishlaydi.
+              daqiqalik olinadi.
             </Text>
           </ScrollView>
         ) : (
@@ -1679,5 +1798,53 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginTop: 14,
     paddingHorizontal: 8,
+  },
+  bentoGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 10,
+    marginTop: 10,
+  },
+  bentoTile: {
+    width: '48.2%',
+    borderRadius: 18,
+    borderWidth: 1,
+    padding: 14,
+  },
+  bentoTitle: {
+    fontSize: 12.5,
+    fontWeight: '700',
+    marginTop: 10,
+  },
+  bentoVal: {
+    fontSize: 12,
+    fontWeight: '800',
+    marginTop: 2,
+  },
+  bentoActionCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 12,
+  },
+  otaCompactRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+    paddingVertical: 12,
+  },
+  otaCheckPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 11,
+    paddingVertical: 7,
+    borderRadius: 99,
+    borderWidth: 1,
+  },
+  otaCheckPillText: {
+    fontSize: 12,
+    fontWeight: '800',
   },
 });
