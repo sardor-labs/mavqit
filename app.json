@@ -3,8 +3,8 @@
     "name": "Mavqit",
     "slug": "mavqit",
     "owner": "sardor-labs",
-    "version": "3.3.0",
-    "runtimeVersion": "3.3.0",
+    "version": "3.4.0",
+    "runtimeVersion": "3.4.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -22,7 +22,7 @@
     },
     "android": {
       "package": "com.mavqit.app",
-      "versionCode": 6,
+      "versionCode": 7,
       "adaptiveIcon": {
         "backgroundColor": "#030305",
         "foregroundImage": "./assets/android-icon-foreground.png",

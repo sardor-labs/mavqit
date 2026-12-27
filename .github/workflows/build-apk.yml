@@ -61,7 +61,7 @@ jobs:
         run: |
           if gh release view latest >/dev/null 2>&1; then
             gh release upload latest Mavqit.apk --clobber
-            gh release edit latest --title "Mavqit v3.3 (Aniq Budilnik va Namoz Eslatmalari)" --notes "Mavqit v3.3 — Tungi uyqu rejimida (Doze) ham aniq ishlaydigan AlarmManager.setAlarmClock() tizimi, 30 soniyalik 3 to'lqinli mexanik Tahajjud budilnigi, zamonaviy Azon va MIUI bildirishnoma ovozlari, hamda 10 soniyalik yopiq ekran budilnik testi."
+            gh release edit latest --title "Mavqit v3.4 (Haqiqiy Budilnik va Ovozli Azon)" --notes "Mavqit v3.4 — To'liq ekranli native Android budilnik (MavqitAlarmActivity), uzluksiz STREAM_ALARM MediaPlayer dvigateli (Tahajjudda to'xtatmaguncha chaladi, TO'XTATISH va +5 daqiqa tugmalari bilan), hamda barcha 5 namoz vaqti uchun kafolatlangan Azon va MIUI ovozlari."
           else
-            gh release create latest Mavqit.apk --title "Mavqit v3.3 (Aniq Budilnik va Namoz Eslatmalari)" --notes "Mavqit v3.3 — Tungi uyqu rejimida (Doze) ham aniq ishlaydigan AlarmManager.setAlarmClock() tizimi, 30 soniyalik 3 to'lqinli mexanik Tahajjud budilnigi, zamonaviy Azon va MIUI bildirishnoma ovozlari, hamda 10 soniyalik yopiq ekran budilnik testi."
+            gh release create latest Mavqit.apk --title "Mavqit v3.4 (Haqiqiy Budilnik va Ovozli Azon)" --notes "Mavqit v3.4 — To'liq ekranli native Android budilnik (MavqitAlarmActivity), uzluksiz STREAM_ALARM MediaPlayer dvigateli (Tahajjudda to'xtatmaguncha chaladi, TO'XTATISH va +5 daqiqa tugmalari bilan), hamda barcha 5 namoz vaqti uchun kafolatlangan Azon va MIUI ovozlari."
           fi

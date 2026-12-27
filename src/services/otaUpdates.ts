@@ -18,9 +18,9 @@ let isChecking = false;
 
 export function getOtaMeta(): OtaMeta {
   return {
-    version: '3.3.0',
+    version: '3.4.0',
     channel: Updates.channel || 'production',
-    runtimeVersion: Updates.runtimeVersion || '3.3.0',
+    runtimeVersion: Updates.runtimeVersion || '3.4.0',
     updateId: Updates.updateId ? Updates.updateId.slice(0, 8) : 'asosiy',
     isEnabled: Updates.isEnabled,
   };
