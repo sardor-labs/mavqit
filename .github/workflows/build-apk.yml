@@ -61,7 +61,7 @@ jobs:
         run: |
           if gh release view latest >/dev/null 2>&1; then
             gh release upload latest Mavqit.apk --clobber
-            gh release edit latest --title "Mavqit v3.4 (Haqiqiy Budilnik va Ovozli Azon)" --notes "Mavqit v3.4 — To'liq ekranli native Android budilnik (MavqitAlarmActivity), uzluksiz STREAM_ALARM MediaPlayer dvigateli (Tahajjudda to'xtatmaguncha chaladi, TO'XTATISH va +5 daqiqa tugmalari bilan), hamda barcha 5 namoz vaqti uchun kafolatlangan Azon va MIUI ovozlari."
+            gh release edit latest --title "Mavqit v3.5 (Shohona 4×2 Bosh Ekran Vidjeti)" --notes "Mavqit v3.5 — AMOLED Qora va Oltin V3 Shohona 4×2 bosh ekran vidjeti (6 ta vaqt: Bomdod, Quyosh, Peshin, Asr, Shom, Xufton), jonli taymer, quyosh yo'li chizig'i va 35 kunlik oflayn saqlash."
           else
-            gh release create latest Mavqit.apk --title "Mavqit v3.4 (Haqiqiy Budilnik va Ovozli Azon)" --notes "Mavqit v3.4 — To'liq ekranli native Android budilnik (MavqitAlarmActivity), uzluksiz STREAM_ALARM MediaPlayer dvigateli (Tahajjudda to'xtatmaguncha chaladi, TO'XTATISH va +5 daqiqa tugmalari bilan), hamda barcha 5 namoz vaqti uchun kafolatlangan Azon va MIUI ovozlari."
+            gh release create latest Mavqit.apk --title "Mavqit v3.5 (Shohona 4×2 Bosh Ekran Vidjeti)" --notes "Mavqit v3.5 — AMOLED Qora va Oltin V3 Shohona 4×2 bosh ekran vidjeti (6 ta vaqt: Bomdod, Quyosh, Peshin, Asr, Shom, Xufton), jonli taymer, quyosh yo'li chizig'i va 35 kunlik oflayn saqlash."
           fi

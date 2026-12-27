@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="mavqit_widget_label">Mavqit · Namoz vaqtlari</string>
+  <string name="mavqit_widget_desc">6 vaqt namoz taqvimi (Bomdod, Quyosh, Peshin, Asr, Shom, Xufton) va qolgan vaqt</string>
+</resources>

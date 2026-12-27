@@ -7,7 +7,9 @@ import React, {
   useState,
 } from 'react';
 import { AppState } from 'react-native';
+import { syncPrayerWidget } from '../../modules/mavqit-widget';
 import { DEFAULT_CITY } from '../data/cities';
+import { HIJRI_MONTHS_UZ } from '../data/islamicDates';
 import {
   configureNotifications,
   getScheduledAlarmSummary,
@@ -238,6 +240,27 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     settings.jumaReminderEnabled,
     settings.fastingReminderEnabled,
   ]);
+
+  // Sync 35-day offline schedule to the native Android 4x2 home screen widget
+  useEffect(() => {
+    if (!hydrated || monthSchedule.length === 0) return;
+    const pool = nextMonthDays.length > 0 ? [...monthSchedule, ...nextMonthDays] : monthSchedule;
+    const upcoming = pool.filter((d) => d.dateKey >= todayKey).slice(0, 35);
+    if (upcoming.length === 0) return;
+    void syncPrayerWidget({
+      cityName: city.uzName,
+      days: upcoming.map((d) => ({
+        dateKey: d.dateKey,
+        hijriShort: `${d.hijriDay} ${HIJRI_MONTHS_UZ[d.hijriMonthNumber - 1] ?? d.hijriMonthName ?? ''}`.trim(),
+        Fajr: d.timings.Fajr,
+        Sunrise: d.timings.Sunrise,
+        Dhuhr: d.timings.Dhuhr,
+        Asr: d.timings.Asr,
+        Maghrib: d.timings.Maghrib,
+        Isha: d.timings.Isha,
+      })),
+    });
+  }, [hydrated, city.uzName, monthSchedule, nextMonthDays, todayKey]);
 
   const setCity = useCallback((nextCity: City) => {
     setCityState(nextCity);

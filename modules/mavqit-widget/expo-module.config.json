@@ -1,0 +1,6 @@
+{
+  "platforms": ["android"],
+  "android": {
+    "modules": ["com.mavqit.widget.MavqitWidgetModule"]
+  }
+}
