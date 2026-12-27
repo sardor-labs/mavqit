@@ -96,34 +96,29 @@
         android:textStyle="bold" />
     </LinearLayout>
 
-    <!-- Right: Countdown -->
+    <!-- Right: Dynamic Urgency Countdown Pill -->
     <LinearLayout
       android:layout_width="0dp"
       android:layout_height="wrap_content"
       android:layout_weight="1"
-      android:gravity="end"
+      android:gravity="end|center_vertical"
       android:orientation="vertical">
 
       <TextView
         android:id="@+id/tv_countdown"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
+        android:background="@drawable/mavqit_pill_emerald"
         android:fontFeatureSettings="tnum"
+        android:paddingStart="10dp"
+        android:paddingEnd="10dp"
+        android:paddingTop="5dp"
+        android:paddingBottom="5dp"
         android:singleLine="true"
-        android:text="-02:14"
+        android:text="2s 14d"
         android:textColor="#FF34D399"
-        android:textSize="13sp"
+        android:textSize="12sp"
         android:textStyle="bold" />
-
-      <TextView
-        android:id="@+id/tv_countdown_label"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="1dp"
-        android:singleLine="true"
-        android:text="qoldi"
-        android:textColor="#73FFFFFF"
-        android:textSize="10sp" />
     </LinearLayout>
   </LinearLayout>
 

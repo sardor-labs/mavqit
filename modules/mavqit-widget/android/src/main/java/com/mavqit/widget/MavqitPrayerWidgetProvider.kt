@@ -9,6 +9,7 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.Typeface
+import android.os.Build
 import android.text.SpannableString
 import android.text.style.StyleSpan
 import android.widget.RemoteViews
@@ -48,6 +49,10 @@ class MavqitPrayerWidgetProvider : AppWidgetProvider() {
     private val COLOR_FUTURE_LBL = Color.parseColor("#A6FFFFFF")
     private val COLOR_FUTURE_TIME = Color.parseColor("#E6FFFFFF")
 
+    private val COLOR_PILL_EMERALD = Color.parseColor("#FF34D399")
+    private val COLOR_PILL_GOLD = Color.parseColor("#FFE5B94C")
+    private val COLOR_PILL_URGENT = Color.parseColor("#FFFB923C")
+
     fun savePayload(context: Context, payloadJson: String) {
       context.applicationContext
         .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -83,9 +88,19 @@ class MavqitPrayerWidgetProvider : AppWidgetProvider() {
     private fun scheduleNextMinuteTick(context: Context) {
       val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
       val now = System.currentTimeMillis()
-      val nextMin = ((now / 60_000L) + 1L) * 60_000L + 500L
+      val nextMin = ((now / 60_000L) + 1L) * 60_000L + 100L
+      val tickPI = buildTickPendingIntent(context)
+      val canExact = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || am.canScheduleExactAlarms()
+      if (canExact) {
+        try {
+          am.setExact(AlarmManager.RTC, nextMin, tickPI)
+          return
+        } catch (_: Exception) {
+          // Fall back to inexact RTC alarm
+        }
+      }
       try {
-        am.set(AlarmManager.RTC, nextMin, buildTickPendingIntent(context))
+        am.set(AlarmManager.RTC, nextMin, tickPI)
       } catch (_: Exception) {
         // Ignore scheduling failures
       }
@@ -218,18 +233,41 @@ class MavqitPrayerWidgetProvider : AppWidgetProvider() {
         val nextName = PRAYER_LABELS[nextIdx]
         val nextTime = displayObj.optString(PRAYER_KEYS[nextIdx], "--:--")
 
-        val remainingMs = (targetMs - nowMs).coerceAtLeast(0L)
-        val remainingMin = (remainingMs + 59_999L) / 60_000L
-        val remH = (remainingMin / 60L).toInt()
-        val remM = (remainingMin % 60L).toInt()
-        val countdownStr = String.format(Locale.US, "-%02d:%02d", remH, remM)
+        val remainingSec = (targetMs - nowMs).coerceAtLeast(0L) / 1000L
+        val totalMin = remainingSec / 60L
+        val remH = totalMin / 60L
+        val remM = totalMin % 60L
+        val countdownStr = when {
+          totalMin == 0L -> "< 1 daq"
+          totalMin < 60L -> "${totalMin} daq"
+          remM == 0L -> "${remH} soat"
+          else -> "${remH}s ${remM}d"
+        }
+
+        val pillBgRes: Int
+        val pillTextColor: Int
+        when {
+          totalMin < 10L -> {
+            pillBgRes = R.drawable.mavqit_pill_urgent
+            pillTextColor = COLOR_PILL_URGENT
+          }
+          totalMin < 30L -> {
+            pillBgRes = R.drawable.mavqit_pill_gold
+            pillTextColor = COLOR_PILL_GOLD
+          }
+          else -> {
+            pillBgRes = R.drawable.mavqit_pill_emerald
+            pillTextColor = COLOR_PILL_EMERALD
+          }
+        }
 
         views.setTextViewText(R.id.tv_city, cityName)
         views.setTextViewText(R.id.tv_hijri, hijriShort)
         views.setTextViewText(R.id.tv_next_name, nextName)
         views.setTextViewText(R.id.tv_next_time, nextTime)
         views.setTextViewText(R.id.tv_countdown, countdownStr)
-        views.setTextViewText(R.id.tv_countdown_label, "qoldi")
+        views.setInt(R.id.tv_countdown, "setBackgroundResource", pillBgRes)
+        views.setTextColor(R.id.tv_countdown, pillTextColor)
         views.setProgressBar(R.id.timeline_progress, 100, nextIdx * 20, false)
 
         for (i in 0..5) {

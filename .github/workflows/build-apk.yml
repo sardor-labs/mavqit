@@ -61,7 +61,7 @@ jobs:
         run: |
           if gh release view latest >/dev/null 2>&1; then
             gh release upload latest Mavqit.apk --clobber
-            gh release edit latest --title "Mavqit v3.5 (Shohona 4×2 Bosh Ekran Vidjeti)" --notes "Mavqit v3.5 — AMOLED Qora va Oltin V3 Shohona 4×2 bosh ekran vidjeti (6 ta vaqt: Bomdod, Quyosh, Peshin, Asr, Shom, Xufton), jonli taymer, quyosh yo'li chizig'i va 35 kunlik oflayn saqlash."
+            gh release edit latest --title "Mavqit v3.6 (Vidjet Kapsula Taymeri va Aniq Vaqt)" --notes "Mavqit v3.6 — 4×2 Shohona vidjetida yumaloq kapsula ichida tabiiy qolgan vaqt (2s 14d), 30 daqiqada oltin va 10 daqiqada iliq to'q sariq rang, ilova bilan bir xil daqiqali hisob-kitob (floor) va aniq setExact RTC yangilanishi."
           else
-            gh release create latest Mavqit.apk --title "Mavqit v3.5 (Shohona 4×2 Bosh Ekran Vidjeti)" --notes "Mavqit v3.5 — AMOLED Qora va Oltin V3 Shohona 4×2 bosh ekran vidjeti (6 ta vaqt: Bomdod, Quyosh, Peshin, Asr, Shom, Xufton), jonli taymer, quyosh yo'li chizig'i va 35 kunlik oflayn saqlash."
+            gh release create latest Mavqit.apk --title "Mavqit v3.6 (Vidjet Kapsula Taymeri va Aniq Vaqt)" --notes "Mavqit v3.6 — 4×2 Shohona vidjetida yumaloq kapsula ichida tabiiy qolgan vaqt (2s 14d), 30 daqiqada oltin va 10 daqiqada iliq to'q sariq rang, ilova bilan bir xil daqiqali hisob-kitob (floor) va aniq setExact RTC yangilanishi."
           fi
