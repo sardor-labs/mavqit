@@ -27,8 +27,6 @@ import {
   previewVibration,
 } from '../services/adhanPlayer';
 import {
-  openBatteryOptimizationSettings,
-  openExactAlarmSettings,
   sendClosedScreenAlarmTest,
   sendTestNotification,
 } from '../services/notifications';
@@ -705,60 +703,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ visible, onClose }
               </View>
             </View>
 
-            {/* Android Overnight Reliability Card */}
-            {Platform.OS === 'android' && (
-              <>
-                <Text style={[styles.sectionTitle, { color: colors.textMuted }]}>
-                  Tungi ishonchli ishlash
-                </Text>
-                <View
-                  style={[
-                    styles.card,
-                    { backgroundColor: colors.surface, borderColor: colors.border },
-                  ]}
-                >
-                  <Text style={[styles.reliabilityHint, { color: colors.textMuted }]}>
-                    Tunda budilnik va azon vaqtida chalishi uchun batareya cheklovini
-                    &apos;Cheklanmagan&apos; qiling va aniq budilnik ruxsatini tekshiring.
-                  </Text>
-                  <View style={styles.testBtnRow}>
-                    <TouchableOpacity
-                      activeOpacity={0.78}
-                      onPress={() => void openBatteryOptimizationSettings()}
-                      style={[
-                        styles.testBtnHalf,
-                        { backgroundColor: colors.surfaceAlt, borderColor: colors.border },
-                      ]}
-                    >
-                      <Ionicons name="battery-charging-outline" size={15} color={colors.gold} />
-                      <Text
-                        style={[styles.testBtnHalfText, { color: colors.text }]}
-                        numberOfLines={1}
-                      >
-                        Batareya sozlamasi
-                      </Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity
-                      activeOpacity={0.78}
-                      onPress={() => void openExactAlarmSettings()}
-                      style={[
-                        styles.testBtnHalf,
-                        { backgroundColor: colors.surfaceAlt, borderColor: colors.border },
-                      ]}
-                    >
-                      <Ionicons name="shield-checkmark-outline" size={15} color={colors.gold} />
-                      <Text
-                        style={[styles.testBtnHalfText, { color: colors.text }]}
-                        numberOfLines={1}
-                      >
-                        Aniq budilnik ruxsati
-                      </Text>
-                    </TouchableOpacity>
-                  </View>
-                </View>
-              </>
-            )}
-
             {/* Per-Prayer Alert Modes */}
             <Text style={[styles.sectionTitle, { color: colors.textMuted }]}>
               Har bir namoz uchun rejim
@@ -1429,10 +1373,6 @@ const styles = StyleSheet.create({
   testBtnHalfText: {
     fontSize: 11.5,
     fontWeight: '700',
-  },
-  reliabilityHint: {
-    fontSize: 12,
-    lineHeight: 17,
   },
   soundGrid: {
     flexDirection: 'row',

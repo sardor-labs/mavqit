@@ -14,6 +14,7 @@ export const STORAGE_KEYS = {
   QURAN_LAST_READ: '@namoz/quran_last_read_v1',
   QURAN_BOOKMARKS: '@namoz/quran_bookmarks_v1',
   QURAN_PREFS: '@namoz/quran_prefs_v1',
+  PERMISSIONS_ONBOARDED: '@namoz/permissions_onboarded_v1',
 };
 
 export async function readJSON<T>(key: string, fallback: T): Promise<T> {

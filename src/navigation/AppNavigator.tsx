@@ -9,6 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
 import { Ionicons } from '@expo/vector-icons';
 import { CityPickerModal } from '../components/CityPickerModal';
+import { OnboardingPermissionModal } from '../components/OnboardingPermissionModal';
 import { SettingsModal } from '../components/SettingsModal';
 import { useApp } from '../context/AppContext';
 import { CalendarScreen } from '../screens/CalendarScreen';
@@ -178,6 +179,8 @@ export const AppNavigator: React.FC = () => {
         visible={settingsModalVisible}
         onClose={() => setSettingsModalVisible(false)}
       />
+
+      <OnboardingPermissionModal />
     </NavigationContainer>
   );
 };
