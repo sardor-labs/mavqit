@@ -1,6 +1,7 @@
 package com.mavqit.alarm
 
 import android.content.Context
+import expo.modules.core.arguments.ReadableArguments
 import expo.modules.kotlin.exception.Exceptions
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
@@ -16,25 +17,19 @@ class MavqitAlarmModule : Module() {
       true
     }
 
-    AsyncFunction("scheduleAlarm") { id: String,
-                                     timestamp: Double,
-                                     title: String,
-                                     body: String,
-                                     soundName: String,
-                                     mode: String,
-                                     vibrate: Boolean,
-                                     loop: Boolean,
-                                     fullScreen: Boolean ->
+    AsyncFunction("scheduleAlarm") { params: ReadableArguments ->
+      val id = params.getString("id") ?: "alarm_${System.currentTimeMillis()}"
+      val timestamp = (params.get("timestamp") as? Number)?.toLong() ?: 0L
       val spec = AlarmSpec(
         id = id,
-        timestamp = timestamp.toLong(),
-        title = title,
-        body = body,
-        soundName = soundName,
-        mode = mode,
-        vibrate = vibrate,
-        loop = loop,
-        fullScreen = fullScreen
+        timestamp = timestamp,
+        title = params.getString("title") ?: "Mavqit",
+        body = params.getString("body") ?: "",
+        soundName = params.getString("soundName") ?: "alarm_clock",
+        mode = params.getString("mode") ?: "prayer",
+        vibrate = params.getBoolean("vibrate", true),
+        loop = params.getBoolean("loop", false),
+        fullScreen = params.getBoolean("fullScreen", false)
       )
       AlarmStore.scheduleAndSave(ctx, spec)
       true

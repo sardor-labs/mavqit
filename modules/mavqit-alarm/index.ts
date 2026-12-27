@@ -17,17 +17,7 @@ export interface NativeAlarmSpec {
 
 interface MavqitAlarmNativeModule {
   isAvailable(): boolean;
-  scheduleAlarm(
-    id: string,
-    timestamp: number,
-    title: string,
-    body: string,
-    soundName: string,
-    mode: string,
-    vibrate: boolean,
-    loop: boolean,
-    fullScreen: boolean
-  ): Promise<boolean>;
+  scheduleAlarm(spec: NativeAlarmSpec): Promise<boolean>;
   cancelAlarm(id: string): Promise<boolean>;
   cancelAllAlarms(): Promise<boolean>;
   stopRinging(): Promise<boolean>;
@@ -50,17 +40,7 @@ export function isNativeAlarmAvailable(): boolean {
 
 export async function scheduleNativeAlarm(spec: NativeAlarmSpec): Promise<boolean> {
   if (!NativeMavqitAlarm) return false;
-  return NativeMavqitAlarm.scheduleAlarm(
-    spec.id,
-    spec.timestamp,
-    spec.title,
-    spec.body,
-    spec.soundName,
-    spec.mode,
-    spec.vibrate,
-    spec.loop,
-    spec.fullScreen
-  );
+  return NativeMavqitAlarm.scheduleAlarm(spec);
 }
 
 export async function cancelNativeAlarm(id: string): Promise<boolean> {
