@@ -9,7 +9,6 @@ import React, {
 import { AppState } from 'react-native';
 import { syncPrayerWidget } from '../../modules/mavqit-widget';
 import { DEFAULT_CITY } from '../data/cities';
-import { HIJRI_MONTHS_UZ } from '../data/islamicDates';
 import {
   configureNotifications,
   getScheduledAlarmSummary,
@@ -247,18 +246,30 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const pool = nextMonthDays.length > 0 ? [...monthSchedule, ...nextMonthDays] : monthSchedule;
     const upcoming = pool.filter((d) => d.dateKey >= todayKey).slice(0, 35);
     if (upcoming.length === 0) return;
+    const shortGreg = [
+      'Yan', 'Fev', 'Mar', 'Apr', 'May', 'Iyn',
+      'Iyl', 'Avg', 'Sen', 'Okt', 'Noy', 'Dek',
+    ];
+    const shortHijri = [
+      'Muharram', 'Safar', 'R.avval', 'R.soniy', 'J.avval', 'J.soniy',
+      'Rajab', 'Sha’bon', 'Ramazon', 'Shavvol', 'Zulqa’da', 'Zulhijja',
+    ];
     void syncPrayerWidget({
       cityName: city.uzName,
-      days: upcoming.map((d) => ({
-        dateKey: d.dateKey,
-        hijriShort: `${d.hijriDay} ${HIJRI_MONTHS_UZ[d.hijriMonthNumber - 1] ?? d.hijriMonthName ?? ''}`.trim(),
-        Fajr: d.timings.Fajr,
-        Sunrise: d.timings.Sunrise,
-        Dhuhr: d.timings.Dhuhr,
-        Asr: d.timings.Asr,
-        Maghrib: d.timings.Maghrib,
-        Isha: d.timings.Isha,
-      })),
+      days: upcoming.map((d) => {
+        const gregPart = `${d.gregorianDay} ${shortGreg[d.gregorianMonth - 1] ?? ''}`.trim();
+        const hijriPart = `${d.hijriDay} ${shortHijri[d.hijriMonthNumber - 1] ?? d.hijriMonthName ?? ''}`.trim();
+        return {
+          dateKey: d.dateKey,
+          hijriShort: `${gregPart} · ${hijriPart}`,
+          Fajr: d.timings.Fajr,
+          Sunrise: d.timings.Sunrise,
+          Dhuhr: d.timings.Dhuhr,
+          Asr: d.timings.Asr,
+          Maghrib: d.timings.Maghrib,
+          Isha: d.timings.Isha,
+        };
+      }),
     });
   }, [hydrated, city.uzName, monthSchedule, nextMonthDays, todayKey]);
 
