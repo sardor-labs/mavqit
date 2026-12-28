@@ -267,8 +267,8 @@ const AyahRowItem = memo<AyahRowItemProps>(
           ]}
         >
           {cleanArabic}{' '}
-          <Text style={[styles.ayahMedallion, { color: palette.gold, fontSize: arSize - 2 }]}>
-            ﴿{toArabicIndic(item.numberInSurah)}﴾
+          <Text style={[styles.ayahMedallion, { color: palette.gold, fontSize: arSize + 1 }]}>
+            {toArabicIndic(item.numberInSurah)}
           </Text>
         </Text>
 
@@ -459,10 +459,10 @@ const MushafPageCard = memo<MushafPageCardProps>(
                   <Text
                     style={[
                       styles.ayahMedallion,
-                      { color: palette.gold, fontSize: arSize - 2 },
+                      { color: palette.gold, fontSize: arSize + 1 },
                     ]}
                   >
-                    ﴿{toArabicIndic(ayah.numberInSurah)}﴾{' '}
+                    {toArabicIndic(ayah.numberInSurah)}{' '}
                   </Text>
                 </Text>
               );
@@ -1566,7 +1566,7 @@ const styles = StyleSheet.create({
   },
   lastReadTitle: { fontSize: 15, fontWeight: '700', marginTop: 2 },
   lastReadArabic: {
-    fontFamily: 'ScheherazadeNew',
+    fontFamily: 'UthmanicHafs',
     fontWeight: 'normal',
     fontSize: 22,
     includeFontPadding: true,
@@ -1593,7 +1593,7 @@ const styles = StyleSheet.create({
   surahUzName: { fontSize: 15.5, fontWeight: '700' },
   surahMeta: { fontSize: 11.5, marginTop: 1 },
   surahArabic: {
-    fontFamily: 'ScheherazadeNew',
+    fontFamily: 'UthmanicHafs',
     fontWeight: 'normal',
     fontSize: 24,
     includeFontPadding: true,
@@ -1685,7 +1685,7 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   bismillahText: {
-    fontFamily: 'ScheherazadeNew',
+    fontFamily: 'UthmanicHafs',
     fontWeight: 'normal',
     fontSize: 28,
     lineHeight: 50,
@@ -1714,7 +1714,7 @@ const styles = StyleSheet.create({
   ayahNumText: { fontSize: 12, fontWeight: '800', fontVariant: ['tabular-nums'] },
   ayahActions: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   ayahArabic: {
-    fontFamily: 'ScheherazadeNew',
+    fontFamily: 'UthmanicHafs',
     fontWeight: 'normal',
     textAlign: 'right',
     writingDirection: 'rtl',
@@ -1722,7 +1722,7 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   ayahMedallion: {
-    fontFamily: 'ScheherazadeNew',
+    fontFamily: 'UthmanicHafs',
     fontWeight: 'normal',
   },
   ayahTranslation: {
@@ -1751,7 +1751,7 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   surahBannerArabic: {
-    fontFamily: 'ScheherazadeNew',
+    fontFamily: 'UthmanicHafs',
     fontWeight: 'normal',
     fontSize: 28,
     lineHeight: 46,
@@ -1763,7 +1763,7 @@ const styles = StyleSheet.create({
     marginTop: 1,
   },
   mushafBismillah: {
-    fontFamily: 'ScheherazadeNew',
+    fontFamily: 'UthmanicHafs',
     fontWeight: 'normal',
     fontSize: 27,
     lineHeight: 48,
@@ -1804,7 +1804,7 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   mushafText: {
-    fontFamily: 'ScheherazadeNew',
+    fontFamily: 'UthmanicHafs',
     fontWeight: 'normal',
     textAlign: 'justify',
     writingDirection: 'rtl',

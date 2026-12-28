@@ -633,10 +633,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
   },
   arabicText: {
+    fontFamily: 'UthmanicHafs',
+    fontWeight: 'normal',
     fontSize: 33,
-    fontWeight: '700',
     textAlign: 'center',
-    lineHeight: 48,
+    lineHeight: 54,
+    includeFontPadding: true,
   },
   meaningText: {
     fontSize: 12.5,

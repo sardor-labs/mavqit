@@ -46,7 +46,7 @@ const AppContent: React.FC = () => {
 
 export default function App() {
   useFonts({
-    ScheherazadeNew: require('./assets/fonts/ScheherazadeNew-Regular.ttf'),
+    UthmanicHafs: require('./assets/fonts/UthmanicHafs.ttf'),
   });
 
   return (

@@ -574,7 +574,7 @@ export const DuasScreen: React.FC<{ embedded?: boolean }> = ({ embedded = false 
                         {
                           color: colors.goldText,
                           fontSize: Math.round(22 * fontScale),
-                          lineHeight: Math.round(38 * fontScale),
+                          lineHeight: Math.round(42 * fontScale),
                         },
                       ]}
                     >
@@ -800,10 +800,13 @@ const styles = StyleSheet.create({
     marginTop: 14,
   },
   previewArabic: {
-    fontSize: 21,
-    lineHeight: 36,
+    fontFamily: 'UthmanicHafs',
+    fontWeight: 'normal',
+    fontSize: 22,
+    lineHeight: 40,
     textAlign: 'center',
-    fontWeight: '600',
+    writingDirection: 'rtl',
+    includeFontPadding: true,
   },
   previewMeaning: {
     fontSize: 12.5,
@@ -867,9 +870,11 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   arabicText: {
+    fontFamily: 'UthmanicHafs',
+    fontWeight: 'normal',
     textAlign: 'right',
     writingDirection: 'rtl',
-    fontWeight: '600',
+    includeFontPadding: true,
   },
   label: {
     fontSize: 11,

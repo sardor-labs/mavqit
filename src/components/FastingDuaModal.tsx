@@ -428,10 +428,12 @@ const styles = StyleSheet.create({
   },
   arabic: {
     fontSize: 25,
-    fontFamily: 'ScheherazadeNew',
-    lineHeight: 44,
+    fontFamily: 'UthmanicHafs',
+    fontWeight: 'normal',
+    lineHeight: 46,
     textAlign: 'right',
     writingDirection: 'rtl',
+    includeFontPadding: true,
   },
   translit: {
     fontSize: 13.5,
