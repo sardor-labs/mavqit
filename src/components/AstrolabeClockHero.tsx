@@ -19,6 +19,7 @@ import Svg, {
   Text as SvgText,
 } from 'react-native-svg';
 import { LinearGradient } from 'expo-linear-gradient';
+import * as Haptics from 'expo-haptics';
 import { Ionicons } from '@expo/vector-icons';
 import {
   FastingDayInfo,
@@ -28,6 +29,7 @@ import {
 import { getNextPrayerInfo } from '../services/prayerApi';
 import { useTheme } from '../theme/ThemeContext';
 import { DayPrayerTimes, NextPrayerInfo, NotifiablePrayerKey } from '../types';
+import { FastingDuaModal } from './FastingDuaModal';
 import { getSkyPhase, LiveSkyBackdrop } from './LiveSkyBackdrop';
 
 interface AstrolabeClockHeroProps {
@@ -402,6 +404,7 @@ export const AstrolabeClockHero: React.FC<AstrolabeClockHeroProps> = ({
   onPressSettings,
 }) => {
   const { colors, isDark } = useTheme();
+  const [fastingModalVisible, setFastingModalVisible] = useState(false);
   // Quantized to minute so the heavy 72-tick SVG dial only re-renders ~once/min
   const beaconHour = now.getHours() + now.getMinutes() / 60;
   const skyPhase = useMemo(() => getSkyPhase(todayTimes, now), [todayTimes, beaconHour]);
@@ -472,7 +475,14 @@ export const AstrolabeClockHero: React.FC<AstrolabeClockHeroProps> = ({
 
       {/* Bottom Smart Strip: Saharlik/Iftorlik ONLY on Ramadan & Sunnah fasting days */}
       {fastingInfo ? (
-        <View style={styles.metaStrip}>
+        <TouchableOpacity
+          activeOpacity={0.82}
+          onPress={() => {
+            void Haptics.selectionAsync();
+            setFastingModalVisible(true);
+          }}
+          style={styles.metaStrip}
+        >
           <View style={styles.metaItem}>
             <Text style={styles.metaLabel}>Saharlik</Text>
             <Text style={styles.metaValue}>{saharlik}</Text>
@@ -492,9 +502,8 @@ export const AstrolabeClockHero: React.FC<AstrolabeClockHeroProps> = ({
             <Text style={[styles.hijriCenter, { marginTop: 3 }]} numberOfLines={1}>
               {hijriLabel}
             </Text>
-            <Text style={styles.gregCenter} numberOfLines={1}>
-              {gregorianLabel}
-              {school === 1 ? ' · Hanafiy' : ' · Shafi‘iy'}
+            <Text style={styles.fastingDuaHint}>
+              Saharlik / Iftorlik duolari ›
             </Text>
           </View>
           <View style={styles.metaDivider} />
@@ -502,7 +511,7 @@ export const AstrolabeClockHero: React.FC<AstrolabeClockHeroProps> = ({
             <Text style={styles.metaLabel}>Iftorlik</Text>
             <Text style={styles.metaValue}>{iftorlik}</Text>
           </View>
-        </View>
+        </TouchableOpacity>
       ) : (
         <View style={styles.metaStripPlain}>
           <Text style={styles.hijriCenterPlain} numberOfLines={1}>
@@ -513,6 +522,17 @@ export const AstrolabeClockHero: React.FC<AstrolabeClockHeroProps> = ({
             {school === 1 ? ' · Hanafiy' : ' · Shafi‘iy'}
           </Text>
         </View>
+      )}
+
+      {fastingInfo && (
+        <FastingDuaModal
+          visible={fastingModalVisible}
+          onClose={() => setFastingModalVisible(false)}
+          fastingInfo={fastingInfo}
+          saharlikTime={saharlik}
+          iftorlikTime={iftorlik}
+          fajrTime={todayTimes?.timings.Fajr ?? '05:30'}
+        />
       )}
     </View>
   );
@@ -680,5 +700,11 @@ const styles = StyleSheet.create({
     color: '#050507',
     fontSize: 9.5,
     fontWeight: '800',
+  },
+  fastingDuaHint: {
+    color: '#99F6E4',
+    fontSize: 10,
+    fontWeight: '700',
+    marginTop: 2,
   },
 });
