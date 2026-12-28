@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:layout_width="match_parent"
+  android:layout_height="wrap_content"
+  android:background="@drawable/mavqit_checkin_card_bg"
+  android:baselineAligned="false"
+  android:gravity="center_vertical"
+  android:orientation="horizontal"
+  android:paddingStart="12dp"
+  android:paddingEnd="10dp"
+  android:paddingTop="8dp"
+  android:paddingBottom="8dp">
+
+  <TextView
+    android:id="@+id/tv_ci_title"
+    android:layout_width="0dp"
+    android:layout_height="wrap_content"
+    android:layout_marginEnd="8dp"
+    android:layout_weight="1"
+    android:ellipsize="end"
+    android:singleLine="true"
+    android:text="Namozni o‘qidingizmi?"
+    android:textColor="#FFFFFFFF"
+    android:textSize="13sp"
+    android:textStyle="bold" />
+
+  <TextView
+    android:id="@+id/btn_ci_yes"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:layout_marginEnd="6dp"
+    android:background="@drawable/mavqit_checkin_btn_yes"
+    android:gravity="center"
+    android:paddingStart="11dp"
+    android:paddingEnd="11dp"
+    android:paddingTop="6dp"
+    android:paddingBottom="6dp"
+    android:singleLine="true"
+    android:text="Ha ✓"
+    android:textColor="#FFFFFFFF"
+    android:textSize="12sp"
+    android:textStyle="bold" />
+
+  <TextView
+    android:id="@+id/btn_ci_no"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:background="@drawable/mavqit_checkin_btn_no"
+    android:gravity="center"
+    android:paddingStart="11dp"
+    android:paddingEnd="11dp"
+    android:paddingTop="6dp"
+    android:paddingBottom="6dp"
+    android:singleLine="true"
+    android:text="Yo‘q"
+    android:textColor="#FFFDE68A"
+    android:textSize="12sp"
+    android:textStyle="bold" />
+</LinearLayout>

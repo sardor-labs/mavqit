@@ -12,6 +12,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.PowerManager
 import android.util.Log
+import android.widget.RemoteViews
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 
@@ -181,10 +182,29 @@ class MavqitAlarmReceiver : BroadcastReceiver() {
     val customIcon = context.resources.getIdentifier("notification_icon", "drawable", context.packageName)
     val smallIcon = if (customIcon != 0) customIcon else context.applicationInfo.icon
 
+    val compactViews = RemoteViews(context.packageName, R.layout.mavqit_notif_checkin_compact).apply {
+      setTextViewText(R.id.tv_ci_title, title)
+      setOnClickPendingIntent(R.id.btn_ci_yes, yesPI)
+      setOnClickPendingIntent(R.id.btn_ci_no, noPI)
+    }
+
+    val expandedViews = RemoteViews(context.packageName, R.layout.mavqit_notif_checkin_expanded).apply {
+      setTextViewText(R.id.tv_ci_title, title)
+      setTextViewText(R.id.tv_ci_sub, body)
+      setOnClickPendingIntent(R.id.btn_ci_yes, yesPI)
+      setOnClickPendingIntent(R.id.btn_ci_no, noPI)
+    }
+
     val notif = NotificationCompat.Builder(context, CHECKIN_CHANNEL_ID)
       .setSmallIcon(smallIcon)
       .setContentTitle(title)
       .setContentText(body)
+      .setCustomContentView(compactViews)
+      .setCustomBigContentView(expandedViews)
+      .setCustomHeadsUpContentView(expandedViews)
+      .setStyle(NotificationCompat.DecoratedCustomViewStyle())
+      .setGroup("mavqit_checkin_$id")
+      .setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_ALL)
       .setPriority(NotificationCompat.PRIORITY_HIGH)
       .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
       .setAutoCancel(true)
@@ -192,8 +212,6 @@ class MavqitAlarmReceiver : BroadcastReceiver() {
       .apply {
         if (contentPI != null) setContentIntent(contentPI)
       }
-      .addAction(0, "Ha, o‘qidim ✓", yesPI)
-      .addAction(0, "Yo‘q", noPI)
       .build()
 
     nm.notify(notifId, notif)

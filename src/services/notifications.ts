@@ -10,6 +10,7 @@ import {
 } from '../../modules/mavqit-alarm';
 import { getFastingDayInfo, NOTIFIABLE_PRAYERS, PRAYER_NAMES_UZ } from '../data/islamicDates';
 import { getTahajjudInfo } from './prayerApi';
+import { applyNativeCheckins } from './prayerTracker';
 import {
   AppSettings,
   DayPrayerTimes,
@@ -29,6 +30,9 @@ const REMINDER_CHANNEL_ID = 'reminder-channel-v5';
 
 const TAHAJJUD_ALARM_CATEGORY = 'tahajjud-alarm';
 const STOP_ALARM_ACTION_ID = 'STOP_ALARM';
+const CHECKIN_CATEGORY = 'prayer-checkin';
+const CHECKIN_YES_ACTION_ID = 'CHECKIN_YES';
+const CHECKIN_NO_ACTION_ID = 'CHECKIN_NO';
 
 const DEPRECATED_CHANNELS = [
   'adhan-channel',
@@ -185,6 +189,18 @@ export async function ensureNotificationChannels(): Promise<void> {
       {
         identifier: STOP_ALARM_ACTION_ID,
         buttonTitle: 'Uyg‘ondim · To‘xtatish',
+        options: { opensAppToForeground: false },
+      },
+    ]);
+    await Notifications.setNotificationCategoryAsync(CHECKIN_CATEGORY, [
+      {
+        identifier: CHECKIN_YES_ACTION_ID,
+        buttonTitle: 'Ha, o‘qidim ✓',
+        options: { opensAppToForeground: false },
+      },
+      {
+        identifier: CHECKIN_NO_ACTION_ID,
+        buttonTitle: 'Yo‘q',
         options: { opensAppToForeground: false },
       },
     ]);
@@ -429,7 +445,7 @@ async function runSchedulePrayerNotifications(
                   id: `checkin-${day.dateKey}-${prayerKey}`,
                   timestamp: checkinDate.getTime(),
                   title: `${prayerName} namozini o‘qidingizmi?`,
-                  body: `${cityName} · ${prayerTimeStr} · Javobni pastdan tanlang`,
+                  body: `${cityName} · ${prayerTimeStr}`,
                   soundName: 'notif_soft',
                   mode: 'checkin',
                   vibrate: true,
@@ -441,9 +457,10 @@ async function runSchedulePrayerNotifications(
                   identifier: `checkin-${day.dateKey}-${prayerKey}`,
                   content: {
                     title: `${prayerName} namozini o‘qidingizmi?`,
-                    body: `${cityName} · ${prayerTimeStr} · Javobni pastdan tanlang`,
+                    body: `${cityName} · ${prayerTimeStr}`,
                     sound: 'notif_soft.ogg',
                     color: '#E5B94C',
+                    categoryIdentifier: CHECKIN_CATEGORY,
                     data: { type: 'checkin', prayerKey, dateKey: day.dateKey },
                   },
                   trigger: {
@@ -691,6 +708,17 @@ export function setupAlarmResponseListener(): () => void {
     const actionId = response.actionIdentifier;
     const isAlarmType = data?.type === 'tahajjud' || data?.type === 'test-alarm';
     const isStopAction = actionId === STOP_ALARM_ACTION_ID;
+
+    if (actionId === CHECKIN_YES_ACTION_ID || actionId === CHECKIN_NO_ACTION_ID) {
+      const dateKey = typeof data?.dateKey === 'string' ? data.dateKey : '';
+      const prayerKey = typeof data?.prayerKey === 'string' ? data.prayerKey : '';
+      const status = actionId === CHECKIN_YES_ACTION_ID ? 'yes' : 'no';
+      if (dateKey && prayerKey) {
+        void applyNativeCheckins([{ dateKey, prayerKey, status }]);
+      }
+      void Notifications.dismissNotificationAsync(req.identifier).catch(() => {});
+      return;
+    }
 
     if (isStopAction || isAlarmType) {
       const dateKey = typeof data?.dateKey === 'string' ? data.dateKey : undefined;

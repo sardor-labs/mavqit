@@ -9,6 +9,8 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { LinearGradient } from 'expo-linear-gradient';
+import * as Haptics from 'expo-haptics';
 import { Ionicons } from '@expo/vector-icons';
 import { AstrolabeClockHero } from '../components/AstrolabeClockHero';
 import { PrayerRow } from '../components/PrayerRow';
@@ -19,6 +21,7 @@ import {
   formatHijriDateUz,
   getFastingDayInfo,
   NOTIFIABLE_PRAYERS,
+  PRAYER_NAMES_UZ,
   PRAYER_ORDER,
 } from '../data/islamicDates';
 import {
@@ -61,6 +64,7 @@ export const HomeScreen: React.FC = () => {
   const [now, setNow] = useState(() => new Date());
   const [refreshing, setRefreshing] = useState(false);
   const [statusMap, setStatusMap] = useState<DayPrayerStatusMap>(EMPTY_DAY_STATUS);
+  const [dismissedCheckins, setDismissedCheckins] = useState<Record<string, boolean>>({});
 
   const todayKey = formatDateKey(now);
 
@@ -130,6 +134,60 @@ export const HomeScreen: React.FC = () => {
     now.getDay()
   );
 
+  const handleAnswerCheckin = useCallback(
+    (key: NotifiablePrayerKey, answer: 'yes' | 'no') => {
+      void (async () => {
+        if (answer === 'yes') {
+          void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        } else {
+          void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+        }
+        const prev = statusMap[key];
+        const next: DayPrayerStatusMap = { ...statusMap, [key]: answer };
+        setStatusMap(next);
+        await writeDayPrayerStatuses(todayKey, next);
+
+        if (prev !== 'no' && answer === 'no') {
+          const qazo = await readQazoCounts();
+          await writeQazoCounts({ ...qazo, [key]: qazo[key] + 1 });
+        } else if (prev === 'no' && answer === 'yes') {
+          const qazo = await readQazoCounts();
+          if (qazo[key] > 0) {
+            await writeQazoCounts({ ...qazo, [key]: Math.max(0, qazo[key] - 1) });
+          }
+        }
+        notifyTrackerChanged();
+      })();
+    },
+    [statusMap, todayKey, notifyTrackerChanged]
+  );
+
+  const pendingCheckinPrayer = useMemo<NotifiablePrayerKey | null>(() => {
+    if (!settings.postPrayerCheckEnabled || !todayTimes) return null;
+    const nowMs = now.getTime();
+    for (let i = NOTIFIABLE_PRAYERS.length - 1; i >= 0; i--) {
+      const pk = NOTIFIABLE_PRAYERS[i];
+      if (statusMap[pk] !== null) continue;
+      if (dismissedCheckins[`${todayKey}:${pk}`]) continue;
+      const hhmm = todayTimes.timings[pk];
+      if (!hhmm || !/^\d{2}:\d{2}$/.test(hhmm)) continue;
+      const [h, m] = hhmm.split(':').map((n) => parseInt(n, 10));
+      const prayerMs = new Date(
+        now.getFullYear(),
+        now.getMonth(),
+        now.getDate(),
+        h,
+        m,
+        0,
+        0
+      ).getTime();
+      if (prayerMs + 30 * 60 * 1000 <= nowMs) {
+        return pk;
+      }
+    }
+    return null;
+  }, [settings.postPrayerCheckEnabled, todayTimes, statusMap, dismissedCheckins, todayKey, now]);
+
   const prayedCount = useMemo(
     () => NOTIFIABLE_PRAYERS.filter((k) => statusMap[k] === 'yes').length,
     [statusMap]
@@ -181,6 +239,61 @@ export const HomeScreen: React.FC = () => {
         />
 
         <View style={styles.body}>
+          {/* Instant One-Tap Post-Prayer Check-in Card */}
+          {pendingCheckinPrayer && todayTimes && (
+            <LinearGradient
+              colors={['rgba(13, 32, 36, 0.96)', 'rgba(8, 19, 22, 0.96)']}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={styles.checkinCard}
+            >
+              <View style={styles.checkinTopRow}>
+                <View style={styles.checkinIconBox}>
+                  <Ionicons name="checkmark-done-outline" size={18} color="#34D399" />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.checkinTitle}>
+                    {PRAYER_NAMES_UZ[pendingCheckinPrayer]} namozini o‘qidingizmi?
+                  </Text>
+                  <Text style={styles.checkinSub}>
+                    {todayTimes.timings[pendingCheckinPrayer]} · Bir bosishda belgilang
+                  </Text>
+                </View>
+                <TouchableOpacity
+                  activeOpacity={0.7}
+                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                  onPress={() =>
+                    setDismissedCheckins((prev) => ({
+                      ...prev,
+                      [`${todayKey}:${pendingCheckinPrayer}`]: true,
+                    }))
+                  }
+                >
+                  <Ionicons name="close" size={18} color="rgba(255,255,255,0.55)" />
+                </TouchableOpacity>
+              </View>
+
+              <View style={styles.checkinBtnRow}>
+                <TouchableOpacity
+                  activeOpacity={0.82}
+                  onPress={() => handleAnswerCheckin(pendingCheckinPrayer, 'yes')}
+                  style={[styles.checkinBtn, styles.checkinBtnYes]}
+                >
+                  <Ionicons name="checkmark" size={16} color="#FFFFFF" />
+                  <Text style={styles.checkinBtnYesText}>Ha, o‘qidim</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  activeOpacity={0.82}
+                  onPress={() => handleAnswerCheckin(pendingCheckinPrayer, 'no')}
+                  style={[styles.checkinBtn, styles.checkinBtnNo]}
+                >
+                  <Ionicons name="close" size={16} color="#FDE68A" />
+                  <Text style={styles.checkinBtnNoText}>Yo‘q</Text>
+                </TouchableOpacity>
+              </View>
+            </LinearGradient>
+          )}
+
           {/* Slim Gold Daily Tracker Header */}
           <View style={styles.trackerHeader}>
             <Text style={[styles.sectionTitle, { color: colors.text }]}>
@@ -355,6 +468,71 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 14,
   },
+  checkinCard: {
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: 'rgba(153, 246, 228, 0.28)',
+    padding: 13,
+    marginBottom: 14,
+  },
+  checkinTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  checkinIconBox: {
+    width: 34,
+    height: 34,
+    borderRadius: 11,
+    backgroundColor: 'rgba(52, 211, 153, 0.16)',
+    borderWidth: 1,
+    borderColor: 'rgba(52, 211, 153, 0.35)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  checkinTitle: {
+    color: '#FFFFFF',
+    fontSize: 14.5,
+    fontWeight: '800',
+  },
+  checkinSub: {
+    color: 'rgba(226, 232, 240, 0.72)',
+    fontSize: 11.5,
+    marginTop: 1,
+  },
+  checkinBtnRow: {
+    flexDirection: 'row',
+    gap: 8,
+    marginTop: 11,
+  },
+  checkinBtn: {
+    flex: 1,
+    height: 38,
+    borderRadius: 12,
+    borderWidth: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 5,
+  },
+  checkinBtnYes: {
+    backgroundColor: '#065F46',
+    borderColor: '#34D399',
+  },
+  checkinBtnYesText: {
+    color: '#FFFFFF',
+    fontSize: 13,
+    fontWeight: '800',
+  },
+  checkinBtnNo: {
+    backgroundColor: 'rgba(245, 158, 11, 0.14)',
+    borderColor: '#F59E0B',
+  },
+  checkinBtnNoText: {
+    color: '#FDE68A',
+    fontSize: 13,
+    fontWeight: '800',
+  },
   trackerHeader: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -459,12 +637,14 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   wisdomArabic: {
-    fontSize: 21,
-    lineHeight: 35,
+    fontFamily: 'UthmanicHafs',
+    fontWeight: 'normal',
+    fontSize: 22,
+    lineHeight: 38,
     textAlign: 'right',
     writingDirection: 'rtl',
+    includeFontPadding: true,
     marginBottom: 6,
-    fontWeight: '600',
   },
   wisdomText: {
     fontSize: 14,

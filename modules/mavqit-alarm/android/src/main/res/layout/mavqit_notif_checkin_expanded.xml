@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:layout_width="match_parent"
+  android:layout_height="wrap_content"
+  android:background="@drawable/mavqit_checkin_card_bg"
+  android:orientation="vertical"
+  android:paddingStart="12dp"
+  android:paddingEnd="12dp"
+  android:paddingTop="10dp"
+  android:paddingBottom="10dp">
+
+  <TextView
+    android:id="@+id/tv_ci_title"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:ellipsize="end"
+    android:singleLine="true"
+    android:text="Namozni o‘qidingizmi?"
+    android:textColor="#FFFFFFFF"
+    android:textSize="14sp"
+    android:textStyle="bold" />
+
+  <TextView
+    android:id="@+id/tv_ci_sub"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="2dp"
+    android:ellipsize="end"
+    android:singleLine="true"
+    android:text="Toshkent · 12:30"
+    android:textColor="#B3E2E8F0"
+    android:textSize="11.5sp" />
+
+  <LinearLayout
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="10dp"
+    android:baselineAligned="false"
+    android:orientation="horizontal">
+
+    <TextView
+      android:id="@+id/btn_ci_yes"
+      android:layout_width="0dp"
+      android:layout_height="wrap_content"
+      android:layout_marginEnd="6dp"
+      android:layout_weight="1"
+      android:background="@drawable/mavqit_checkin_btn_yes"
+      android:gravity="center"
+      android:paddingTop="8dp"
+      android:paddingBottom="8dp"
+      android:singleLine="true"
+      android:text="✓  Ha, o‘qidim"
+      android:textColor="#FFFFFFFF"
+      android:textSize="12.5sp"
+      android:textStyle="bold" />
+
+    <TextView
+      android:id="@+id/btn_ci_no"
+      android:layout_width="0dp"
+      android:layout_height="wrap_content"
+      android:layout_marginStart="6dp"
+      android:layout_weight="1"
+      android:background="@drawable/mavqit_checkin_btn_no"
+      android:gravity="center"
+      android:paddingTop="8dp"
+      android:paddingBottom="8dp"
+      android:singleLine="true"
+      android:text="✕  Yo‘q"
+      android:textColor="#FFFDE68A"
+      android:textSize="12.5sp"
+      android:textStyle="bold" />
+  </LinearLayout>
+</LinearLayout>
