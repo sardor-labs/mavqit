@@ -6,6 +6,7 @@ import {
   StyleSheet,
   Text,
   TouchableOpacity,
+  useWindowDimensions,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -51,6 +52,8 @@ const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
 
 export const TasbihScreen: React.FC<{ embedded?: boolean }> = ({ embedded = false }) => {
   const insets = useSafeAreaInsets();
+  const { width: windowWidth } = useWindowDimensions();
+  const beadsSvgWidth = Math.min(340, Math.max(240, Math.floor(windowWidth - 64)));
   const { colors, isDark } = useTheme();
   const { settings, updateSettings } = useApp();
 
@@ -382,7 +385,7 @@ export const TasbihScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fals
                   { transform: [{ translateX: beadSlide }] },
                 ]}
               >
-                <Svg width="100%" height={86} viewBox="0 0 320 86">
+                <Svg width={beadsSvgWidth} height={86} viewBox="0 0 320 86">
                   <Defs>
                     <RadialGradient id="glassBead" cx="32%" cy="28%" r="70%">
                       <Stop offset="0%" stopColor="#FFFFFF" stopOpacity={0.92} />

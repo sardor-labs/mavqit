@@ -46,10 +46,12 @@ const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS; // ~150.8
 export const PrayerTrackerPanel: React.FC = () => {
   const insets = useSafeAreaInsets();
   const { colors, isDark } = useTheme();
-  const { checkinSyncVersion, notifyTrackerChanged } = useApp();
+  const { todayKey, checkinSyncVersion, notifyTrackerChanged } = useApp();
 
-  const today = useMemo(() => new Date(), []);
-  const todayKey = useMemo(() => formatDateKey(today), [today]);
+  const today = useMemo(() => {
+    const [y, m, d] = todayKey.split('-').map(Number);
+    return new Date(y, m - 1, d);
+  }, [todayKey]);
 
   const [todayStatuses, setTodayStatuses] = useState<DayPrayerStatusMap>(EMPTY_DAY_STATUS);
   const [last7, setLast7] = useState<TrackerHistoryDay[]>([]);

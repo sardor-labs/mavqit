@@ -58,10 +58,12 @@ const MoonPhaseIcon: React.FC<{ hijriDay: number; size?: number }> = ({
 export const CalendarScreen: React.FC = () => {
   const insets = useSafeAreaInsets();
   const { colors, isDark } = useTheme();
-  const { city, settings, todayTimes } = useApp();
+  const { city, settings, todayKey, todayTimes } = useApp();
 
-  const now = useMemo(() => new Date(), []);
-  const todayKey = useMemo(() => formatDateKey(now), [now]);
+  const now = useMemo(() => {
+    const [y, m, d] = todayKey.split('-').map(Number);
+    return new Date(y, m - 1, d);
+  }, [todayKey]);
 
   const [tab, setTab] = useState<'grid' | 'table' | 'tracker'>('grid');
   const [showRamadanCard, setShowRamadanCard] = useState(false);

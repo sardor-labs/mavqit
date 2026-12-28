@@ -73,6 +73,7 @@ interface AppContextValue {
   toggleTahajjudReminder: () => Promise<void>;
   enableNotifications: (enabled: boolean) => Promise<boolean>;
   monthSchedule: DayPrayerTimes[];
+  todayKey: string;
   todayTimes: DayPrayerTimes | null;
   tomorrowTimes: DayPrayerTimes | null;
   isLoading: boolean;
@@ -447,6 +448,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     toggleTahajjudReminder,
     enableNotifications,
     monthSchedule,
+    todayKey,
     todayTimes,
     tomorrowTimes,
     isLoading,

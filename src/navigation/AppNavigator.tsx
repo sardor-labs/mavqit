@@ -49,16 +49,34 @@ const FloatingTabBar: React.FC<BottomTabBarProps> = ({
   const { colors, isDark } = useTheme();
   const insets = useSafeAreaInsets();
 
+  const scrimHeight = Math.max(12, insets.bottom + 6) + 54;
+
   return (
-    <View
-      pointerEvents="box-none"
-      style={[
-        styles.floatingOuter,
-        {
-          bottom: Math.max(12, insets.bottom + 6),
-        },
-      ]}
-    >
+    <>
+      <LinearGradient
+        pointerEvents="none"
+        colors={
+          isDark
+            ? ['rgba(5, 5, 7, 0)', 'rgba(5, 5, 7, 0.94)']
+            : ['rgba(247, 245, 240, 0)', 'rgba(247, 245, 240, 0.94)']
+        }
+        style={{
+          position: 'absolute',
+          left: 0,
+          right: 0,
+          bottom: 0,
+          height: scrimHeight,
+        }}
+      />
+      <View
+        pointerEvents="box-none"
+        style={[
+          styles.floatingOuter,
+          {
+            bottom: Math.max(12, insets.bottom + 6),
+          },
+        ]}
+      >
       <LinearGradient
         colors={
           isDark
@@ -147,7 +165,8 @@ const FloatingTabBar: React.FC<BottomTabBarProps> = ({
           );
         })}
       </LinearGradient>
-    </View>
+      </View>
+    </>
   );
 };
 

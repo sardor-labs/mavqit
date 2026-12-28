@@ -1,9 +1,11 @@
 import React, { memo, useEffect, useMemo, useState } from 'react';
 import {
+  LayoutChangeEvent,
   Platform,
   StyleSheet,
   Text,
   TouchableOpacity,
+  useWindowDimensions,
   View,
 } from 'react-native';
 import Svg, {
@@ -52,11 +54,11 @@ interface AstrolabeClockHeroProps {
 
 const CX = 160;
 const CY = 160;
-const OUTER_R = 136;
-const TICK_R = 126;
-const ARC_R = 104;
-const NODE_R = 104;
-const HOUR_NUM_R = 144;
+const OUTER_R = 137;
+const TICK_R = 132;
+const ARC_R = 99;
+const NODE_R = 99;
+const HOUR_NUM_R = 148;
 
 function hhmmToHours(hhmm: string): number {
   const [h, m] = hhmm.split(':').map((n) => parseInt(n, 10) || 0);
@@ -132,7 +134,7 @@ const AstrolabeDialSvg = memo<AstrolabeDialSvgProps>(
         const h = todayTimes ? hhmmToHours(todayTimes.timings[pk]) : fajrH;
         const deg = hoursToAngleDeg(h);
         const pos = polar(CX, CY, NODE_R, deg);
-        const labelPos = polar(CX, CY, NODE_R + 12.5, deg);
+        const labelPos = polar(CX, CY, NODE_R + 13, deg);
         return {
           key: pk,
           pos,
@@ -153,7 +155,7 @@ const AstrolabeDialSvg = memo<AstrolabeDialSvgProps>(
         const deg = i * 5;
         const isHour = i % 3 === 0;
         const isMajor = i % 9 === 0;
-        const rIn = isMajor ? TICK_R - 11 : isHour ? TICK_R - 8 : TICK_R - 4;
+        const rIn = isMajor ? TICK_R - 9 : isHour ? TICK_R - 7 : TICK_R - 4;
         const p1 = polar(CX, CY, TICK_R, deg);
         const p2 = polar(CX, CY, rIn, deg);
         out.push(
@@ -182,8 +184,8 @@ const AstrolabeDialSvg = memo<AstrolabeDialSvgProps>(
             x={p.x}
             y={p.y + 3.5}
             fontSize={9.5}
-            fontWeight={h % 6 === 0 ? '700' : '500'}
-            fill={h % 6 === 0 ? '#E5B94C' : 'rgba(229,185,76,0.55)'}
+            fontWeight={h % 6 === 0 ? '800' : '600'}
+            fill={h % 6 === 0 ? '#FEF08A' : 'rgba(254, 240, 138, 0.86)'}
             textAnchor="middle"
           >
             {display}
@@ -201,6 +203,12 @@ const AstrolabeDialSvg = memo<AstrolabeDialSvgProps>(
             <Stop offset="65%" stopColor="#E5B94C" stopOpacity="0.06" />
             <Stop offset="100%" stopColor="#000000" stopOpacity="0" />
           </RadialGradient>
+          <RadialGradient id="dialBackdropScrim" cx="50%" cy="50%" r="50%">
+            <Stop offset="0%" stopColor="#040B17" stopOpacity="0.56" />
+            <Stop offset="68%" stopColor="#040B17" stopOpacity="0.42" />
+            <Stop offset="88%" stopColor="#040B17" stopOpacity="0.20" />
+            <Stop offset="100%" stopColor="#040B17" stopOpacity="0" />
+          </RadialGradient>
           <SvgLinearGradient id="goldBezelGrad" x1="0%" y1="0%" x2="100%" y2="100%">
             <Stop offset="0%" stopColor="#FFF3C4" />
             <Stop offset="35%" stopColor="#D4A238" />
@@ -214,7 +222,8 @@ const AstrolabeDialSvg = memo<AstrolabeDialSvgProps>(
           </RadialGradient>
         </Defs>
 
-        {/* Soft outer ambient aura */}
+        {/* Soft outer ambient aura & contrast scrim for bright skies */}
+        <Circle cx={CX} cy={CY} r={158} fill="url(#dialBackdropScrim)" />
         <Circle cx={CX} cy={CY} r={158} fill="url(#usturlobGlow)" />
 
         {/* Outer hairline metallic gold ring */}
@@ -296,8 +305,8 @@ const AstrolabeDialSvg = memo<AstrolabeDialSvgProps>(
                 x={n.labelPos.x}
                 y={n.labelPos.y + 3}
                 fontSize={8.5}
-                fontWeight={isNextNode ? '800' : '600'}
-                fill={isNextNode ? '#FFFBEB' : 'rgba(245,213,118,0.68)'}
+                fontWeight={isNextNode ? '800' : '700'}
+                fill={isNextNode ? '#FFFFFF' : '#FDE68A'}
                 textAnchor="middle"
               >
                 {n.short}
@@ -404,16 +413,33 @@ export const AstrolabeClockHero: React.FC<AstrolabeClockHeroProps> = ({
   onPressSettings,
 }) => {
   const { colors, isDark } = useTheme();
+  const { width: windowWidth } = useWindowDimensions();
+  const [heroSize, setHeroSize] = useState(() => ({
+    width: Math.ceil(windowWidth),
+    height: 490,
+  }));
   const [fastingModalVisible, setFastingModalVisible] = useState(false);
   // Quantized to minute so the heavy 72-tick SVG dial only re-renders ~once/min
   const beaconHour = now.getHours() + now.getMinutes() / 60;
   const skyPhase = useMemo(() => getSkyPhase(todayTimes, now), [todayTimes, beaconHour]);
+
+  const handleHeroLayout = (e: LayoutChangeEvent) => {
+    const nextW = Math.ceil(e.nativeEvent.layout.width);
+    const nextH = Math.ceil(e.nativeEvent.layout.height);
+    if (
+      Math.abs(nextW - heroSize.width) >= 1 ||
+      Math.abs(nextH - heroSize.height) >= 1
+    ) {
+      setHeroSize({ width: nextW, height: nextH });
+    }
+  };
 
   const saharlik = todayTimes ? subtractMinutes(todayTimes.timings.Fajr, 10) : '--:--';
   const iftorlik = todayTimes?.timings.Maghrib ?? '--:--';
 
   return (
     <View
+      onLayout={handleHeroLayout}
       style={[
         styles.hero,
         {
@@ -422,7 +448,12 @@ export const AstrolabeClockHero: React.FC<AstrolabeClockHeroProps> = ({
         },
       ]}
     >
-      <LiveSkyBackdrop phase={skyPhase} bottomColor={isDark ? colors.bg : '#050507'} />
+      <LiveSkyBackdrop
+        phase={skyPhase}
+        bottomColor={isDark ? colors.bg : '#050507'}
+        width={heroSize.width + 2}
+        height={heroSize.height + 2}
+      />
       {/* Top Bar */}
       <View style={styles.topBar}>
         <View style={styles.brandWrap}>
@@ -436,8 +467,8 @@ export const AstrolabeClockHero: React.FC<AstrolabeClockHeroProps> = ({
             style={[
               styles.iconBtn,
               notificationsEnabled && {
-                backgroundColor: 'rgba(229, 185, 76, 0.2)',
-                borderColor: 'rgba(229, 185, 76, 0.45)',
+                backgroundColor: 'rgba(14, 20, 30, 0.72)',
+                borderColor: 'rgba(229, 185, 76, 0.78)',
               },
             ]}
           >
@@ -568,9 +599,9 @@ const styles = StyleSheet.create({
     width: 34,
     height: 34,
     borderRadius: 17,
-    backgroundColor: 'rgba(5, 10, 18, 0.36)',
+    backgroundColor: 'rgba(5, 10, 18, 0.56)',
     borderWidth: 1,
-    borderColor: 'rgba(229, 185, 76, 0.38)',
+    borderColor: 'rgba(229, 185, 76, 0.52)',
     alignItems: 'center',
     justifyContent: 'center',
   },

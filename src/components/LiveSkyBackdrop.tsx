@@ -1,5 +1,5 @@
 import React, { memo } from 'react';
-import { StyleSheet } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import Svg, {
   Circle,
   Defs,
@@ -90,11 +90,11 @@ const SKY_PALETTES: Record<SkyPhase, SkyPalette> = {
       ['82%', '#7FC0E8'],
       ['100%', '#C2E2F5'],
     ],
-    bloomCx: 312,
-    bloomCy: 78,
-    bloomR: 180,
+    bloomCx: 248,
+    bloomCy: 56,
+    bloomR: 165,
     bloomColor: '#FFFDF2',
-    bloomOp: 0.72,
+    bloomOp: 0.48,
     warmHalo: '#FDE68A',
     cloudColor: '#FFFFFF',
     cloudShade: '#C8E1F4',
@@ -189,20 +189,23 @@ const STAR_FIELD: ReadonlyArray<readonly [number, number, number, number]> = [
 interface LiveSkyBackdropProps {
   phase: SkyPhase;
   bottomColor: string;
+  width: number;
+  height: number;
 }
 
-export const LiveSkyBackdrop = memo<LiveSkyBackdropProps>(({ phase, bottomColor }) => {
+export const LiveSkyBackdrop = memo<LiveSkyBackdropProps>(({ phase, bottomColor, width, height }) => {
   const st = SKY_PALETTES[phase];
+  const svgW = Math.max(1, Math.ceil(width));
+  const svgH = Math.max(1, Math.ceil(height));
 
   return (
-    <Svg
-      width="100%"
-      height="100%"
-      viewBox="0 0 380 460"
-      preserveAspectRatio="xMidYMid slice"
-      style={StyleSheet.absoluteFill}
-      pointerEvents="none"
-    >
+    <View pointerEvents="none" style={styles.wrap}>
+      <Svg
+        width={svgW}
+        height={svgH}
+        viewBox="0 0 380 460"
+        preserveAspectRatio="none"
+      >
       <Defs>
         <LinearGradient id={`skyGrad-${phase}`} x1="0%" y1="0%" x2="0%" y2="100%">
           {st.stops.map(([offset, color]) => (
@@ -315,6 +318,18 @@ export const LiveSkyBackdrop = memo<LiveSkyBackdropProps>(({ phase, bottomColor 
       {/* Seamless blend into HomeScreen background */}
       <Path d="M 0 392 Q 110 384 210 390 Q 305 384 380 391 L 380 460 L 0 460 Z" fill={bottomColor} />
       <Rect x={0} y={380} width={380} height={80} fill="url(#skyBottomFade)" />
-    </Svg>
+      </Svg>
+    </View>
   );
+});
+
+const styles = StyleSheet.create({
+  wrap: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    overflow: 'hidden',
+  },
 });

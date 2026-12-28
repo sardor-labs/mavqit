@@ -17,13 +17,13 @@ const AppContent: React.FC = () => {
 
   useEffect(() => {
     lastCheckRef.current = Date.now();
-    void checkAndApplySilentUpdate();
+    void checkAndApplySilentUpdate(true);
     const removeAlarmListener = setupAlarmResponseListener();
 
     const sub = AppState.addEventListener('change', (state) => {
       if (state === 'active' && Date.now() - lastCheckRef.current > 2 * 60 * 1000) {
         lastCheckRef.current = Date.now();
-        void checkAndApplySilentUpdate();
+        void checkAndApplySilentUpdate(false);
       }
     });
 

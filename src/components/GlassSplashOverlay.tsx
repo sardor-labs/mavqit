@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import Svg, {
   Circle,
@@ -11,6 +11,7 @@ import Svg, {
 } from 'react-native-svg';
 
 export const GlassSplashOverlay: React.FC = () => {
+  const { width: windowWidth, height: windowHeight } = useWindowDimensions();
   const [visible, setVisible] = useState(true);
   const fadeAnim = useRef(new Animated.Value(1)).current;
   const scaleAnim = useRef(new Animated.Value(0.86)).current;
@@ -69,10 +70,10 @@ export const GlassSplashOverlay: React.FC = () => {
 
       {/* Soft cyan & gold radial aurora backdrop */}
       <Svg
-        width="100%"
-        height="100%"
+        width={Math.ceil(windowWidth) + 2}
+        height={Math.ceil(windowHeight) + 2}
         viewBox="0 0 400 800"
-        preserveAspectRatio="xMidYMid slice"
+        preserveAspectRatio="none"
         style={StyleSheet.absoluteFill}
       >
         <Defs>

@@ -44,6 +44,7 @@ export const HomeScreen: React.FC = () => {
   const {
     city,
     settings,
+    todayKey: ctxTodayKey,
     todayTimes,
     tomorrowTimes,
     isLoading,
@@ -117,7 +118,7 @@ export const HomeScreen: React.FC = () => {
     [todayTimes, tomorrowTimes]
   );
 
-  const wisdom = useMemo(() => getDailyWisdom(now), [now.getDate()]);
+  const wisdom = useMemo(() => getDailyWisdom(now), [ctxTodayKey]);
 
   const hijriLabel = todayTimes
     ? formatHijriDateUz(todayTimes.hijriDay, todayTimes.hijriMonthNumber, todayTimes.hijriYear)

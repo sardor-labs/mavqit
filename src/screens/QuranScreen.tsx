@@ -1261,7 +1261,6 @@ export const QuranScreen: React.FC = () => {
             initialNumToRender={12}
             maxToRenderPerBatch={10}
             windowSize={7}
-            removeClippedSubviews
             contentContainerStyle={{
               paddingHorizontal: 14,
               paddingTop: 12,
@@ -1427,7 +1426,6 @@ export const QuranScreen: React.FC = () => {
         initialNumToRender={12}
         maxToRenderPerBatch={10}
         windowSize={7}
-        removeClippedSubviews
         contentContainerStyle={{
           paddingHorizontal: 16,
           paddingBottom: (isPlayerVisible ? 205 : 112) + insets.bottom,

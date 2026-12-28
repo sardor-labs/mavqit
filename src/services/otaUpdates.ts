@@ -30,7 +30,7 @@ export function getOtaMeta(): OtaMeta {
  * Silently checks EAS Update in the background, downloads any new update,
  * and reloads the JS bundle automatically so the user never downloads an APK again.
  */
-export async function checkAndApplySilentUpdate(): Promise<void> {
+export async function checkAndApplySilentUpdate(reloadImmediately = true): Promise<void> {
   if (__DEV__ || Platform.OS === 'web' || !Updates.isEnabled || isChecking) {
     return;
   }
@@ -39,7 +39,7 @@ export async function checkAndApplySilentUpdate(): Promise<void> {
     const check = await Updates.checkForUpdateAsync();
     if (check.isAvailable) {
       const fetch = await Updates.fetchUpdateAsync();
-      if (fetch.isNew) {
+      if (fetch.isNew && reloadImmediately) {
         await Updates.reloadAsync();
       }
     }
