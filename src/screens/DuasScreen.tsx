@@ -10,6 +10,7 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from 'expo-haptics';
 import { Ionicons } from '@expo/vector-icons';
 import { DUAS } from '../data/duas';
@@ -128,6 +129,28 @@ export const DuasScreen: React.FC<{ embedded?: boolean }> = ({ embedded = false 
 
   const countByCat = (cat: DuaCategory) => DUAS.filter((d) => d.category === cat).length;
 
+  const doneCats = useMemo(() => {
+    const map: Record<DuaCategory, boolean> = {
+      tonggi: false,
+      kechki: false,
+      namoz: false,
+      uyqu: false,
+      kundalik: false,
+    };
+    for (const d of DUAS) {
+      if ((progressMap[d.id] ?? 0) >= d.repeatCount) {
+        map[d.category] = true;
+      }
+    }
+    return map;
+  }, [progressMap]);
+
+  const completedMainCats = BENTO_TILES.filter((t) => doneCats[t.key]).length;
+  const glassBorder = isDark ? 'rgba(153, 246, 228, 0.22)' : 'rgba(6, 95, 70, 0.16)';
+  const glassSurface = isDark ? 'rgba(14, 30, 34, 0.65)' : 'rgba(255, 255, 255, 0.85)';
+  const accentText = isDark ? '#99F6E4' : '#065F46';
+  const activeBg = isDark ? 'rgba(52, 211, 153, 0.18)' : 'rgba(6, 95, 70, 0.12)';
+
   const activeHeading = useMemo(() => {
     if (spotlightOnlyId) return 'Kun duosi';
     if (selectedCat === 'favorites') return 'Sevimlilar';
@@ -143,7 +166,15 @@ export const DuasScreen: React.FC<{ embedded?: boolean }> = ({ embedded = false 
   };
 
   return (
-    <View style={[styles.root, { backgroundColor: colors.bg }]}>
+    <LinearGradient
+      colors={
+        isDark
+          ? ['#072427', '#041216', '#050507']
+          : ['#ECF7F4', '#F6FAF8', '#FCF9F2']
+      }
+      locations={[0, 0.45, 1]}
+      style={styles.root}
+    >
       <View style={[styles.topArea, { paddingTop: embedded ? 2 : insets.top + 14 }, embedded && { paddingBottom: 6 }]}>
         {!embedded ? (
           <>
@@ -175,7 +206,7 @@ export const DuasScreen: React.FC<{ embedded?: boolean }> = ({ embedded = false 
             <View
               style={[
                 styles.searchWrap,
-                { backgroundColor: colors.surface, borderColor: colors.border },
+                { backgroundColor: glassSurface, borderColor: glassBorder },
               ]}
             >
               <Ionicons name="search" size={17} color={colors.textMuted} />
@@ -204,7 +235,7 @@ export const DuasScreen: React.FC<{ embedded?: boolean }> = ({ embedded = false 
               style={[
                 styles.searchWrap,
                 styles.searchWrapEmbedded,
-                { backgroundColor: colors.surface, borderColor: colors.border },
+                { backgroundColor: glassSurface, borderColor: glassBorder },
               ]}
             >
               <Ionicons name="search" size={16} color={colors.textMuted} />
@@ -261,36 +292,113 @@ export const DuasScreen: React.FC<{ embedded?: boolean }> = ({ embedded = false 
             { paddingBottom: (embedded ? 92 : 112) + insets.bottom },
           ]}
         >
+          {/* Bugungi zikrlar live progress card */}
+          <View
+            style={[
+              styles.todayZikrCard,
+              { backgroundColor: glassSurface, borderColor: glassBorder },
+            ]}
+          >
+            <View style={styles.todayZikrTop}>
+              <Text style={[styles.todayZikrTitle, { color: accentText }]}>
+                Bugungi zikrlar
+              </Text>
+              <Text style={[styles.todayZikrCount, { color: colors.goldText }]}>
+                {completedMainCats} / 4
+              </Text>
+            </View>
+            <View
+              style={[
+                styles.todayProgressTrack,
+                { backgroundColor: isDark ? 'rgba(255,255,255,0.10)' : 'rgba(6,95,70,0.10)' },
+              ]}
+            >
+              <LinearGradient
+                colors={['#34D399', '#E5B94C']}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 0 }}
+                style={[
+                  styles.todayProgressFill,
+                  { width: `${Math.max(4, (completedMainCats / 4) * 100)}%` },
+                ]}
+              />
+            </View>
+            <View style={styles.todayMiniRow}>
+              {BENTO_TILES.map((t) => {
+                const isDone = doneCats[t.key];
+                return (
+                  <TouchableOpacity
+                    key={t.key}
+                    activeOpacity={0.78}
+                    onPress={() => setSelectedCat(t.key)}
+                    style={[
+                      styles.todayMiniChip,
+                      {
+                        backgroundColor: isDone
+                          ? activeBg
+                          : isDark
+                          ? 'rgba(255,255,255,0.04)'
+                          : 'rgba(255,255,255,0.7)',
+                        borderColor: isDone ? accentText : glassBorder,
+                      },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.todayMiniText,
+                        { color: isDone ? accentText : colors.textMuted },
+                      ]}
+                      numberOfLines={1}
+                    >
+                      {t.title} {isDone ? '✓' : ''}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+          </View>
+
           {/* 2x2 Main Bento Grid */}
           <View style={[styles.bentoGrid, embedded && { gap: 9 }]}>
-            {BENTO_TILES.map((tile) => (
-              <TouchableOpacity
-                key={tile.key}
-                activeOpacity={0.8}
-                onPress={() => setSelectedCat(tile.key)}
-                style={[
-                  styles.bentoTile,
-                  embedded && styles.bentoTileEmbedded,
-                  { backgroundColor: colors.surface, borderColor: colors.border },
-                ]}
-              >
-                <View
+            {BENTO_TILES.map((tile) => {
+              const isDone = doneCats[tile.key];
+              return (
+                <TouchableOpacity
+                  key={tile.key}
+                  activeOpacity={0.8}
+                  onPress={() => setSelectedCat(tile.key)}
                   style={[
-                    styles.bentoIconWrap,
-                    embedded && styles.bentoIconWrapEmbedded,
-                    { backgroundColor: colors.goldSoft },
+                    styles.bentoTile,
+                    embedded && styles.bentoTileEmbedded,
+                    {
+                      backgroundColor: glassSurface,
+                      borderColor: isDone ? 'rgba(52, 211, 153, 0.45)' : glassBorder,
+                    },
                   ]}
                 >
-                  <Ionicons name={tile.icon} size={embedded ? 19 : 22} color={colors.gold} />
-                </View>
-                <Text style={[styles.bentoTitle, embedded && { fontSize: 15.5 }, { color: colors.text }]}>
-                  {tile.title}
-                </Text>
-                <Text style={[styles.bentoSub, { color: colors.textMuted }]}>
-                  {tile.subtitle} · {countByCat(tile.key)} ta
-                </Text>
-              </TouchableOpacity>
-            ))}
+                  <View style={styles.bentoTopRow}>
+                    <View
+                      style={[
+                        styles.bentoIconWrap,
+                        embedded && styles.bentoIconWrapEmbedded,
+                        { backgroundColor: colors.goldSoft },
+                      ]}
+                    >
+                      <Ionicons name={tile.icon} size={embedded ? 19 : 22} color={colors.gold} />
+                    </View>
+                    {isDone && (
+                      <Ionicons name="checkmark-circle" size={16} color="#34D399" />
+                    )}
+                  </View>
+                  <Text style={[styles.bentoTitle, embedded && { fontSize: 15.5 }, { color: colors.text }]}>
+                    {tile.title}
+                  </Text>
+                  <Text style={[styles.bentoSub, { color: colors.textMuted }]}>
+                    {tile.subtitle} · {countByCat(tile.key)} ta
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
           </View>
 
           {/* Secondary Row: Kundalik & Sevimlilar */}
@@ -301,7 +409,7 @@ export const DuasScreen: React.FC<{ embedded?: boolean }> = ({ embedded = false 
               style={[
                 styles.secondaryTile,
                 embedded && { paddingVertical: 10 },
-                { backgroundColor: colors.surface, borderColor: colors.border },
+                { backgroundColor: glassSurface, borderColor: glassBorder },
               ]}
             >
               <Ionicons name="leaf-outline" size={18} color={colors.gold} />
@@ -316,7 +424,7 @@ export const DuasScreen: React.FC<{ embedded?: boolean }> = ({ embedded = false 
               style={[
                 styles.secondaryTile,
                 embedded && { paddingVertical: 10 },
-                { backgroundColor: colors.surface, borderColor: colors.border },
+                { backgroundColor: glassSurface, borderColor: glassBorder },
               ]}
             >
               <Ionicons
@@ -362,7 +470,7 @@ export const DuasScreen: React.FC<{ embedded?: boolean }> = ({ embedded = false 
             style={[
               styles.previewBox,
               embedded && { padding: 12, marginTop: 9 },
-              { backgroundColor: colors.surface, borderColor: colors.border },
+              { backgroundColor: glassSurface, borderColor: glassBorder },
             ]}
           >
             <Text style={[styles.previewArabic, embedded && { fontSize: 18, lineHeight: 30 }, { color: colors.goldText }]}>
@@ -538,7 +646,7 @@ export const DuasScreen: React.FC<{ embedded?: boolean }> = ({ embedded = false 
           />
         </View>
       )}
-    </View>
+    </LinearGradient>
   );
 };
 
@@ -812,5 +920,57 @@ const styles = StyleSheet.create({
   emptyText: {
     fontSize: 14,
     textAlign: 'center',
+  },
+  todayZikrCard: {
+    borderRadius: 18,
+    borderWidth: 1,
+    padding: 12,
+    marginBottom: 10,
+  },
+  todayZikrTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 7,
+  },
+  todayZikrTitle: {
+    fontSize: 12,
+    fontWeight: '800',
+  },
+  todayZikrCount: {
+    fontSize: 12,
+    fontWeight: '800',
+    fontVariant: ['tabular-nums'],
+  },
+  todayProgressTrack: {
+    width: '100%',
+    height: 5,
+    borderRadius: 3,
+    overflow: 'hidden',
+    marginBottom: 9,
+  },
+  todayProgressFill: {
+    height: '100%',
+    borderRadius: 3,
+  },
+  todayMiniRow: {
+    flexDirection: 'row',
+    gap: 6,
+  },
+  todayMiniChip: {
+    flex: 1,
+    borderRadius: 10,
+    borderWidth: 1,
+    paddingVertical: 5,
+    alignItems: 'center',
+  },
+  todayMiniText: {
+    fontSize: 10.5,
+    fontWeight: '700',
+  },
+  bentoTopRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
   },
 });

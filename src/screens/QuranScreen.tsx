@@ -1,6 +1,7 @@
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Alert,
   FlatList,
   Share,
   StyleSheet,
@@ -9,7 +10,9 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from 'expo-haptics';
 import { Ionicons } from '@expo/vector-icons';
 import { QuranKhatmModal } from '../components/QuranKhatmModal';
@@ -40,6 +43,8 @@ interface QuranPrefs {
   viewMode: 'kitob' | 'oyatlar';
   paperLight: boolean;
 }
+
+const ESSENTIAL_OFFLINE_SURAHS = [1, 18, 36, 56, 67] as const;
 
 const DEFAULT_PREFS: QuranPrefs = {
   script: 'latin',
@@ -496,7 +501,60 @@ export const QuranScreen: React.FC = () => {
   const [playerState, setPlayerState] = useState<QuranPlayerState | null>(null);
   const [khatmModalVisible, setKhatmModalVisible] = useState(false);
   const [khatmDoneCount, setKhatmDoneCount] = useState(0);
+  const [offlineCachedCount, setOfflineCachedCount] = useState(0);
+  const [downloadingOffline, setDownloadingOffline] = useState(false);
+  const [offlineProgress, setOfflineProgress] = useState('');
   const listRef = useRef<FlatList<QuranAyah> | null>(null);
+
+  const checkEssentialOffline = useCallback(async () => {
+    try {
+      const keys = ESSENTIAL_OFFLINE_SURAHS.map((n) => STORAGE_KEYS.QURAN_SURAH_PREFIX + n);
+      const pairs = await AsyncStorage.multiGet(keys);
+      const cached = pairs.filter(([, val]) => Boolean(val)).length;
+      setOfflineCachedCount(cached);
+    } catch {
+      // Ignore check failure
+    }
+  }, []);
+
+  useEffect(() => {
+    void checkEssentialOffline();
+  }, [checkEssentialOffline]);
+
+  const handleDownloadEssentials = useCallback(async () => {
+    if (downloadingOffline) return;
+    if (offlineCachedCount >= ESSENTIAL_OFFLINE_SURAHS.length) {
+      Alert.alert(
+        'Oflayn tayyor ✓',
+        'Fotiha, Kahf, Yosin, Voqea va Mulk suralari telefoningizda saqlangan — internetsiz ham ochiladi.'
+      );
+      return;
+    }
+    setDownloadingOffline(true);
+    let done = 0;
+    let failed = 0;
+    for (const num of ESSENTIAL_OFFLINE_SURAHS) {
+      setOfflineProgress(`${done + 1}/${ESSENTIAL_OFFLINE_SURAHS.length}`);
+      try {
+        await fetchSurahDetail(num);
+        done++;
+      } catch {
+        failed++;
+      }
+    }
+    setDownloadingOffline(false);
+    setOfflineProgress('');
+    await checkEssentialOffline();
+    if (failed === 0) {
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      Alert.alert(
+        'Tayyor ✓',
+        'Fotiha, Kahf, Yosin, Voqea va Mulk suralari oflayn rejim uchun saqlandi.'
+      );
+    } else {
+      Alert.alert('Internet xatosi', 'Ba’zi suralar yuklanmadi. Internetni tekshirib qayta urinib ko‘ring.');
+    }
+  }, [downloadingOffline, offlineCachedCount, checkEssentialOffline]);
 
   useEffect(() => {
     Promise.all([
@@ -736,27 +794,80 @@ export const QuranScreen: React.FC = () => {
   const renderFloatingPlayer = () => {
     if (!playerState?.active) return null;
     const isSlowed = playerState.speed < 1.0;
+    const sleepOn = playerState.sleepTimerMinutes > 0;
+    const progressPct =
+      playerState.totalAyahs > 0
+        ? Math.min(100, Math.max(4, (playerState.ayahNumberInSurah / playerState.totalAyahs) * 100))
+        : 4;
+    const glassBorder = isDark ? 'rgba(153, 246, 228, 0.30)' : 'rgba(6, 95, 70, 0.24)';
+    const accentText = isDark ? '#99F6E4' : '#065F46';
 
     return (
-      <View
+      <LinearGradient
+        colors={
+          isDark
+            ? ['rgba(14, 34, 38, 0.90)', 'rgba(7, 16, 20, 0.92)']
+            : ['rgba(255, 255, 255, 0.95)', 'rgba(236, 247, 244, 0.94)']
+        }
         style={[
           styles.playerDock,
           {
             bottom: Math.max(88, insets.bottom + 80),
-            backgroundColor: isDark ? 'rgba(13, 14, 19, 0.97)' : 'rgba(255, 255, 255, 0.98)',
-            borderColor: colors.gold,
+            borderColor: glassBorder,
           },
         ]}
       >
+        <View
+          pointerEvents="none"
+          style={[
+            styles.playerHighlight,
+            {
+              backgroundColor: isDark
+                ? 'rgba(255, 255, 255, 0.20)'
+                : 'rgba(255, 255, 255, 0.95)',
+            },
+          ]}
+        />
+
         <View style={styles.playerTopRow}>
           <View style={{ flex: 1 }}>
             <Text style={[styles.playerTitle, { color: colors.text }]} numberOfLines={1}>
               {playerState.surahName} · {playerState.ayahNumberInSurah}-oyat
             </Text>
-            <Text style={[styles.playerSub, { color: colors.textMuted }]}>
+            <Text style={[styles.playerSub, { color: accentText }]}>
               Mishary Alafasy {playerState.buffering ? '· Yuklanmoqda...' : `· ${playerState.ayahNumberInSurah}/${playerState.totalAyahs}`}
+              {sleepOn ? ` · 🌙 ${playerState.sleepTimerMinutes}d` : ''}
             </Text>
           </View>
+
+          <TouchableOpacity
+            activeOpacity={0.8}
+            onPress={() => {
+              void Haptics.selectionAsync();
+              quranPlayer.cycleSleepTimer();
+            }}
+            style={[
+              styles.sleepBadge,
+              {
+                backgroundColor: sleepOn ? colors.goldSoft : 'transparent',
+                borderColor: sleepOn ? colors.gold : glassBorder,
+              },
+            ]}
+          >
+            <Ionicons
+              name={sleepOn ? 'moon' : 'moon-outline'}
+              size={12}
+              color={sleepOn ? colors.gold : colors.textMuted}
+            />
+            <Text
+              style={[
+                styles.sleepText,
+                { color: sleepOn ? colors.goldText : colors.textMuted },
+              ]}
+            >
+              {sleepOn ? `${playerState.sleepTimerMinutes}d` : 'Taymer'}
+            </Text>
+          </TouchableOpacity>
 
           <TouchableOpacity
             activeOpacity={0.8}
@@ -767,20 +878,15 @@ export const QuranScreen: React.FC = () => {
             style={[
               styles.speedBadge,
               {
-                backgroundColor: isSlowed ? colors.gold : colors.goldSoft,
-                borderColor: colors.gold,
+                backgroundColor: isSlowed ? colors.gold : isDark ? 'rgba(52,211,153,0.16)' : colors.goldSoft,
+                borderColor: isSlowed ? colors.gold : glassBorder,
               },
             ]}
           >
-            <Ionicons
-              name="speedometer-outline"
-              size={13}
-              color={isSlowed ? '#050507' : colors.goldText}
-            />
             <Text
               style={[
                 styles.speedText,
-                { color: isSlowed ? '#050507' : colors.goldText },
+                { color: isSlowed ? '#050507' : accentText },
               ]}
             >
               {playerState.speed}x
@@ -794,6 +900,21 @@ export const QuranScreen: React.FC = () => {
           >
             <Ionicons name="close" size={18} color={colors.textMuted} />
           </TouchableOpacity>
+        </View>
+
+        {/* Emerald-to-Gold Ayah Progress Bar */}
+        <View
+          style={[
+            styles.playerProgressTrack,
+            { backgroundColor: isDark ? 'rgba(255,255,255,0.14)' : 'rgba(6,95,70,0.12)' },
+          ]}
+        >
+          <LinearGradient
+            colors={['#34D399', '#E5B94C']}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 0 }}
+            style={[styles.playerProgressFill, { width: `${progressPct}%` }]}
+          />
         </View>
 
         <View style={styles.playerBottomRow}>
@@ -810,15 +931,19 @@ export const QuranScreen: React.FC = () => {
                   style={[
                     styles.miniSpeedChip,
                     {
-                      backgroundColor: active ? colors.goldSoft : 'transparent',
-                      borderColor: active ? colors.gold : colors.border,
+                      backgroundColor: active
+                        ? isDark
+                          ? 'rgba(52, 211, 153, 0.20)'
+                          : colors.goldSoft
+                        : 'transparent',
+                      borderColor: active ? accentText : glassBorder,
                     },
                   ]}
                 >
                   <Text
                     style={[
                       styles.miniSpeedText,
-                      { color: active ? colors.goldText : colors.textMuted },
+                      { color: active ? accentText : colors.textMuted },
                     ]}
                   >
                     {spd}x
@@ -838,13 +963,20 @@ export const QuranScreen: React.FC = () => {
             </TouchableOpacity>
             <TouchableOpacity
               onPress={() => quranPlayer.togglePlayPause()}
-              style={[styles.playPauseCircle, { backgroundColor: colors.gold }]}
+              activeOpacity={0.85}
             >
-              <Ionicons
-                name={playerState.playing ? 'pause' : 'play'}
-                size={18}
-                color="#050507"
-              />
+              <LinearGradient
+                colors={['#6EE7B7', '#E5B94C']}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+                style={styles.playPauseCircle}
+              >
+                <Ionicons
+                  name={playerState.playing ? 'pause' : 'play'}
+                  size={18}
+                  color="#050507"
+                />
+              </LinearGradient>
             </TouchableOpacity>
             <TouchableOpacity
               onPress={() => quranPlayer.playNext()}
@@ -857,7 +989,7 @@ export const QuranScreen: React.FC = () => {
             </TouchableOpacity>
           </View>
         </View>
-      </View>
+      </LinearGradient>
     );
   };
 
@@ -1192,6 +1324,45 @@ export const QuranScreen: React.FC = () => {
           <View style={styles.headerActions}>
             <TouchableOpacity
               activeOpacity={0.8}
+              onPress={() => void handleDownloadEssentials()}
+              disabled={downloadingOffline}
+              style={[
+                styles.offlineBtn,
+                {
+                  backgroundColor:
+                    offlineCachedCount >= ESSENTIAL_OFFLINE_SURAHS.length
+                      ? isDark
+                        ? 'rgba(52, 211, 153, 0.16)'
+                        : 'rgba(6, 95, 70, 0.10)'
+                      : colors.surface,
+                  borderColor:
+                    offlineCachedCount >= ESSENTIAL_OFFLINE_SURAHS.length
+                      ? '#34D399'
+                      : colors.border,
+                },
+              ]}
+            >
+              <Ionicons
+                name={
+                  offlineCachedCount >= ESSENTIAL_OFFLINE_SURAHS.length
+                    ? 'checkmark-circle'
+                    : 'cloud-download-outline'
+                }
+                size={14}
+                color={
+                  offlineCachedCount >= ESSENTIAL_OFFLINE_SURAHS.length
+                    ? '#34D399'
+                    : colors.gold
+                }
+              />
+              {downloadingOffline && (
+                <Text style={[styles.bmFilterText, { color: colors.goldText }]}>
+                  {offlineProgress}
+                </Text>
+              )}
+            </TouchableOpacity>
+            <TouchableOpacity
+              activeOpacity={0.8}
               onPress={() => setKhatmModalVisible(true)}
               style={[
                 styles.khatmBtn,
@@ -1344,6 +1515,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 5,
     paddingHorizontal: 10,
+    paddingVertical: 7,
+    borderRadius: 99,
+    borderWidth: 1,
+  },
+  offlineBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 9,
     paddingVertical: 7,
     borderRadius: 99,
     borderWidth: 1,
@@ -1665,15 +1845,48 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: 14,
     right: 14,
-    borderRadius: 20,
-    borderWidth: 1.3,
-    paddingHorizontal: 13,
-    paddingVertical: 10,
-    elevation: 16,
+    borderRadius: 24,
+    borderWidth: 1,
+    paddingHorizontal: 14,
+    paddingVertical: 11,
+    overflow: 'hidden',
+    elevation: 18,
     shadowColor: '#000000',
-    shadowOpacity: 0.45,
-    shadowRadius: 14,
-    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.5,
+    shadowRadius: 16,
+    shadowOffset: { width: 0, height: 8 },
+  },
+  playerHighlight: {
+    position: 'absolute',
+    top: 0,
+    left: 24,
+    right: 24,
+    height: 1,
+  },
+  playerProgressTrack: {
+    width: '100%',
+    height: 3,
+    borderRadius: 2,
+    overflow: 'hidden',
+    marginTop: 8,
+  },
+  playerProgressFill: {
+    height: '100%',
+    borderRadius: 2,
+  },
+  sleepBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 99,
+    borderWidth: 1,
+  },
+  sleepText: {
+    fontSize: 11,
+    fontWeight: '800',
+    fontVariant: ['tabular-nums'],
   },
   playerTopRow: {
     flexDirection: 'row',

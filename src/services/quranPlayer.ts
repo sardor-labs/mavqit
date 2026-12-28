@@ -5,6 +5,9 @@ import { isSafeHttpsUrl } from './security';
 export const PLAYBACK_SPEEDS = [0.5, 0.75, 1.0, 1.25] as const;
 export type PlaybackSpeed = (typeof PLAYBACK_SPEEDS)[number];
 
+export const SLEEP_TIMER_OPTIONS = [0, 10, 15, 30] as const;
+export type SleepTimerMinutes = (typeof SLEEP_TIMER_OPTIONS)[number];
+
 export interface QuranPlayerState {
   active: boolean;
   playing: boolean;
@@ -15,6 +18,8 @@ export interface QuranPlayerState {
   ayahNumberInSurah: number;
   totalAyahs: number;
   speed: PlaybackSpeed;
+  sleepTimerMinutes: SleepTimerMinutes;
+  sleepEndsAt: number | null;
 }
 
 const INITIAL_STATE: QuranPlayerState = {
@@ -27,6 +32,8 @@ const INITIAL_STATE: QuranPlayerState = {
   ayahNumberInSurah: 1,
   totalAyahs: 0,
   speed: 1.0,
+  sleepTimerMinutes: 0,
+  sleepEndsAt: null,
 };
 
 class QuranPlayerService {
@@ -36,6 +43,7 @@ class QuranPlayerService {
   private state: QuranPlayerState = { ...INITIAL_STATE };
   private listeners = new Set<(s: QuranPlayerState) => void>();
   private advancing = false;
+  private sleepTimeout: ReturnType<typeof setTimeout> | null = null;
 
   subscribe(listener: (state: QuranPlayerState) => void): () => void {
     this.listeners.add(listener);
@@ -199,7 +207,34 @@ class QuranPlayerService {
     this.setSpeed(next);
   }
 
+  private clearSleepTimeout(): void {
+    if (this.sleepTimeout) {
+      clearTimeout(this.sleepTimeout);
+      this.sleepTimeout = null;
+    }
+  }
+
+  setSleepTimer(minutes: SleepTimerMinutes): void {
+    this.clearSleepTimeout();
+    if (minutes <= 0) {
+      this.emit({ sleepTimerMinutes: 0, sleepEndsAt: null });
+      return;
+    }
+    const endsAt = Date.now() + minutes * 60 * 1000;
+    this.emit({ sleepTimerMinutes: minutes, sleepEndsAt: endsAt });
+    this.sleepTimeout = setTimeout(() => {
+      this.stop();
+    }, minutes * 60 * 1000);
+  }
+
+  cycleSleepTimer(): void {
+    const idx = SLEEP_TIMER_OPTIONS.indexOf(this.state.sleepTimerMinutes);
+    const next = SLEEP_TIMER_OPTIONS[(idx + 1) % SLEEP_TIMER_OPTIONS.length];
+    this.setSleepTimer(next);
+  }
+
   stop(): void {
+    this.clearSleepTimeout();
     try {
       if (this.player) {
         this.player.pause();
@@ -219,6 +254,8 @@ class QuranPlayerService {
       ayahIndex: 0,
       ayahNumberInSurah: 1,
       totalAyahs: 0,
+      sleepTimerMinutes: 0,
+      sleepEndsAt: null,
     });
   }
 }

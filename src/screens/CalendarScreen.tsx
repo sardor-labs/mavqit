@@ -9,6 +9,8 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { LinearGradient } from 'expo-linear-gradient';
+import * as Haptics from 'expo-haptics';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { Ionicons } from '@expo/vector-icons';
 import { PrayerTrackerPanel } from '../components/PrayerTrackerPanel';
@@ -62,6 +64,7 @@ export const CalendarScreen: React.FC = () => {
   const todayKey = useMemo(() => formatDateKey(now), [now]);
 
   const [tab, setTab] = useState<'grid' | 'table' | 'tracker'>('grid');
+  const [showRamadanCard, setShowRamadanCard] = useState(false);
   const [viewYear, setViewYear] = useState(now.getFullYear());
   const [viewMonth, setViewMonth] = useState(now.getMonth() + 1); // 1..12
   const [days, setDays] = useState<DayPrayerTimes[]>([]);
@@ -136,6 +139,55 @@ export const CalendarScreen: React.FC = () => {
     return sorted.slice(0, 5);
   }, [todayTimes]);
 
+  const countdownCards = useMemo(() => {
+    const curM = todayTimes?.hijriMonthNumber ?? 1;
+    const curD = todayTimes?.hijriDay ?? 1;
+    const daysUntil = (targetM: number, targetD: number) => {
+      let monthDiff = (targetM - curM + 12) % 12;
+      let diff = Math.round(monthDiff * 29.53) + (targetD - curD);
+      if (diff <= 0) {
+        diff = Math.round(12 * 29.53) + diff;
+      }
+      return Math.max(1, diff);
+    };
+
+    const candidates = ISLAMIC_EVENTS.map((ev) => ({
+      ...ev,
+      daysLeft: daysUntil(ev.hijriMonth, ev.hijriDay),
+    })).sort((a, b) => a.daysLeft - b.daysLeft);
+
+    const nearest = candidates[0] ?? null;
+    const ramadanDays = curM === 9 ? 0 : daysUntil(9, 1);
+
+    return {
+      nearest: nearest
+        ? {
+            eyebrow: 'YAQIN MUBORAK KECHA',
+            title: nearest.title,
+            sub: `${nearest.hijriDay} ${HIJRI_MONTHS_UZ[(nearest.hijriMonth - 1) % 12]} · Bosib Ramazonni ko‘ring ›`,
+            days: nearest.daysLeft,
+          }
+        : null,
+      ramadan: {
+        eyebrow: curM === 9 ? 'MUBORAK OY' : 'RAMAZON OYI',
+        title: curM === 9 ? 'Ramazon davom etmoqda' : 'Ramazon oyi boshlanishi',
+        sub:
+          curM === 9
+            ? `${curD}-Ramazon · Alloh ibodatingizni qabul qilsin`
+            : '1 Ramazon · Bosib yaqin kechani ko‘ring ›',
+        days: ramadanDays,
+      },
+    };
+  }, [todayTimes]);
+
+  const activeCountdown = showRamadanCard
+    ? countdownCards.ramadan
+    : countdownCards.nearest ?? countdownCards.ramadan;
+
+  const shishaActiveBg = isDark ? 'rgba(52, 211, 153, 0.18)' : 'rgba(6, 95, 70, 0.12)';
+  const shishaActiveBorder = isDark ? 'rgba(153, 246, 228, 0.45)' : 'rgba(6, 95, 70, 0.35)';
+  const shishaAccent = isDark ? '#99F6E4' : '#065F46';
+
   const isCurrentMonth = viewYear === now.getFullYear() && viewMonth === now.getMonth() + 1;
 
   return (
@@ -167,15 +219,23 @@ export const CalendarScreen: React.FC = () => {
         </View>
 
         {/* Segmented Control: Oy | Jadval | Kuzatuv */}
-        <View style={[styles.segment, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+        <View
+          style={[
+            styles.segment,
+            {
+              backgroundColor: isDark ? 'rgba(10, 24, 28, 0.85)' : colors.surface,
+              borderColor: isDark ? 'rgba(153, 246, 228, 0.18)' : colors.border,
+            },
+          ]}
+        >
           <TouchableOpacity
             onPress={() => setTab('grid')}
             style={[
               styles.segBtn,
-              tab === 'grid' && { backgroundColor: colors.goldSoft, borderColor: colors.gold, borderWidth: 1 },
+              tab === 'grid' && { backgroundColor: shishaActiveBg, borderColor: shishaActiveBorder, borderWidth: 1 },
             ]}
           >
-            <Text style={[styles.segText, { color: tab === 'grid' ? colors.goldText : colors.textMuted }]}>
+            <Text style={[styles.segText, { color: tab === 'grid' ? shishaAccent : colors.textMuted }]}>
               Oy
             </Text>
           </TouchableOpacity>
@@ -183,10 +243,10 @@ export const CalendarScreen: React.FC = () => {
             onPress={() => setTab('table')}
             style={[
               styles.segBtn,
-              tab === 'table' && { backgroundColor: colors.goldSoft, borderColor: colors.gold, borderWidth: 1 },
+              tab === 'table' && { backgroundColor: shishaActiveBg, borderColor: shishaActiveBorder, borderWidth: 1 },
             ]}
           >
-            <Text style={[styles.segText, { color: tab === 'table' ? colors.goldText : colors.textMuted }]}>
+            <Text style={[styles.segText, { color: tab === 'table' ? shishaAccent : colors.textMuted }]}>
               Jadval
             </Text>
           </TouchableOpacity>
@@ -194,10 +254,10 @@ export const CalendarScreen: React.FC = () => {
             onPress={() => setTab('tracker')}
             style={[
               styles.segBtn,
-              tab === 'tracker' && { backgroundColor: colors.goldSoft, borderColor: colors.gold, borderWidth: 1 },
+              tab === 'tracker' && { backgroundColor: shishaActiveBg, borderColor: shishaActiveBorder, borderWidth: 1 },
             ]}
           >
-            <Text style={[styles.segText, { color: tab === 'tracker' ? colors.goldText : colors.textMuted }]}>
+            <Text style={[styles.segText, { color: tab === 'tracker' ? shishaAccent : colors.textMuted }]}>
               Kuzatuv
             </Text>
           </TouchableOpacity>
@@ -211,6 +271,58 @@ export const CalendarScreen: React.FC = () => {
           showsVerticalScrollIndicator={false}
           contentContainerStyle={[styles.scrollContent, { paddingBottom: 112 + insets.bottom }]}
         >
+          {/* Sacred Night / Ramadan Countdown Card */}
+          <TouchableOpacity
+            activeOpacity={0.85}
+            onPress={() => {
+              void Haptics.selectionAsync();
+              setShowRamadanCard((v) => !v);
+            }}
+            style={styles.sacredWrap}
+          >
+            <LinearGradient
+              colors={
+                isDark
+                  ? ['rgba(16, 48, 46, 0.78)', 'rgba(29, 26, 18, 0.78)']
+                  : ['rgba(236, 247, 244, 0.95)', 'rgba(253, 245, 222, 0.95)']
+              }
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={[
+                styles.sacredCard,
+                { borderColor: isDark ? 'rgba(229, 185, 76, 0.45)' : 'rgba(166, 120, 30, 0.35)' },
+              ]}
+            >
+              <View style={{ flex: 1, paddingRight: 10 }}>
+                <Text style={[styles.sacredEyebrow, { color: colors.goldText }]}>
+                  {activeCountdown.eyebrow}
+                </Text>
+                <Text style={[styles.sacredTitle, { color: colors.text }]} numberOfLines={1}>
+                  {activeCountdown.title}
+                </Text>
+                <Text style={[styles.sacredSub, { color: colors.textMuted }]} numberOfLines={1}>
+                  {activeCountdown.sub}
+                </Text>
+              </View>
+              <View
+                style={[
+                  styles.sacredBadge,
+                  {
+                    backgroundColor: isDark ? 'rgba(0, 0, 0, 0.35)' : 'rgba(255, 255, 255, 0.78)',
+                    borderColor: isDark ? 'rgba(229, 185, 76, 0.55)' : colors.gold,
+                  },
+                ]}
+              >
+                <Text style={[styles.sacredDays, { color: colors.goldText }]}>
+                  {activeCountdown.days === 0 ? '☾' : activeCountdown.days}
+                </Text>
+                <Text style={[styles.sacredDaysLbl, { color: colors.textMuted }]}>
+                  {activeCountdown.days === 0 ? 'faol' : 'kun qoldi'}
+                </Text>
+              </View>
+            </LinearGradient>
+          </TouchableOpacity>
+
           {/* T-A Moonphase Hero Card */}
           <View
             style={[
@@ -552,6 +664,50 @@ const styles = StyleSheet.create({
   scrollContent: {
     paddingHorizontal: 16,
     paddingTop: 4,
+  },
+  sacredWrap: {
+    marginBottom: 10,
+  },
+  sacredCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    borderRadius: 18,
+    borderWidth: 1,
+    padding: 13,
+  },
+  sacredEyebrow: {
+    fontSize: 10,
+    fontWeight: '800',
+    letterSpacing: 0.8,
+  },
+  sacredTitle: {
+    fontSize: 14.5,
+    fontWeight: '800',
+    marginTop: 2,
+  },
+  sacredSub: {
+    fontSize: 11.5,
+    marginTop: 2,
+  },
+  sacredBadge: {
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 14,
+    borderWidth: 1,
+    alignItems: 'center',
+    minWidth: 66,
+  },
+  sacredDays: {
+    fontSize: 20,
+    fontWeight: '800',
+    fontVariant: ['tabular-nums'],
+    lineHeight: 22,
+  },
+  sacredDaysLbl: {
+    fontSize: 9.5,
+    fontWeight: '700',
+    marginTop: 1,
   },
   moonCard: {
     flexDirection: 'row',
