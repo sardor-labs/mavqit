@@ -207,7 +207,7 @@ export const CALCULATION_METHODS: CalculationMethodOption[] = [
   },
   {
     id: 5,
-    name: 'Misr Bosh Survey Boshqarmasi',
+    name: 'Misr Bosh Geodeziya Boshqarmasi',
     shortName: 'Misr',
     description: 'Afrika, Yaqin Sharq va Osiyo ayrim hududlari uchun',
   },

@@ -26,11 +26,7 @@ import {
   PreviewSoundKey,
   previewVibration,
 } from '../services/adhanPlayer';
-import {
-  requestNotificationPermission,
-  sendClosedScreenAlarmTest,
-  sendTestNotification,
-} from '../services/notifications';
+import { requestNotificationPermission } from '../services/notifications';
 import { checkUpdateManually, getOtaMeta } from '../services/otaUpdates';
 import { getTahajjudInfo } from '../services/prayerApi';
 import { useTheme } from '../theme/ThemeContext';
@@ -48,9 +44,9 @@ interface SettingsModalProps {
 }
 
 const SHORT_ADHAN_LABELS: Record<AdhanSoundKey, { title: string; sub: string }> = {
-  modern: { title: 'Zamonaviy', sub: 'Oflayn · Aniq' },
-  makkah: { title: 'Makka', sub: 'Onlayn' },
-  madinah: { title: 'Madina', sub: 'Onlayn' },
+  modern: { title: 'Zamonaviy', sub: 'Asosiy' },
+  makkah: { title: 'Makka', sub: 'Haram' },
+  madinah: { title: 'Madina', sub: 'Nabaviy' },
 };
 
 const PRAYER_SOUND_OPTIONS: Array<{ key: PrayerAlertMode; label: string }> = [
@@ -102,15 +98,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ visible, onClose }
     updateSettings,
     enableNotifications,
     toggleTahajjudReminder,
-    scheduledCount,
     nextAlarmSummary,
     settingsInitialView,
   } = useApp();
 
   const [view, setView] = useState<SettingsModalView>('main');
   const [playingKey, setPlayingKey] = useState<PreviewSoundKey | null>(null);
-  const [sendingTest, setSendingTest] = useState(false);
-  const [sendingAlarmTest, setSendingAlarmTest] = useState(false);
   const [checkingUpdate, setCheckingUpdate] = useState(false);
   const [methodsExpanded, setMethodsExpanded] = useState(false);
   const [timePickerOpen, setTimePickerOpen] = useState(false);
@@ -157,37 +150,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ visible, onClose }
       Alert.alert(
         'Ruxsat kerak',
         "Bildirishnomalar yuborish uchun telefon sozlamalaridan ruxsat bering."
-      );
-    }
-  };
-
-  const handleTestNotification = async () => {
-    setSendingTest(true);
-    const ok = await sendTestNotification(city.uzName);
-    setSendingTest(false);
-    if (!ok) {
-      Alert.alert(
-        'Bildirishnoma yuborilmadi',
-        "Iltimos, ilovaga bildirishnoma ruxsatini yoqing (Android/iOS qurilmada tekshiring)."
-      );
-    } else {
-      Alert.alert('Tayyor', '2 soniyadan keyin sinov bildirishnomasi keladi.');
-    }
-  };
-
-  const handleClosedScreenAlarmTest = async () => {
-    setSendingAlarmTest(true);
-    const ok = await sendClosedScreenAlarmTest(city.uzName);
-    setSendingAlarmTest(false);
-    if (!ok) {
-      Alert.alert(
-        'Budilnik testi yuborilmadi',
-        "Iltimos, bildirishnoma va aniq budilnik ruxsatini yoqing."
-      );
-    } else {
-      Alert.alert(
-        'Budilnik testi yoqildi',
-        '10 soniyadan keyin haqiqiy budilnik chaladi. Hozir ekraningizni qulflab tekshiring!'
       );
     }
   };
@@ -514,7 +476,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ visible, onClose }
                     Bildirishnoma markazi
                   </Text>
                   <Text style={[styles.rowSub, { color: colors.textMuted }]} numberOfLines={1}>
-                    Bomdod budilnik · Tahajjud · 30 daq nazorat ({scheduledCount})
+                    Azon, Bomdod budilnigi va Tahajjud
                   </Text>
                 </View>
               </View>
@@ -707,10 +669,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ visible, onClose }
             >
               <View style={{ flex: 1 }}>
                 <Text style={[styles.rowTitle, { color: colors.text }]}>
-                  Mavqit v{otaMeta.version}
+                  Mavqit
                 </Text>
                 <Text style={[styles.rowSub, { color: colors.textMuted }]} numberOfLines={1}>
-                  {otaMeta.isEnabled ? `OTA faol · #${otaMeta.updateId}` : 'OTA tayyorlanmoqda'}
+                  Versiya {otaMeta.version}
                 </Text>
               </View>
               <TouchableOpacity
@@ -724,14 +686,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ visible, onClose }
               >
                 <Ionicons name="refresh-outline" size={14} color={colors.goldText} />
                 <Text style={[styles.otaCheckPillText, { color: colors.goldText }]}>
-                  {checkingUpdate ? 'Tekshir...' : 'Tekshirish'}
+                  {checkingUpdate ? 'Tekshirilmoqda...' : 'Yangilash'}
                 </Text>
               </TouchableOpacity>
             </View>
 
             <Text style={[styles.footerNote, { color: colors.textMuted }]}>
-              O‘zbekiston shaharlari uchun namoz vaqtlari rasmiy Islom.uz / O‘MI taqvimidan aniq
-              daqiqalik olinadi.
+              O‘zbekiston shaharlari uchun namoz vaqtlari rasmiy O‘MI (Islom.uz) taqvimi asosida
+              ko‘rsatiladi.
             </Text>
           </ScrollView>
         ) : (
@@ -770,9 +732,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ visible, onClose }
                       Bildirishnomalar
                     </Text>
                     <Text style={[styles.rowSub, { color: colors.textMuted }]}>
-                      {settings.notificationsEnabled
-                        ? `${scheduledCount} ta eslatma`
-                        : 'O‘chirilgan'}
+                      {settings.notificationsEnabled ? 'Faol' : 'O‘chirilgan'}
                     </Text>
                     {settings.notificationsEnabled && nextAlarmSummary ? (
                       <Text
@@ -790,43 +750,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ visible, onClose }
                   trackColor={{ false: colors.border, true: colors.primaryLight }}
                   thumbColor="#FFFFFF"
                 />
-              </View>
-
-              <View style={styles.testBtnRow}>
-                <TouchableOpacity
-                  activeOpacity={0.78}
-                  onPress={handleTestNotification}
-                  disabled={sendingTest}
-                  style={[
-                    styles.testBtnHalf,
-                    { backgroundColor: colors.surfaceAlt, borderColor: colors.border },
-                  ]}
-                >
-                  <Ionicons name="paper-plane-outline" size={14} color={colors.text} />
-                  <Text
-                    style={[styles.testBtnHalfText, { color: colors.text }]}
-                    numberOfLines={1}
-                  >
-                    {sendingTest ? 'Yuborilmoqda...' : 'Sinov (2 son)'}
-                  </Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  activeOpacity={0.78}
-                  onPress={handleClosedScreenAlarmTest}
-                  disabled={sendingAlarmTest}
-                  style={[
-                    styles.testBtnHalf,
-                    { backgroundColor: colors.goldSoft, borderColor: colors.gold },
-                  ]}
-                >
-                  <Ionicons name="alarm-outline" size={15} color={colors.goldText} />
-                  <Text
-                    style={[styles.testBtnHalfText, { color: colors.goldText }]}
-                    numberOfLines={1}
-                  >
-                    {sendingAlarmTest ? 'Rejalashtirildi...' : 'Budilnik testi (10 son)'}
-                  </Text>
-                </TouchableOpacity>
               </View>
             </View>
 

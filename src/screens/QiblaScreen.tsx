@@ -156,7 +156,7 @@ export const QiblaScreen: React.FC = () => {
       setCity(res.city);
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     } else if (res.error) {
-      Alert.alert('GPS', res.error);
+      Alert.alert('Joylashuv', res.error);
     }
   };
 
@@ -384,12 +384,8 @@ export const QiblaScreen: React.FC = () => {
 
   const sensorSubtitle = useMemo(() => {
     const dir = cardinalDirectionUz(qiblaBearing);
-    if (sensorMode === '3d-true') return `3D Aniq Kompas · True North · ${dir}`;
-    if (sensorMode === '3d-mag') return `3D Aniq Kompas · ${dir}`;
-    if (sensorMode === 'heading') return `Kompas · ${dir}`;
-    if (sensorMode === 'accel-mag') return `Qiyalikka mos kompas · ${dir}`;
-    return `Usturlob Medalyon · ${dir}`;
-  }, [sensorMode, qiblaBearing]);
+    return sensorAvailable ? `Aniq kompas · ${dir}` : `Qibla burchagi · ${dir}`;
+  }, [sensorAvailable, qiblaBearing]);
 
   const needsCalibration =
     sensorAvailable && compassAccuracy !== null && compassAccuracy <= 1;
@@ -533,8 +529,8 @@ export const QiblaScreen: React.FC = () => {
             ]}
           >
             {needsCalibration
-              ? 'Kompas aniqligi past! Metall buyumlardan uzoqlashib, telefonni havoda «8» shaklida aylantiring.'
-              : '3D sensor faol — telefon biroz qiyshaygan bo‘lsa ham aniq ishlaydi. Agar og‘sa, «8» shaklida aylantirib sozlang.'}
+              ? 'Kompas aniqligi past. Metall buyumlardan uzoqlashing va telefonni havoda «8» shaklida aylantiring.'
+              : 'Telefonni tekis tuting. Agar ko‘rsatkich og‘sa, telefonni havoda «8» shaklida aylantiring.'}
           </Text>
         </View>
       </ScrollView>

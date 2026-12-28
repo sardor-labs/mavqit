@@ -57,13 +57,13 @@ export async function checkUpdateManually(): Promise<ManualUpdateResult> {
   if (__DEV__ || Platform.OS === 'web') {
     return {
       status: 'unavailable',
-      message: "Yangilanishlarni tekshirish faqat o'rnatilgan ilovada ishlaydi.",
+      message: 'Yangilanishlarni tekshirish hozircha mavjud emas.',
     };
   }
   if (!Updates.isEnabled) {
     return {
       status: 'unavailable',
-      message: "Ushbu ilovada avtomatik OTA yangilanish hali yoqilmagan.",
+      message: 'Ilova eng so‘nggi versiyada.',
     };
   }
   if (isChecking) {
@@ -78,7 +78,7 @@ export async function checkUpdateManually(): Promise<ManualUpdateResult> {
     if (!check.isAvailable) {
       return {
         status: 'up-to-date',
-        message: "Sizda eng so'nggi versiya o'rnatilgan.",
+        message: 'Sizda eng so‘nggi versiya o‘rnatilgan.',
       };
     }
     const fetch = await Updates.fetchUpdateAsync();
@@ -86,17 +86,17 @@ export async function checkUpdateManually(): Promise<ManualUpdateResult> {
       await Updates.reloadAsync();
       return {
         status: 'updated',
-        message: 'Yangi versiya yuklandi va ilova qayta ishga tushirilmoqda.',
+        message: 'Yangi versiya yuklandi, ilova qayta ishga tushirilmoqda.',
       };
     }
     return {
       status: 'up-to-date',
-      message: "Sizda eng so'nggi versiya o'rnatilgan.",
+      message: 'Sizda eng so‘nggi versiya o‘rnatilgan.',
     };
   } catch {
     return {
       status: 'error',
-      message: "Yangilanishni tekshirib bo'lmadi. Internet aloqasini tekshiring.",
+      message: 'Yangilanishni tekshirib bo‘lmadi. Internet aloqasini tekshiring.',
     };
   } finally {
     isChecking = false;

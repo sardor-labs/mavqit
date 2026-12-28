@@ -1315,7 +1315,7 @@ export const QuranScreen: React.FC = () => {
       <View style={[styles.topArea, { paddingTop: insets.top + 14 }]}>
         <View style={styles.headerRow}>
           <View>
-            <Text style={[styles.title, { color: colors.text }]}>Qur‘on</Text>
+            <Text style={[styles.title, { color: colors.text }]}>Qur’on</Text>
             <Text style={[styles.subtitle, { color: colors.textMuted }]}>
               114 sura · Shayx Muhammad Sodiq tarjimasi
             </Text>

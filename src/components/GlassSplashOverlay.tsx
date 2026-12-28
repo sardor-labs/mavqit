@@ -164,7 +164,7 @@ export const GlassSplashOverlay: React.FC = () => {
       </Animated.View>
 
       <View style={styles.footer}>
-        <Text style={styles.footerText}>O‘zbekiston · Aniq vaqt</Text>
+        <Text style={styles.footerText}>Aniq vaqt · Qibla · Qur’on</Text>
       </View>
     </Animated.View>
   );
