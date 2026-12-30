@@ -420,7 +420,7 @@ export const MuallimiSoniyPanel: React.FC = () => {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={[
           styles.scrollContent,
-          { paddingBottom: 112 + insets.bottom },
+          { paddingBottom: 24 },
         ]}
       >
         {tab === 'harflar' && (

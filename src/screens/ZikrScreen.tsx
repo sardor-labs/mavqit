@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeContext';
 import { DuasScreen } from './DuasScreen';
 import { TasbihScreen } from './TasbihScreen';
@@ -46,9 +46,9 @@ export const ZikrScreen: React.FC = () => {
               },
             ]}
           >
-            <Ionicons
-              name={subTab === 'tasbih' ? 'radio-button-on' : 'radio-button-off'}
-              size={15}
+            <MaterialCommunityIcons
+              name="dots-circle"
+              size={16}
               color={subTab === 'tasbih' ? activeColor : colors.textMuted}
             />
             <Text
@@ -73,9 +73,9 @@ export const ZikrScreen: React.FC = () => {
               },
             ]}
           >
-            <Ionicons
-              name={subTab === 'duas' ? 'sparkles' : 'sparkles-outline'}
-              size={15}
+            <MaterialCommunityIcons
+              name="hands-pray"
+              size={16}
               color={subTab === 'duas' ? activeColor : colors.textMuted}
             />
             <Text

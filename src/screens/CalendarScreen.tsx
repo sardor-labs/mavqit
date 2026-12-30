@@ -271,7 +271,7 @@ export const CalendarScreen: React.FC = () => {
       ) : tab === 'grid' ? (
         <ScrollView
           showsVerticalScrollIndicator={false}
-          contentContainerStyle={[styles.scrollContent, { paddingBottom: 112 + insets.bottom }]}
+          contentContainerStyle={[styles.scrollContent, { paddingBottom: 24 }]}
         >
           {/* Sacred Night / Ramadan Countdown Card */}
           <TouchableOpacity
@@ -554,7 +554,7 @@ export const CalendarScreen: React.FC = () => {
             <FlatList
               data={days}
               keyExtractor={(item) => item.dateKey}
-              contentContainerStyle={{ paddingBottom: 112 + insets.bottom }}
+              contentContainerStyle={{ paddingBottom: 24 }}
               renderItem={({ item }) => {
                 const isToday = item.dateKey === todayKey;
                 const isFriday = item.weekdayIndex === 5;

@@ -243,7 +243,7 @@ export const TasbihScreen: React.FC<{ embedded?: boolean }> = ({ embedded = fals
           styles.content,
           {
             paddingTop: embedded ? 4 : insets.top + 14,
-            paddingBottom: (embedded ? 96 : 112) + insets.bottom,
+            paddingBottom: 24,
           },
         ]}
       >

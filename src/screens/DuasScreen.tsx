@@ -13,7 +13,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from 'expo-haptics';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useApp } from '../context/AppContext';
 import { DUAS } from '../data/duas';
 import { readJSON, STORAGE_KEYS, writeJSON } from '../services/storage';
@@ -25,12 +25,13 @@ interface BentoTile {
   title: string;
   subtitle: string;
   icon: keyof typeof Ionicons.glyphMap;
+  mciIcon?: keyof typeof MaterialCommunityIcons.glyphMap;
 }
 
 const BENTO_TILES: BentoTile[] = [
   { key: 'tonggi', title: 'Tonggi', subtitle: 'Tonggi zikrlar', icon: 'sunny' },
   { key: 'kechki', title: 'Kechki', subtitle: 'Kechki zikrlar', icon: 'moon' },
-  { key: 'namoz', title: 'Namoz', subtitle: 'Namozdan keyin', icon: 'sparkles' },
+  { key: 'namoz', title: 'Namoz', subtitle: 'Namozdan keyin', icon: 'book-outline', mciIcon: 'mosque-outline' },
   { key: 'uyqu', title: 'Uyqu', subtitle: 'Uxlashdan oldin', icon: 'bed-outline' },
 ];
 
@@ -311,7 +312,7 @@ export const DuasScreen: React.FC<{ embedded?: boolean }> = ({ embedded = false 
           showsVerticalScrollIndicator={false}
           contentContainerStyle={[
             styles.bentoScroll,
-            { paddingBottom: (embedded ? 92 : 112) + insets.bottom },
+            { paddingBottom: 24 },
           ]}
         >
           {/* Bugungi zikrlar live progress card */}
@@ -406,7 +407,15 @@ export const DuasScreen: React.FC<{ embedded?: boolean }> = ({ embedded = false 
                         { backgroundColor: colors.goldSoft },
                       ]}
                     >
-                      <Ionicons name={tile.icon} size={embedded ? 19 : 22} color={colors.gold} />
+                      {tile.mciIcon ? (
+                        <MaterialCommunityIcons
+                          name={tile.mciIcon}
+                          size={embedded ? 19 : 22}
+                          color={colors.gold}
+                        />
+                      ) : (
+                        <Ionicons name={tile.icon} size={embedded ? 19 : 22} color={colors.gold} />
+                      )}
                     </View>
                     {isDone && (
                       <Ionicons name="checkmark-circle" size={16} color="#34D399" />
@@ -528,7 +537,7 @@ export const DuasScreen: React.FC<{ embedded?: boolean }> = ({ embedded = false 
             keyExtractor={(item) => item.id}
             contentContainerStyle={[
               styles.listContent,
-              { paddingBottom: 112 + insets.bottom },
+              { paddingBottom: 24 },
             ]}
             ListEmptyComponent={
               <View style={styles.emptyWrap}>

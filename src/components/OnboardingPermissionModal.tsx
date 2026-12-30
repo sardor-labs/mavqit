@@ -131,7 +131,7 @@ export const OnboardingPermissionModal: React.FC = () => {
             Ruxsatlarni sozlash
           </Text>
           <Text style={[styles.subtitle, { color: colors.textMuted }]}>
-            Namoz vaqtlari va Tahajjud budilnigi tunda ham aniq chalishi uchun
+            Namoz vaqtlari va Tahajjud uyg‘otgichi tunda ham aniq chalishi uchun
           </Text>
 
           {/* Row 1: Notifications */}

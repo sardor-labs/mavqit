@@ -13,7 +13,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import {
   CALCULATION_METHODS,
   NOTIFIABLE_PRAYERS,
@@ -344,7 +344,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ visible, onClose }
                         if (!ok) {
                           Alert.alert(
                             'Ruxsat kerak',
-                            'Jonli namoz satrini ko‘rsatish uchun bildirishnoma ruxsatini yoqing.'
+                            'Ekranda ko‘rsatish uchun bildirishnoma ruxsatini yoqing.'
                           );
                           return;
                         }
@@ -380,7 +380,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ visible, onClose }
                         : colors.textMuted
                     }
                   />
-                  <Text style={[styles.bentoTitle, { color: colors.text }]}>Jonli satr</Text>
+                  <Text style={[styles.bentoTitle, { color: colors.text }]}>Ekranda ko‘rsatish</Text>
                   <Text
                     style={[
                       styles.bentoVal,
@@ -476,7 +476,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ visible, onClose }
                     Bildirishnoma markazi
                   </Text>
                   <Text style={[styles.rowSub, { color: colors.textMuted }]} numberOfLines={1}>
-                    Azon, Bomdod budilnigi va Tahajjud
+                    Azon, Bomdod uyg‘otgichi va Tahajjud
                   </Text>
                 </View>
               </View>
@@ -995,7 +995,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ visible, onClose }
                       { backgroundColor: isDark ? 'rgba(129, 140, 248, 0.16)' : '#EEF2FF' },
                     ]}
                   >
-                    <Ionicons name="sparkles" size={17} color="#818CF8" />
+                    <MaterialCommunityIcons name="moon-waning-crescent" size={18} color="#818CF8" />
                   </View>
                   <View style={{ flex: 1 }}>
                     <Text style={[styles.rowTitle, { color: colors.text }]}>
@@ -1315,7 +1315,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ visible, onClose }
                       </View>
                       <View style={{ flex: 1 }}>
                         <Text style={[styles.rowTitle, { color: colors.text }]}>
-                          Doimiy jonli namoz satri
+                          Ekranda ko‘rsatish (namoz satri)
                         </Text>
                         <Text style={[styles.rowSub, { color: colors.textMuted }]}>
                           Bildirishnoma pardasida keyingi namoz doim ko‘rinib turadi
@@ -1331,7 +1331,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ visible, onClose }
                             if (!ok) {
                               Alert.alert(
                                 'Ruxsat kerak',
-                                'Jonli namoz satrini ko‘rsatish uchun bildirishnoma ruxsatini yoqing.'
+                                'Ekranda ko‘rsatish uchun bildirishnoma ruxsatini yoqing.'
                               );
                               return;
                             }

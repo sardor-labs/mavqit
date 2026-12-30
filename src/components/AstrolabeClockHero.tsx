@@ -22,7 +22,7 @@ import Svg, {
 } from 'react-native-svg';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from 'expo-haptics';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import {
   FastingDayInfo,
   NOTIFIABLE_PRAYERS,
@@ -521,9 +521,9 @@ export const AstrolabeClockHero: React.FC<AstrolabeClockHeroProps> = ({
           <View style={styles.metaDivider} />
           <View style={[styles.metaItem, { flex: 1.65 }]}>
             <View style={styles.fastingPill}>
-              <Ionicons
-                name={fastingInfo.isRamadan ? 'moon' : 'sparkles'}
-                size={10}
+              <MaterialCommunityIcons
+                name={fastingInfo.isRamadan ? 'moon-waning-crescent' : 'star-crescent'}
+                size={11}
                 color="#050507"
               />
               <Text style={styles.fastingPillText} numberOfLines={1}>

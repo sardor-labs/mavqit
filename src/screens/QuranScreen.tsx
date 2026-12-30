@@ -1208,7 +1208,7 @@ export const QuranScreen: React.FC = () => {
         style={[
           styles.playerDock,
           {
-            bottom: Math.max(88, insets.bottom + 80),
+            bottom: 12,
             borderColor: glassBorder,
           },
         ]}
@@ -1880,7 +1880,7 @@ export const QuranScreen: React.FC = () => {
             contentContainerStyle={{
               paddingHorizontal: 12,
               paddingTop: 12,
-              paddingBottom: (isPlayerVisible ? 205 : 112) + insets.bottom,
+              paddingBottom: isPlayerVisible ? 132 : 24,
             }}
             renderItem={({ item }) => (
               <MushafPageCard
@@ -1914,7 +1914,7 @@ export const QuranScreen: React.FC = () => {
             contentContainerStyle={{
               paddingHorizontal: 14,
               paddingTop: 12,
-              paddingBottom: (isPlayerVisible ? 205 : 112) + insets.bottom,
+              paddingBottom: isPlayerVisible ? 132 : 24,
             }}
             ListHeaderComponent={
               showBismillah ? (
@@ -1972,7 +1972,7 @@ export const QuranScreen: React.FC = () => {
             contentContainerStyle={{
               paddingHorizontal: 14,
               paddingTop: 12,
-              paddingBottom: (isPlayerVisible ? 205 : 112) + insets.bottom,
+              paddingBottom: isPlayerVisible ? 132 : 24,
             }}
             ListHeaderComponent={
               showBismillah ? (
@@ -2198,7 +2198,7 @@ export const QuranScreen: React.FC = () => {
             <TextInput
               value={query}
               onChangeText={setQuery}
-              placeholder="Sura nomi yoki raqami (masalan: Yosin, 36)..."
+              placeholder="Sura nomi yoki raqami..."
               placeholderTextColor={colors.textMuted}
               style={[styles.searchInput, { color: colors.text }]}
             />
@@ -2223,7 +2223,7 @@ export const QuranScreen: React.FC = () => {
             windowSize={7}
             contentContainerStyle={{
               paddingHorizontal: 16,
-              paddingBottom: (isPlayerVisible ? 205 : 112) + insets.bottom,
+              paddingBottom: isPlayerVisible ? 132 : 24,
             }}
             ListHeaderComponent={
               !query.trim() && !showBookmarksOnly && lastReadSurah ? (

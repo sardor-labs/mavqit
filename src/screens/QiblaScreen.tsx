@@ -16,7 +16,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
 import * as Location from 'expo-location';
 import { Accelerometer, DeviceMotion, Magnetometer } from 'expo-sensors';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { QiblaCompassSvg } from '../components/QiblaCompassSvg';
 import { useApp } from '../context/AppContext';
 import { detectCurrentCity } from '../services/citySearch';
@@ -411,7 +411,7 @@ export const QiblaScreen: React.FC = () => {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={[
           styles.content,
-          { paddingTop: insets.top + 14, paddingBottom: 112 + insets.bottom },
+          { paddingTop: insets.top + 14, paddingBottom: 24 },
         ]}
       >
         {/* Minimal Luxury Header */}
@@ -517,11 +517,11 @@ export const QiblaScreen: React.FC = () => {
             },
           ]}
         >
-          <Ionicons
-            name={needsCalibration ? 'warning-outline' : 'infinite-outline'}
-            size={19}
-            color={needsCalibration ? '#F59E0B' : colors.gold}
-          />
+          {needsCalibration ? (
+            <Ionicons name="warning-outline" size={19} color="#F59E0B" />
+          ) : (
+            <MaterialCommunityIcons name="screen-rotation" size={19} color={colors.gold} />
+          )}
           <Text
             style={[
               styles.tipText,

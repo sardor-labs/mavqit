@@ -135,7 +135,7 @@ export async function ensureNotificationChannels(): Promise<void> {
   });
 
   await Notifications.setNotificationChannelAsync(TAHAJJUD_ALARM_CHANNEL_ID, {
-    name: 'Tahajjud budilnigi',
+    name: 'Tahajjud uyg‘otgichi',
     description: 'Tahajjud vaqtida uyg‘otuvchi haqiqiy budilnik ovozi',
     importance: Notifications.AndroidImportance.HIGH,
     sound: 'alarm_clock.mp3',

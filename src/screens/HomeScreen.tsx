@@ -11,7 +11,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from 'expo-haptics';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { AstrolabeClockHero } from '../components/AstrolabeClockHero';
 import { PrayerRow } from '../components/PrayerRow';
 import { useApp } from '../context/AppContext';
@@ -210,7 +210,7 @@ export const HomeScreen: React.FC = () => {
     <View style={[styles.root, { backgroundColor: colors.bg }]}>
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingBottom: 112 + insets.bottom }}
+        contentContainerStyle={{ paddingBottom: 24 }}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -440,7 +440,7 @@ export const HomeScreen: React.FC = () => {
           >
             <View style={styles.wisdomHeader}>
               <View style={[styles.wisdomBadge, { backgroundColor: colors.goldSoft }]}>
-                <Ionicons name="sparkles" size={12} color={colors.goldText} />
+                <MaterialCommunityIcons name="book-open-variant" size={13} color={colors.goldText} />
                 <Text style={[styles.wisdomBadgeText, { color: colors.goldText }]}>
                   Kun hikmati
                 </Text>
