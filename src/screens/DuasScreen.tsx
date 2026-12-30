@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
+  BackHandler,
   FlatList,
   ScrollView,
   Share,
@@ -13,8 +14,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from 'expo-haptics';
 import { Ionicons } from '@expo/vector-icons';
+import { useApp } from '../context/AppContext';
 import { DUAS } from '../data/duas';
-import { formatDateKey } from '../services/prayerApi';
 import { readJSON, STORAGE_KEYS, writeJSON } from '../services/storage';
 import { useTheme } from '../theme/ThemeContext';
 import { DuaCategory, DuaItem } from '../types';
@@ -48,7 +49,7 @@ export const DuasScreen: React.FC<{ embedded?: boolean }> = ({ embedded = false 
   const [progressMap, setProgressMap] = useState<Record<string, number>>({});
   const [fontScale, setFontScale] = useState(1.0);
 
-  const todayKey = useMemo(() => formatDateKey(new Date()), []);
+  const { todayKey } = useApp();
 
   useEffect(() => {
     readJSON<string[]>(STORAGE_KEYS.DUA_FAVORITES, []).then((saved) => {
@@ -59,12 +60,33 @@ export const DuasScreen: React.FC<{ embedded?: boolean }> = ({ embedded = false 
         setFontScale(saved);
       }
     });
+  }, []);
+
+  useEffect(() => {
+    let active = true;
     readJSON<Record<string, number>>(STORAGE_KEYS.DUA_PROGRESS_PREFIX + todayKey, {}).then(
       (saved) => {
-        if (saved && typeof saved === 'object') setProgressMap(saved);
+        if (!active) return;
+        setProgressMap(saved && typeof saved === 'object' ? saved : {});
       }
     );
+    return () => {
+      active = false;
+    };
   }, [todayKey]);
+
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (spotlightOnlyId !== null || selectedCat !== null || query.trim().length > 0) {
+        setSpotlightOnlyId(null);
+        setSelectedCat(null);
+        setQuery('');
+        return true;
+      }
+      return false;
+    });
+    return () => sub.remove();
+  }, [spotlightOnlyId, selectedCat, query]);
 
   const changeFontScale = (delta: number) => {
     setFontScale((prev) => {
@@ -101,7 +123,7 @@ export const DuasScreen: React.FC<{ embedded?: boolean }> = ({ embedded = false 
   const handleShareDua = async (item: DuaItem) => {
     try {
       await Share.share({
-        message: `${item.title}\n\n${item.arabic}\n\nO‘qilishi:\n${item.transliteration}\n\nMa‘nosi:\n${item.meaning}\n\n— ${item.source} (Mavqit)`,
+        message: `${item.title}\n\n${item.arabic}\n\nO‘qilishi:\n${item.transliteration}\n\nMa’nosi:\n${item.meaning}\n\n— ${item.source} (Mavqit)`,
       });
     } catch {
       // User dismissed share sheet

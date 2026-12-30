@@ -78,7 +78,7 @@ export const CityPickerModal: React.FC<CityPickerModalProps> = ({
       onSelect(res.city);
       onClose();
     } else {
-      setGpsError(res.error || "Joylashuvni aniqlab bo'lmadi.");
+      setGpsError(res.error || "Joylashuvni aniqlab bo‘lmadi.");
     }
   };
 

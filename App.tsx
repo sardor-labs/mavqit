@@ -7,7 +7,6 @@ import { ErrorBoundary } from './src/components/ErrorBoundary';
 import { GlassSplashOverlay } from './src/components/GlassSplashOverlay';
 import { AppProvider } from './src/context/AppContext';
 import { AppNavigator } from './src/navigation/AppNavigator';
-import { setupAlarmResponseListener } from './src/services/notifications';
 import { checkAndApplySilentUpdate } from './src/services/otaUpdates';
 import { ThemeProvider, useTheme } from './src/theme/ThemeContext';
 
@@ -18,7 +17,6 @@ const AppContent: React.FC = () => {
   useEffect(() => {
     lastCheckRef.current = Date.now();
     void checkAndApplySilentUpdate(true);
-    const removeAlarmListener = setupAlarmResponseListener();
 
     const sub = AppState.addEventListener('change', (state) => {
       if (state === 'active' && Date.now() - lastCheckRef.current > 2 * 60 * 1000) {
@@ -28,7 +26,6 @@ const AppContent: React.FC = () => {
     });
 
     return () => {
-      removeAlarmListener();
       sub.remove();
     };
   }, []);

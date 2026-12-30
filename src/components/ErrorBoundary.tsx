@@ -34,7 +34,7 @@ export class ErrorBoundary extends React.Component<
             </View>
             <Text style={styles.title}>Kutilmagan xatolik yuz berdi</Text>
             <Text style={styles.subtitle}>
-              Ilova ma‘lumotlaringiz xavfsiz saqlangan. Qayta urinish tugmasini bosing.
+              Ilova ma’lumotlaringiz xavfsiz saqlangan. Qayta urinish tugmasini bosing.
             </Text>
             <TouchableOpacity
               activeOpacity={0.82}

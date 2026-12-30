@@ -16,6 +16,7 @@ import {
   getScheduledAlarmSummary,
   requestNotificationPermission,
   schedulePrayerNotifications,
+  setupAlarmResponseListener,
 } from '../services/notifications';
 import { fetchMonthlySchedule, formatDateKey } from '../services/prayerApi';
 import { applyNativeCheckins } from '../services/prayerTracker';
@@ -237,6 +238,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }
     };
     void syncCheckins();
+    const removeNotifListener = setupAlarmResponseListener(() => {
+      if (active) {
+        setCheckinSyncVersion((v) => v + 1);
+      }
+    });
     const intervalId = setInterval(() => {
       if (AppState.currentState === 'active') {
         void syncCheckins();
@@ -249,6 +255,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     });
     return () => {
       active = false;
+      removeNotifListener();
       clearInterval(intervalId);
       sub.remove();
     };

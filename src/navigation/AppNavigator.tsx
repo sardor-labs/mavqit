@@ -158,7 +158,7 @@ const FloatingTabBar: React.FC<BottomTabBarProps> = ({
                   style={[styles.activeLabel, { color: activeColor }]}
                   numberOfLines={1}
                 >
-                  {route.name}
+                  {route.name === "Qur'on" ? 'Qur’on' : route.name}
                 </Text>
               )}
             </TouchableOpacity>

@@ -41,7 +41,7 @@ export const OnboardingPermissionModal: React.FC = () => {
       }
       timerId = setTimeout(() => {
         if (mounted) setVisible(true);
-      }, 500);
+      }, 1150);
     });
 
     return () => {

@@ -699,7 +699,9 @@ export async function cancelTahajjudBackupWaves(dateKey?: string): Promise<void>
   }
 }
 
-export function setupAlarmResponseListener(): () => void {
+export function setupAlarmResponseListener(
+  onCheckinApplied?: () => void
+): () => void {
   if (Platform.OS === 'web') return () => {};
   configureNotifications();
   const sub = Notifications.addNotificationResponseReceivedListener((response) => {
@@ -714,7 +716,9 @@ export function setupAlarmResponseListener(): () => void {
       const prayerKey = typeof data?.prayerKey === 'string' ? data.prayerKey : '';
       const status = actionId === CHECKIN_YES_ACTION_ID ? 'yes' : 'no';
       if (dateKey && prayerKey) {
-        void applyNativeCheckins([{ dateKey, prayerKey, status }]);
+        void applyNativeCheckins([{ dateKey, prayerKey, status }]).then((changed) => {
+          if (changed) onCheckinApplied?.();
+        });
       }
       void Notifications.dismissNotificationAsync(req.identifier).catch(() => {});
       return;

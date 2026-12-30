@@ -2,6 +2,7 @@ import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from '
 import {
   ActivityIndicator,
   Alert,
+  BackHandler,
   FlatList,
   Share,
   StyleSheet,
@@ -941,6 +942,21 @@ export const QuranScreen: React.FC = () => {
     [useLightPaper, colors.bg, colors.border]
   );
 
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (selectedSurah !== null) {
+        setSelectedSurah(null);
+        return true;
+      }
+      if (section === 'muallim') {
+        setSection('quran');
+        return true;
+      }
+      return false;
+    });
+    return () => sub.remove();
+  }, [selectedSurah, section]);
+
   const openSurah = useCallback(async (surah: SurahMeta, scrollToAyah?: number) => {
     setSelectedSurah(surah);
     setSelectedKitobAyahNum(null);
@@ -960,7 +976,7 @@ export const QuranScreen: React.FC = () => {
         }, 250);
       }
     } catch {
-      setError("Surani yuklab bo'lmadi. Internet aloqasini tekshiring.");
+      setError("Surani yuklab bo‘lmadi. Internet aloqasini tekshiring.");
     } finally {
       setLoading(false);
     }

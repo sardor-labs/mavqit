@@ -83,6 +83,8 @@ export const MuallimiSoniyPanel: React.FC = () => {
 
   // Audio playback state (single shared expo-audio player)
   const audioRef = useRef<AudioPlayer | null>(null);
+  const audioGenRef = useRef(0);
+  const audioModeReadyRef = useRef(false);
   const [audioKey, setAudioKey] = useState<string | null>(null);
   const [audioLoading, setAudioLoading] = useState(false);
 
@@ -116,7 +118,17 @@ export const MuallimiSoniyPanel: React.FC = () => {
     };
   }, []);
 
+  const ensureAudioMode = useCallback(async () => {
+    if (audioModeReadyRef.current) return;
+    await setAudioModeAsync({
+      playsInSilentMode: true,
+      shouldPlayInBackground: false,
+    });
+    audioModeReadyRef.current = true;
+  }, []);
+
   const stopAudio = useCallback(() => {
+    audioGenRef.current += 1;
     const p = audioRef.current;
     audioRef.current = null;
     if (p) {
@@ -151,13 +163,12 @@ export const MuallimiSoniyPanel: React.FC = () => {
       if (!isSafeHttpsUrl(url, ['cdn.islamic.network'])) return;
 
       stopAudio();
+      const gen = ++audioGenRef.current;
       setAudioKey(key);
       setAudioLoading(true);
       try {
-        await setAudioModeAsync({
-          playsInSilentMode: true,
-          shouldPlayInBackground: false,
-        });
+        await ensureAudioMode();
+        if (gen !== audioGenRef.current) return;
         const player = createAudioPlayer(url, { updateInterval: 300 });
         audioRef.current = player;
         player.addListener('playbackStatusUpdate', (status) => {
@@ -173,10 +184,12 @@ export const MuallimiSoniyPanel: React.FC = () => {
         player.volume = 1.0;
         player.play();
       } catch {
-        stopAudio();
+        if (gen === audioGenRef.current) {
+          stopAudio();
+        }
       }
     },
-    [audioKey, stopAudio]
+    [audioKey, stopAudio, ensureAudioMode]
   );
 
   const handlePlayLetterAudio = useCallback(
@@ -185,13 +198,12 @@ export const MuallimiSoniyPanel: React.FC = () => {
       if (!asset) return;
       const key = `letter-${letterId}`;
       stopAudio();
+      const gen = ++audioGenRef.current;
       setAudioKey(key);
       setAudioLoading(false);
       try {
-        await setAudioModeAsync({
-          playsInSilentMode: true,
-          shouldPlayInBackground: false,
-        });
+        await ensureAudioMode();
+        if (gen !== audioGenRef.current) return;
         const player = createAudioPlayer(asset, { updateInterval: 200 });
         audioRef.current = player;
         player.addListener('playbackStatusUpdate', (status) => {
@@ -203,10 +215,12 @@ export const MuallimiSoniyPanel: React.FC = () => {
         player.volume = 1.0;
         player.play();
       } catch {
-        stopAudio();
+        if (gen === audioGenRef.current) {
+          stopAudio();
+        }
       }
     },
-    [stopAudio]
+    [stopAudio, ensureAudioMode]
   );
 
   // Auto-play letter pronunciation when an audio-listening quiz question appears
