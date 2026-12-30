@@ -194,7 +194,8 @@ class MavqitAlarmService : Service() {
         startForeground(NOTIF_ID_ACTIVE, notification)
       }
     } catch (e: Exception) {
-      Log.e(TAG, "startForeground failed: ${e.message}", e)
+      Log.e(TAG, "startForeground failed, posting direct tray notification fallback: ${e.message}", e)
+      postTrayNotification(id, title, body, mode)
     }
 
     if (isFullScreen) {
