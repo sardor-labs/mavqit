@@ -39,6 +39,50 @@ jobs:
       - name: Generate Android project (Expo prebuild)
         run: npx expo prebuild --platform android --non-interactive
 
+      - name: Configure Android Release Signing
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -z "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "Release keystore secrets not configured yet — falling back to default signing."
+            exit 0
+          fi
+          if [ -z "$ANDROID_KEYSTORE_PASSWORD" ] || [ -z "$ANDROID_KEY_ALIAS" ] || [ -z "$ANDROID_KEY_PASSWORD" ]; then
+            echo "::error::Incomplete Android release signing secrets."
+            exit 1
+          fi
+          echo "$ANDROID_KEYSTORE_BASE64" | tr -d '\r\n ' | base64 -d > android/app/mavqit-release.keystore
+          keytool -list -keystore android/app/mavqit-release.keystore -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >/dev/null
+          {
+            echo ""
+            echo "MAVQIT_UPLOAD_STORE_FILE=mavqit-release.keystore"
+            echo "MAVQIT_UPLOAD_STORE_PASSWORD=$ANDROID_KEYSTORE_PASSWORD"
+            echo "MAVQIT_UPLOAD_KEY_ALIAS=$ANDROID_KEY_ALIAS"
+            echo "MAVQIT_UPLOAD_KEY_PASSWORD=$ANDROID_KEY_PASSWORD"
+          } >> android/gradle.properties
+          node -e '
+            const fs = require("fs");
+            const p = "android/app/build.gradle";
+            let src = fs.readFileSync(p, "utf8");
+            const sigBlock = `signingConfigs {\n        release {\n            storeFile file(MAVQIT_UPLOAD_STORE_FILE)\n            storePassword MAVQIT_UPLOAD_STORE_PASSWORD\n            keyAlias MAVQIT_UPLOAD_KEY_ALIAS\n            keyPassword MAVQIT_UPLOAD_KEY_PASSWORD\n        }`;
+            if (!src.includes("signingConfigs {")) {
+              console.error("Could not find signingConfigs { in android/app/build.gradle");
+              process.exit(1);
+            }
+            src = src.replace("signingConfigs {", sigBlock);
+            const relRe = /(release\s*\{[\s\S]*?)signingConfig\s+signingConfigs\.debug/;
+            if (!relRe.test(src)) {
+              console.error("Could not find release signingConfig signingConfigs.debug in android/app/build.gradle");
+              process.exit(1);
+            }
+            src = src.replace(relRe, "$1signingConfig signingConfigs.release");
+            fs.writeFileSync(p, src, "utf8");
+            console.log("Patched android/app/build.gradle with release signingConfig.");
+          '
+
       - name: Build Android Release APK (arm64-v8a)
         working-directory: android
         run: |
@@ -47,6 +91,9 @@ jobs:
 
       - name: Copy APK
         run: cp android/app/build/outputs/apk/release/app-release.apk Mavqit.apk
+
+      - name: Verify APK signature
+        run: keytool -printcert -jarfile Mavqit.apk | grep -E "Owner:|Valid from:" || true
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
