@@ -1,0 +1,1177 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mavqit — Aniq namoz vaqtlari, Qur’on va Qibla</title>
+  <meta name="description" content="Mavqit — Islom.uz aniq taqvimi, Tahajjud va Bomdod budilnigi, Qur’on (Madina Mushafi + Yodlash), Muallimi soniy, vidjetlar va Shisha Tasbeh. 100% bepul va reklamasiz." />
+  <meta name="theme-color" content="#041A1D" />
+  <meta property="og:title" content="Mavqit — Aniq namoz vaqtlari, Qur’on va Qibla" />
+  <meta property="og:description" content="Shisha &amp; Nur dizayn, Islom.uz aniqligi, Tahajjud budilnigi, Qur’on Yodlash (Hifz), Muallimi soniy va vidjetlar. Bepul va reklamasiz." />
+  <meta property="og:image" content="./icon.png" />
+  <meta property="og:type" content="website" />
+  <link rel="icon" type="image/png" href="./icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #050507;
+      --deep: #041A1D;
+      --emerald-bg: #0A3B3C;
+      --emerald: #34D399;
+      --emerald-soft: rgba(52, 211, 153, 0.14);
+      --aqua: #99F6E4;
+      --gold: #E5B94C;
+      --gold-light: #F5D780;
+      --gold-soft: rgba(229, 185, 76, 0.14);
+      --glass: rgba(14, 30, 34, 0.62);
+      --glass-border: rgba(153, 246, 228, 0.20);
+      --text: #F8FAFC;
+      --muted: #94A3B8;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+      line-height: 1.55;
+    }
+
+    /* Ambient Shisha & Nur aurora backdrop */
+    .aurora {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background:
+        radial-gradient(circle at 18% 12%, rgba(52, 211, 153, 0.18), transparent 42%),
+        radial-gradient(circle at 82% 18%, rgba(229, 185, 76, 0.14), transparent 38%),
+        radial-gradient(circle at 50% 78%, rgba(10, 59, 60, 0.30), transparent 48%),
+        linear-gradient(180deg, #041619 0%, #050507 42%, #050507 100%);
+    }
+
+    .wrap {
+      position: relative;
+      z-index: 1;
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+
+    /* Floating Shisha Navbar */
+    .nav-outer {
+      position: sticky;
+      top: 14px;
+      z-index: 50;
+      padding: 0 14px;
+      margin-bottom: 24px;
+    }
+    .nav {
+      max-width: 1120px;
+      margin: 0 auto;
+      height: 62px;
+      border-radius: 99px;
+      border: 1px solid var(--glass-border);
+      background: linear-gradient(135deg, rgba(16, 38, 42, 0.82), rgba(7, 15, 18, 0.78));
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 10px 0 12px;
+      box-shadow: 0 16px 38px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--text);
+      font-weight: 800;
+      font-size: 18px;
+      letter-spacing: -0.2px;
+    }
+    .brand img {
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
+      border: 1px solid rgba(153, 246, 228, 0.30);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+    }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 22px;
+    }
+    .nav-links a {
+      color: rgba(248, 250, 252, 0.76);
+      text-decoration: none;
+      font-size: 13.5px;
+      font-weight: 600;
+      transition: color 0.18s;
+    }
+    .nav-links a:hover { color: var(--aqua); }
+    .nav-cta {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 9px 16px;
+      border-radius: 99px;
+      background: linear-gradient(135deg, #6EE7B7, #E5B94C);
+      color: #041315 !important;
+      font-size: 13px !important;
+      font-weight: 800 !important;
+      text-decoration: none;
+      box-shadow: 0 6px 18px rgba(52, 211, 153, 0.25);
+      transition: transform 0.16s, filter 0.16s;
+    }
+    .nav-cta:hover { transform: translateY(-1px); filter: brightness(1.06); }
+
+    /* Hero */
+    .hero {
+      display: grid;
+      grid-template-columns: 1.08fr 0.92fr;
+      gap: 44px;
+      align-items: center;
+      padding: 34px 0 68px;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 14px;
+      border-radius: 99px;
+      background: var(--emerald-soft);
+      border: 1px solid rgba(52, 211, 153, 0.36);
+      color: var(--aqua);
+      font-size: 12.5px;
+      font-weight: 700;
+      margin-bottom: 18px;
+    }
+    .badge-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 99px;
+      background: var(--emerald);
+      box-shadow: 0 0 10px var(--emerald);
+    }
+    h1 {
+      font-size: clamp(32px, 4.4vw, 52px);
+      line-height: 1.12;
+      font-weight: 800;
+      letter-spacing: -0.9px;
+      margin-bottom: 18px;
+    }
+    h1 span {
+      background: linear-gradient(125deg, #99F6E4 0%, #34D399 42%, #F5D780 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .hero-sub {
+      color: #B6C2CF;
+      font-size: 16px;
+      line-height: 1.65;
+      max-width: 530px;
+      margin-bottom: 26px;
+    }
+    .cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 14px 24px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, #6EE7B7 0%, #E5B94C 100%);
+      color: #041315;
+      text-decoration: none;
+      font-size: 15px;
+      font-weight: 800;
+      box-shadow: 0 14px 32px rgba(52, 211, 153, 0.22);
+      transition: transform 0.16s, filter 0.16s;
+    }
+    .btn-primary:hover { transform: translateY(-2px); filter: brightness(1.06); }
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 14px 20px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: var(--text);
+      text-decoration: none;
+      font-size: 14.5px;
+      font-weight: 700;
+      transition: background 0.16s, border-color 0.16s;
+    }
+    .btn-secondary:hover { background: rgba(255, 255, 255, 0.10); border-color: var(--aqua); }
+    .apk-meta {
+      color: var(--muted);
+      font-size: 12.5px;
+      font-weight: 500;
+      margin-bottom: 20px;
+    }
+    .trust-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .trust-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      font-size: 12px;
+      font-weight: 600;
+      color: #CBD5E1;
+    }
+
+    /* Interactive Phone Mockup */
+    .phone-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+    .phone {
+      width: 320px;
+      height: 626px;
+      border-radius: 44px;
+      background: #050507;
+      border: 2px solid rgba(229, 185, 76, 0.34);
+      box-shadow:
+        0 30px 70px rgba(0, 0, 0, 0.72),
+        0 0 60px rgba(52, 211, 153, 0.12),
+        inset 0 0 0 6px #0C0E12;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .phone-status {
+      position: relative;
+      z-index: 4;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 24px 6px;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: rgba(255, 255, 255, 0.92);
+    }
+    .phone-notch {
+      width: 72px;
+      height: 18px;
+      border-radius: 99px;
+      background: #000;
+    }
+    .phone-views {
+      flex: 1;
+      position: relative;
+      overflow-y: auto;
+      scrollbar-width: none;
+      padding-bottom: 84px;
+    }
+    .phone-views::-webkit-scrollbar { display: none; }
+    .pview { display: none; }
+    .pview.active { display: block; animation: fadeUp 0.24s ease; }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Namoz view inside phone */
+    .sky-hero {
+      padding: 8px 14px 12px;
+      margin-top: -40px;
+      padding-top: 44px;
+      position: relative;
+      transition: background 0.45s ease;
+      background: linear-gradient(180deg, #10427A 0%, #2773B8 46%, #74B9E2 82%, #050507 100%);
+    }
+    .sky-hero[data-sky="fajr"] {
+      background: linear-gradient(180deg, #071026 0%, #19345A 48%, #B58D67 84%, #050507 100%);
+    }
+    .sky-hero[data-sky="dhuhr"] {
+      background: linear-gradient(180deg, #10427A 0%, #2773B8 46%, #74B9E2 82%, #050507 100%);
+    }
+    .sky-hero[data-sky="maghrib"] {
+      background: linear-gradient(180deg, #1E183B 0%, #6A3352 44%, #D97941 82%, #050507 100%);
+    }
+    .sky-hero[data-sky="isha"] {
+      background: linear-gradient(180deg, #040814 0%, #0D1B34 52%, #192E4E 84%, #050507 100%);
+    }
+    .sky-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 4px;
+    }
+    .sky-brand {
+      font-size: 13px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .sky-brand-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--gold);
+      box-shadow: 0 0 8px var(--gold);
+    }
+    .sky-pills {
+      display: flex;
+      gap: 4px;
+    }
+    .sky-pill {
+      font-size: 9px;
+      font-weight: 700;
+      padding: 3px 6px;
+      border-radius: 99px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      background: rgba(0, 0, 0, 0.26);
+      color: rgba(255, 255, 255, 0.85);
+      cursor: pointer;
+    }
+    .sky-pill.active {
+      background: rgba(229, 185, 76, 0.28);
+      border-color: var(--gold-light);
+      color: #FFFBEB;
+    }
+    .dial-wrap {
+      position: relative;
+      width: 214px;
+      height: 214px;
+      margin: 2px auto 4px;
+    }
+    .dial-center {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+    .dial-label {
+      font-size: 9.5px;
+      font-weight: 800;
+      color: var(--gold-light);
+      letter-spacing: 0.7px;
+    }
+    .dial-timer {
+      font-size: 27px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.5px;
+      margin: 2px 0 4px;
+    }
+    .dial-city {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 99px;
+      background: rgba(5, 10, 14, 0.56);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+    }
+    .sky-date {
+      text-align: center;
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--gold-light);
+      margin-top: 2px;
+    }
+    .sky-date span { color: rgba(255, 255, 255, 0.78); font-weight: 500; }
+
+    .pbody { padding: 8px 14px 0; }
+    .ci-card {
+      background: linear-gradient(135deg, rgba(13, 32, 36, 0.96), rgba(8, 19, 22, 0.96));
+      border: 1px solid rgba(52, 211, 153, 0.35);
+      border-radius: 14px;
+      padding: 9px 10px;
+      margin-bottom: 8px;
+    }
+    .ci-title { font-size: 11px; font-weight: 800; }
+    .ci-sub { font-size: 9.5px; color: var(--muted); margin-top: 1px; }
+    .ci-btns {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-top: 7px;
+    }
+    .ci-btn {
+      border-radius: 9px;
+      padding: 5px;
+      font-size: 10.5px;
+      font-weight: 800;
+      text-align: center;
+      cursor: pointer;
+      border: 1px solid;
+      transition: transform 0.1s;
+    }
+    .ci-btn:active { transform: scale(0.96); }
+    .ci-yes { background: #065F46; border-color: #34D399; color: #fff; }
+    .ci-no { background: #2A190C; border-color: #F59E0B; color: #FDE68A; }
+
+    .prow {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 7.5px 10px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(255, 255, 255, 0.03);
+      margin-bottom: 5px;
+      font-size: 11.5px;
+    }
+    .prow.next {
+      border-color: rgba(229, 185, 76, 0.55);
+      background: rgba(229, 185, 76, 0.10);
+    }
+    .prow.done {
+      border-color: rgba(52, 211, 153, 0.35);
+      background: rgba(52, 211, 153, 0.08);
+    }
+    .prow-left { display: flex; align-items: center; gap: 7px; font-weight: 700; }
+    .prow-dot { width: 7px; height: 7px; border-radius: 99px; background: rgba(255,255,255,0.28); }
+    .prow.next .prow-dot { background: var(--gold); box-shadow: 0 0 6px var(--gold); }
+    .prow.done .prow-dot { background: var(--emerald); }
+    .prow-time { font-variant-numeric: tabular-nums; font-weight: 800; color: var(--gold-light); }
+
+    /* Qur'on view inside phone */
+    .q-pad { padding: 8px 14px 0; }
+    .q-head { font-size: 15px; font-weight: 800; margin-bottom: 2px; }
+    .q-sub { font-size: 10px; color: var(--muted); margin-bottom: 10px; }
+    .seg3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+      padding: 3px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      margin-bottom: 10px;
+    }
+    .seg-btn {
+      font-size: 10.5px;
+      font-weight: 800;
+      padding: 6px 4px;
+      border-radius: 9px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .seg-btn.active {
+      background: rgba(229, 185, 76, 0.16);
+      border-color: var(--gold);
+      color: var(--gold-light);
+    }
+    .seg-btn.hifz.active {
+      background: rgba(52, 211, 153, 0.16);
+      border-color: var(--emerald);
+      color: var(--emerald);
+    }
+    .q-card {
+      border-radius: 16px;
+      border: 1px solid rgba(229, 185, 76, 0.25);
+      background: #090A0E;
+      padding: 13px;
+      margin-bottom: 9px;
+    }
+    .ar {
+      font-family: 'Amiri', serif;
+      direction: rtl;
+      text-align: right;
+      font-size: 21px;
+      line-height: 1.95;
+      color: #FAFAFA;
+    }
+    .ar-trans {
+      font-size: 11px;
+      color: #B4B4BC;
+      margin-top: 8px;
+      line-height: 1.45;
+    }
+    .peek-box {
+      margin-top: 6px;
+      border: 1px dashed rgba(52, 211, 153, 0.45);
+      background: rgba(52, 211, 153, 0.08);
+      border-radius: 12px;
+      padding: 14px 10px;
+      text-align: center;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--aqua);
+      cursor: pointer;
+    }
+    .q-muallim {
+      border-radius: 14px;
+      border: 1px solid rgba(153, 246, 228, 0.25);
+      background: linear-gradient(135deg, rgba(16, 40, 44, 0.8), rgba(8, 18, 22, 0.8));
+      padding: 11px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .q-muallim-ar { font-family: 'Amiri', serif; font-size: 24px; color: var(--gold-light); line-height: 1; }
+
+    /* Widget view inside phone */
+    .w-pad { padding: 12px 14px 0; }
+    .w-label { font-size: 9.5px; font-weight: 800; letter-spacing: 0.7px; color: var(--muted); margin: 8px 0 6px; text-transform: uppercase; }
+    .w-card {
+      border-radius: 20px;
+      border: 1px solid rgba(229, 185, 76, 0.45);
+      background: #07080B;
+      padding: 13px;
+      margin-bottom: 12px;
+    }
+    .w-41-top { display: flex; align-items: center; justify-content: space-between; }
+    .w-41-pill {
+      border: 1px solid var(--emerald);
+      background: rgba(52, 211, 153, 0.14);
+      color: var(--aqua);
+      font-size: 11px;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 99px;
+      font-variant-numeric: tabular-nums;
+    }
+    .w-line { height: 4px; border-radius: 99px; background: rgba(255,255,255,0.12); margin: 10px 0 8px; overflow: hidden; }
+    .w-line > i { display: block; width: 62%; height: 100%; background: linear-gradient(90deg, var(--emerald), var(--gold)); }
+    .w-grid6 {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 3px;
+      margin-top: 10px;
+      text-align: center;
+      font-size: 8.5px;
+      color: var(--muted);
+    }
+    .w-grid6 strong { display: block; color: #fff; font-size: 9.5px; margin-top: 2px; font-variant-numeric: tabular-nums; }
+    .w-grid6 .on {
+      border: 1px solid var(--emerald);
+      background: rgba(52, 211, 153, 0.12);
+      border-radius: 8px;
+      padding: 3px 0;
+      color: var(--aqua);
+    }
+
+    /* Tasbih view inside phone */
+    .t-pad { padding: 14px 14px 0; text-align: center; }
+    .t-ar { font-family: 'Amiri', serif; font-size: 26px; color: var(--gold-light); margin: 6px 0 2px; }
+    .t-uz { font-size: 12px; color: var(--aqua); font-weight: 700; margin-bottom: 16px; }
+    .t-orb {
+      width: 176px;
+      height: 176px;
+      border-radius: 50%;
+      margin: 0 auto 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+      background: radial-gradient(circle at 35% 28%, rgba(153, 246, 228, 0.34), rgba(10, 59, 60, 0.72) 55%, rgba(4, 16, 19, 0.96) 100%);
+      border: 1.5px solid rgba(153, 246, 228, 0.45);
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55), inset 0 1px 12px rgba(255, 255, 255, 0.25);
+      transition: transform 0.08s ease;
+    }
+    .t-orb:active { transform: scale(0.95); }
+    .t-count { font-size: 46px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1; }
+    .t-goal { font-size: 12px; color: var(--aqua); margin-top: 6px; font-weight: 700; }
+    .t-reset {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 99px;
+      padding: 6px 14px;
+      cursor: pointer;
+    }
+
+    /* Phone bottom floating Shisha tab bar */
+    .phone-tabs {
+      position: absolute;
+      left: 12px;
+      right: 12px;
+      bottom: 12px;
+      height: 52px;
+      border-radius: 26px;
+      border: 1px solid rgba(153, 246, 228, 0.26);
+      background: linear-gradient(135deg, rgba(18, 40, 44, 0.90), rgba(8, 17, 20, 0.88));
+      backdrop-filter: blur(14px);
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      padding: 0 6px;
+      z-index: 6;
+    }
+    .ptab {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: rgba(255, 255, 255, 0.58);
+      padding: 8px 11px;
+      border-radius: 18px;
+      border: 1px solid transparent;
+      background: transparent;
+      cursor: pointer;
+      transition: all 0.16s;
+    }
+    .ptab.active {
+      color: var(--aqua);
+      background: rgba(52, 211, 153, 0.18);
+      border-color: rgba(153, 246, 228, 0.36);
+    }
+    .phone-hint {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    /* Sections */
+    .section { padding: 54px 0; }
+    .sec-kicker {
+      color: var(--aqua);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+    .sec-title {
+      font-size: clamp(26px, 3vw, 36px);
+      font-weight: 800;
+      letter-spacing: -0.6px;
+      margin-bottom: 28px;
+    }
+
+    /* Bento Features Grid */
+    .bento {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+    .bcard {
+      border-radius: 22px;
+      border: 1px solid var(--glass-border);
+      background: linear-gradient(155deg, rgba(16, 36, 40, 0.58), rgba(7, 13, 16, 0.72));
+      backdrop-filter: blur(12px);
+      padding: 22px;
+      transition: transform 0.2s, border-color 0.2s;
+    }
+    .bcard:hover { transform: translateY(-3px); border-color: rgba(229, 185, 76, 0.45); }
+    .bicon {
+      width: 44px;
+      height: 44px;
+      border-radius: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      margin-bottom: 14px;
+      background: var(--emerald-soft);
+      border: 1px solid rgba(52, 211, 153, 0.30);
+    }
+    .bicon.gold {
+      background: var(--gold-soft);
+      border-color: rgba(229, 185, 76, 0.35);
+    }
+    .bcard h3 { font-size: 16.5px; font-weight: 800; margin-bottom: 7px; }
+    .bcard p { font-size: 13.5px; color: var(--muted); line-height: 1.6; }
+
+    /* Install Steps */
+    .steps {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+    .step-card {
+      border-radius: 20px;
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      background: rgba(255, 255, 255, 0.03);
+      padding: 22px;
+    }
+    .step-num {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--gold-soft);
+      border: 1px solid rgba(229, 185, 76, 0.42);
+      color: var(--gold-light);
+      font-weight: 800;
+      font-size: 14px;
+      margin-bottom: 12px;
+    }
+    .step-card h3 { font-size: 15.5px; font-weight: 800; margin-bottom: 6px; }
+    .step-card p { font-size: 13.5px; color: var(--muted); line-height: 1.55; }
+
+    /* CTA Banner */
+    .cta-box {
+      margin: 26px 0 40px;
+      border-radius: 26px;
+      border: 1px solid rgba(229, 185, 76, 0.34);
+      background: linear-gradient(135deg, rgba(10, 59, 60, 0.62), rgba(7, 15, 18, 0.90));
+      padding: 36px 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      flex-wrap: wrap;
+    }
+    .cta-box h2 { font-size: 26px; font-weight: 800; margin-bottom: 6px; }
+    .cta-box p { color: #B6C2CF; font-size: 14.5px; }
+
+    /* Footer */
+    footer {
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      padding: 26px 0 42px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 14px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+    .footer-links { display: flex; gap: 18px; flex-wrap: wrap; }
+    .footer-links a { color: #CBD5E1; text-decoration: none; font-weight: 600; }
+    .footer-links a:hover { color: var(--aqua); }
+
+    @media (max-width: 900px) {
+      .hero { grid-template-columns: 1fr; text-align: center; gap: 38px; padding-top: 16px; }
+      .hero-sub { margin: 0 auto 24px; }
+      .cta-row, .trust-row { justify-content: center; }
+      .bento, .steps { grid-template-columns: 1fr 1fr; }
+      .nav-links a:not(.nav-cta) { display: none; }
+    }
+    @media (max-width: 600px) {
+      .bento, .steps { grid-template-columns: 1fr; }
+      .cta-box { padding: 26px 20px; }
+      .phone { width: 300px; height: 604px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="aurora"></div>
+
+  <div class="nav-outer">
+    <nav class="nav">
+      <a class="brand" href="./index.html">
+        <img src="./icon.png" alt="Mavqit" />
+        <span>Mavqit</span>
+      </a>
+      <div class="nav-links">
+        <a href="#imkoniyatlar">Imkoniyatlar</a>
+        <a href="#ornatish">O‘rnatish</a>
+        <a href="./privacy.html">Maxfiylik</a>
+        <a class="nav-cta" href="https://github.com/sardor-labs/mavqit/releases/download/latest/Mavqit.apk">Yuklab olish</a>
+      </div>
+    </nav>
+  </div>
+
+  <main class="wrap">
+    <!-- Hero -->
+    <section class="hero">
+      <div>
+        <div class="badge"><span class="badge-dot"></span> v1.0 · Android · 100% Bepul va Reklamasiz</div>
+        <h1>Aniq namoz vaqtlari, Qur’on va Qibla — <span>bir ilovada</span></h1>
+        <p class="hero-sub">
+          Islom.uz taqvimi bilan bir xil aniqlik, Tahajjud va Bomdod budilnigi, Madina Mushafi va <strong>Yodlash (Hifz)</strong> rejimi, <strong>Muallimi soniy</strong> darsligi hamda chiroyli vidjetlar — <strong>Shisha &amp; Nur</strong> dizaynida.
+        </p>
+
+        <div class="cta-row">
+          <a class="btn-primary" href="https://github.com/sardor-labs/mavqit/releases/download/latest/Mavqit.apk">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Mavqit.apk yuklab olish
+          </a>
+          <a class="btn-secondary" href="#imkoniyatlar">Imkoniyatlarni ko‘rish</a>
+        </div>
+
+        <p class="apk-meta" id="apkMeta">Android 8.0+ · ~32 MB · Rasmiy imzolangan</p>
+
+        <div class="trust-row">
+          <span class="trust-chip">✓ 0% reklama</span>
+          <span class="trust-chip">✓ Oflayn ishlaydi</span>
+          <span class="trust-chip">✓ Rasmiy imzolangan</span>
+        </div>
+      </div>
+
+      <!-- Interactive App Preview -->
+      <div class="phone-stage">
+        <div class="phone" aria-label="Mavqit ilovasi jonli namunasi">
+          <div class="phone-status">
+            <span id="statusClock">12:28</span>
+            <span class="phone-notch"></span>
+            <span>5G</span>
+          </div>
+
+          <div class="phone-views">
+            <!-- View 1: Namoz -->
+            <div class="pview active" id="view-namoz">
+              <div class="sky-hero" id="skyHero" data-sky="dhuhr">
+                <div class="sky-top">
+                  <div class="sky-brand"><span class="sky-brand-dot"></span> Mavqit</div>
+                  <div class="sky-pills">
+                    <button class="sky-pill" data-sky="fajr">Tong</button>
+                    <button class="sky-pill active" data-sky="dhuhr">Kunduz</button>
+                    <button class="sky-pill" data-sky="maghrib">Shom</button>
+                    <button class="sky-pill" data-sky="isha">Tun</button>
+                  </div>
+                </div>
+
+                <div class="dial-wrap">
+                  <svg viewBox="0 0 220 220" width="214" height="214">
+                    <circle cx="110" cy="110" r="96" fill="rgba(5,10,14,0.34)" stroke="rgba(245,215,128,0.42)" stroke-width="1.2" />
+                    <circle cx="110" cy="110" r="82" fill="none" stroke="rgba(255,255,255,0.16)" stroke-width="5" />
+                    <circle cx="110" cy="110" r="82" fill="none" stroke="#F5D780" stroke-width="5" stroke-dasharray="310 520" stroke-linecap="round" transform="rotate(-90 110 110)" />
+                    <circle cx="110" cy="110" r="71" fill="none" stroke="rgba(153,246,228,0.22)" stroke-width="1" />
+                    <circle cx="170" cy="52" r="5" fill="#FFFBEB" />
+                    <circle cx="170" cy="52" r="10" fill="rgba(245,215,128,0.28)" />
+                  </svg>
+                  <div class="dial-center">
+                    <div class="dial-label">● ASR · 15:19</div>
+                    <div class="dial-timer" id="liveCountdown">02:14:08</div>
+                    <div class="dial-city">Toshkent ▾</div>
+                  </div>
+                </div>
+
+                <div class="sky-date">18 Rajab 1448 <span>· Toshkent taqvimi</span></div>
+              </div>
+
+              <div class="pbody">
+                <div class="ci-card" id="checkinCard">
+                  <div class="ci-title">Peshin namozini o‘qidingizmi?</div>
+                  <div class="ci-sub">12:28 · Tepadan bildirishnomada ham ishlaydi</div>
+                  <div class="ci-btns">
+                    <button class="ci-btn ci-yes" onclick="markCheckin('yes')">✓ Ha, o‘qidim</button>
+                    <button class="ci-btn ci-no" onclick="markCheckin('no')">✕ Yo‘q</button>
+                  </div>
+                </div>
+
+                <div class="prow done"><span class="prow-left"><i class="prow-dot"></i> Bomdod</span><span class="prow-time">06:01</span></div>
+                <div class="prow" id="peshinRow"><span class="prow-left"><i class="prow-dot"></i> Peshin</span><span class="prow-time">12:28</span></div>
+                <div class="prow next"><span class="prow-left"><i class="prow-dot"></i> Asr</span><span class="prow-time">15:19</span></div>
+                <div class="prow"><span class="prow-left"><i class="prow-dot"></i> Shom</span><span class="prow-time">17:40</span></div>
+                <div class="prow"><span class="prow-left"><i class="prow-dot"></i> Xufton</span><span class="prow-time">19:02</span></div>
+              </div>
+            </div>
+
+            <!-- View 2: Qur'on -->
+            <div class="pview" id="view-quran">
+              <div class="q-pad">
+                <div class="q-head">67. Mulk surasi</div>
+                <div class="q-sub">Makkiy · 30 oyat · Shayx Muhammad Sodiq tarjimasi</div>
+                <div class="seg3">
+                  <button class="seg-btn" data-qmode="kitob">Kitob</button>
+                  <button class="seg-btn active" data-qmode="oyatlar">Oyatlar</button>
+                  <button class="seg-btn hifz" data-qmode="yodlash">Yodlash</button>
+                </div>
+
+                <div class="q-card" id="qCardMain">
+                  <div class="ar">تَبَارَكَ الَّذِي بِيَدِهِ الْمُلْكُ وَهُوَ عَلَىٰ كُلِّ شَيْءٍ قَدِيرٌ ﴿١﴾</div>
+                  <div class="ar-trans" id="qTransText">Qo‘lida barcha mulk bo‘lgan Zot barakotlidir va U barcha narsaga qodirdir.</div>
+                  <div class="peek-box" id="hifzPeekBox" style="display:none;" onclick="togglePeek()">
+                    👁 Oyat yashirilgan · Bosib tekshiring
+                  </div>
+                </div>
+
+                <div class="q-muallim">
+                  <div>
+                    <div style="font-size:12px;font-weight:800;">Muallimi soniy · Tajvid</div>
+                    <div style="font-size:10px;color:var(--muted);margin-top:2px;">28 harf qori audiosi · 10 dars · Mashq</div>
+                  </div>
+                  <div class="q-muallim-ar">ا ب ت</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- View 3: Vidjet -->
+            <div class="pview" id="view-vidjet">
+              <div class="w-pad">
+                <div class="w-label">4×1 Ixcham vidjet</div>
+                <div class="w-card">
+                  <div class="w-41-top">
+                    <div>
+                      <div style="font-size:14px;font-weight:800;">Peshin <span style="color:var(--gold-light);">12:28</span></div>
+                      <div style="font-size:9.5px;color:var(--muted);margin-top:2px;">Toshkent · 18 Rajab</div>
+                    </div>
+                    <div class="w-41-pill">2s 14d</div>
+                  </div>
+                  <div class="w-line"><i></i></div>
+                  <div style="font-size:9.5px;color:var(--muted);display:flex;justify-content:space-between;">
+                    <span>Hozirgi vaqt</span><span>Keyingi: Asr 15:19</span>
+                  </div>
+                </div>
+
+                <div class="w-label">4×2 Shohona vidjet (Halqa)</div>
+                <div class="w-card">
+                  <div class="w-41-top">
+                    <div>
+                      <div style="font-size:12px;font-weight:800;">Toshkent</div>
+                      <div style="font-size:9.5px;color:var(--muted);">18 Rajab · 27 Dek</div>
+                    </div>
+                    <div style="text-align:center;">
+                      <div style="font-size:13px;font-weight:800;">Peshin</div>
+                      <div style="font-size:11px;color:var(--gold-light);font-weight:800;">12:28</div>
+                    </div>
+                    <div class="w-41-pill">2:14</div>
+                  </div>
+                  <div class="w-grid6">
+                    <div>Bom<strong>06:01</strong></div>
+                    <div>Quy<strong>07:23</strong></div>
+                    <div class="on">Pesh<strong>12:28</strong></div>
+                    <div>Asr<strong>15:19</strong></div>
+                    <div>Shom<strong>17:40</strong></div>
+                    <div>Xuf<strong>19:02</strong></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- View 4: Zikr -->
+            <div class="pview" id="view-zikr">
+              <div class="t-pad">
+                <div style="font-size:13px;font-weight:800;color:var(--text);">Shisha Tasbeh</div>
+                <div class="t-ar">سُبْحَانَ اللَّهِ</div>
+                <div class="t-uz">Subhanalloh</div>
+                <div class="t-orb" id="tasbihOrb" onclick="tapTasbih()">
+                  <div class="t-count" id="tasbihCount">0</div>
+                  <div class="t-goal" id="tasbihGoal">/ 33 · bosing</div>
+                </div>
+                <button class="t-reset" onclick="resetTasbih()">Nolga tushirish</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="phone-tabs">
+            <button class="ptab active" data-tab="namoz">Namoz</button>
+            <button class="ptab" data-tab="quran">Qur’on</button>
+            <button class="ptab" data-tab="vidjet">Vidjet</button>
+            <button class="ptab" data-tab="zikr">Zikr</button>
+          </div>
+        </div>
+        <div class="phone-hint">Tugmalarni bosib ko‘ring — jonli namuna ↑</div>
+      </div>
+    </section>
+
+    <!-- Bento Features -->
+    <section class="section" id="imkoniyatlar">
+      <div class="sec-kicker">Imkoniyatlar</div>
+      <h2 class="sec-title">Har kunlik ibodat uchun kerakli hamma narsa</h2>
+      <div class="bento">
+        <div class="bcard">
+          <div class="bicon gold">🕌</div>
+          <h3>Islom.uz aniq taqvimi &amp; Jonli osmon</h3>
+          <p>O‘zbekiston shaharlari uchun aniq vaqtlar va dunyo bo‘ylab GPS qidiruv. Osmon foni kun davomida bomdod, kunduz, shom va tun bo‘yicha jonli o‘zgaradi.</p>
+        </div>
+        <div class="bcard">
+          <div class="bicon">⏰</div>
+          <h3>Tahajjud &amp; Bomdod budilnigi</h3>
+          <p>To‘liq ekranli budilnik, zamonaviy azon va mayin bildirishnoma ovozlari. Namozdan 30 daqiqa o‘tib tepadan <strong>Ha ✓ / Yo‘q</strong> tugmasi bilan nazorat va Qazo hisobi.</p>
+        </div>
+        <div class="bcard">
+          <div class="bicon gold">📖</div>
+          <h3>Qur’on · Yodlash (Hifz) &amp; Xatm</h3>
+          <p>Haqiqiy Madina Mushafi (<code>Uthmanic HAFS</code>) shrifti, 3 rejim (<strong>Kitob | Oyatlar | Yodlash</strong>), A–B takror, yashirib tekshirish va 30 juzlik Xatm rejasi.</p>
+        </div>
+        <div class="bcard">
+          <div class="bicon">🎓</div>
+          <h3>Muallimi soniy &amp; Tajvid</h3>
+          <p>28 arab harfi qori audiosi bilan oflayn ishlaydi. 10 bosqichli darslar, tajvid qoidalari va 4 rejimli dinamik test-mashqlar.</p>
+        </div>
+        <div class="bcard">
+          <div class="bicon gold">📱</div>
+          <h3>4×2 va 4×1 Vidjetlar + Jonli satr</h3>
+          <p>Bosh ekranda qolgan vaqt halqasi va oltin chiziqli vidjetlar, bildirishnoma pardasida esa doimiy jonli namoz satri.</p>
+        </div>
+        <div class="bcard">
+          <div class="bicon">🛡</div>
+          <h3>100% Maxfiylik va Oflayn</h3>
+          <p>Reklama, treker va ro‘yxatdan o‘tish yo‘q. Barcha ma’lumotlaringiz faqat telefoningizda saqlanadi va rasmiy imzo bilan himoyalangan.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Install Steps -->
+    <section class="section" id="ornatish">
+      <div class="sec-kicker">O‘rnatish</div>
+      <h2 class="sec-title">3 oddiy qadamda ishga tushiring</h2>
+      <div class="steps">
+        <div class="step-card">
+          <div class="step-num">1</div>
+          <h3>APK faylini yuklab oling</h3>
+          <p>Yuqoridagi «Mavqit.apk yuklab olish» tugmasini bosing va telefonga saqlang.</p>
+        </div>
+        <div class="step-card">
+          <div class="step-num">2</div>
+          <h3>O‘rnatishga ruxsat bering</h3>
+          <p>Yuklab olingan faylni oching va brauzerga bir marta «Noma’lum ilovalar» dan o‘rnatishga ruxsat bering.</p>
+        </div>
+        <div class="step-card">
+          <div class="step-num">3</div>
+          <h3>Ruxsatlarni yoqing</h3>
+          <p>Birinchi kirishda bildirishnoma va tungi fonda ishlashni yoqsangiz — keyingi barcha yangilanishlar avtomatik keladi.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bottom CTA -->
+    <section class="cta-box">
+      <div>
+        <h2>Mavqit’ni hoziroq sinab ko‘ring</h2>
+        <p>Bepul, reklamasiz va telefoningizga yengil.</p>
+      </div>
+      <a class="btn-primary" href="https://github.com/sardor-labs/mavqit/releases/download/latest/Mavqit.apk">
+        Mavqit.apk yuklab olish
+      </a>
+    </section>
+
+    <footer>
+      <div>© 2026 <strong>Mavqit</strong> · Sardor Labs</div>
+      <div class="footer-links">
+        <a href="./privacy.html">Maxfiylik siyosati</a>
+        <a href="https://github.com/sardor-labs/mavqit/releases/latest">GitHub Releases</a>
+        <a href="https://github.com/sardor-labs/mavqit">Kod (GitHub)</a>
+      </div>
+    </footer>
+  </main>
+
+  <script>
+    // Interactive phone tabs
+    document.querySelectorAll('.ptab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.ptab').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.pview').forEach(v => v.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById('view-' + btn.dataset.tab).classList.add('active');
+      });
+    });
+
+    // Live sky switcher
+    document.querySelectorAll('.sky-pill').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.sky-pill').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById('skyHero').dataset.sky = btn.dataset.sky;
+      });
+    });
+
+    // Live ticking countdown in hero dial
+    let secs = 2 * 3600 + 14 * 60 + 8;
+    setInterval(() => {
+      secs = secs > 0 ? secs - 1 : 2 * 3600 + 14 * 60 + 8;
+      const h = String(Math.floor(secs / 3600)).padStart(2, '0');
+      const m = String(Math.floor((secs % 3600) / 60)).padStart(2, '0');
+      const s = String(secs % 60).padStart(2, '0');
+      document.getElementById('liveCountdown').textContent = `${h}:${m}:${s}`;
+    }, 1000);
+
+    // Interactive check-in card
+    function markCheckin(ans) {
+      const card = document.getElementById('checkinCard');
+      const row = document.getElementById('peshinRow');
+      if (ans === 'yes') {
+        row.classList.add('done');
+        card.innerHTML = '<div class="ci-title" style="color:#34D399;">✓ Peshin belgilandi!</div><div class="ci-sub">Alloh qabul qilsin.</div>';
+      } else {
+        card.innerHTML = '<div class="ci-title" style="color:#FDE68A;">Qazo ro‘yxatiga qo‘shildi</div><div class="ci-sub">Keyinroq o‘qigach belgilashingiz mumkin.</div>';
+      }
+    }
+
+    // Qur'on 3-mode interactive preview
+    let peekOpen = false;
+    document.querySelectorAll('.seg-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.seg-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const mode = btn.dataset.qmode;
+        const trans = document.getElementById('qTransText');
+        const peek = document.getElementById('hifzPeekBox');
+        const ar = document.querySelector('#qCardMain .ar');
+        peekOpen = false;
+        if (mode === 'kitob') {
+          ar.style.display = 'block';
+          ar.style.textAlign = 'justify';
+          trans.style.display = 'none';
+          peek.style.display = 'none';
+        } else if (mode === 'oyatlar') {
+          ar.style.display = 'block';
+          ar.style.textAlign = 'right';
+          trans.style.display = 'block';
+          peek.style.display = 'none';
+        } else {
+          ar.style.display = 'none';
+          trans.style.display = 'none';
+          peek.style.display = 'block';
+          peek.textContent = '👁 Oyat yashirilgan · Bosib tekshiring';
+        }
+      });
+    });
+
+    function togglePeek() {
+      const ar = document.querySelector('#qCardMain .ar');
+      const peek = document.getElementById('hifzPeekBox');
+      peekOpen = !peekOpen;
+      ar.style.display = peekOpen ? 'block' : 'none';
+      peek.textContent = peekOpen ? '🙈 Yana yashirish' : '👁 Oyat yashirilgan · Bosib tekshiring';
+    }
+
+    // Interactive Shisha Tasbih
+    let tCount = 0;
+    let tRounds = 0;
+    function tapTasbih() {
+      tCount++;
+      if (tCount >= 33) {
+        tCount = 0;
+        tRounds++;
+      }
+      document.getElementById('tasbihCount').textContent = tCount;
+      document.getElementById('tasbihGoal').textContent = tRounds > 0 ? `/ 33 · ${tRounds} davr` : '/ 33 · bosing';
+    }
+    function resetTasbih() {
+      tCount = 0;
+      tRounds = 0;
+      document.getElementById('tasbihCount').textContent = '0';
+      document.getElementById('tasbihGoal').textContent = '/ 33 · bosing';
+    }
+
+    // Fetch live APK size & date from GitHub Releases (graceful fallback)
+    fetch('https://api.github.com/repos/sardor-labs/mavqit/releases/latest')
+      .then(r => r.ok ? r.json() : null)
+      .then(data => {
+        if (!data || !Array.isArray(data.assets)) return;
+        const apk = data.assets.find(a => a.name === 'Mavqit.apk');
+        if (!apk) return;
+        const mb = (apk.size / (1024 * 1024)).toFixed(1);
+        const dt = new Date(apk.updated_at).toLocaleDateString('uz-UZ', { day: 'numeric', month: 'short', year: 'numeric' });
+        document.getElementById('apkMeta').textContent = `Android 8.0+ · ${mb} MB · Yangilangan: ${dt} · Rasmiy imzolangan`;
+      })
+      .catch(() => {});
+  </script>
+</body>
+</html>
