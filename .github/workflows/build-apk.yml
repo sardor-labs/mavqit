@@ -50,7 +50,11 @@ jobs:
             echo "Release keystore secrets not configured yet — falling back to default signing."
             exit 0
           fi
-          if [ -z "$ANDROID_KEYSTORE_PASSWORD" ] || [ -z "$ANDROID_KEY_ALIAS" ] || [ -z "$ANDROID_KEY_PASSWORD" ]; then
+          STORE_PASS=$(printf '%s' "$ANDROID_KEYSTORE_PASSWORD" | tr -d '\r\n' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')
+          KEY_PASS=$(printf '%s' "$ANDROID_KEY_PASSWORD" | tr -d '\r\n' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')
+          KEY_ALIAS=$(printf '%s' "$ANDROID_KEY_ALIAS" | tr -d '\r\n' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')
+          export STORE_PASS KEY_PASS KEY_ALIAS
+          if [ -z "$STORE_PASS" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_PASS" ]; then
             echo "::error::Incomplete Android release signing secrets."
             exit 1
           fi
@@ -58,16 +62,32 @@ jobs:
             echo "::error::ANDROID_KEYSTORE_BASE64 base64 decode failed (len=${#ANDROID_KEYSTORE_BASE64})."
             exit 1
           fi
-          KT_OUT=$(keytool -list -keystore android/app/mavqit-release.keystore -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" 2>&1) || {
-            echo "::error::keytool verification failed (ks_bytes=$(wc -c < android/app/mavqit-release.keystore)): $KT_OUT"
-            exit 1
-          }
+          if ! KT_OUT=$(keytool -list -keystore android/app/mavqit-release.keystore -storepass "$STORE_PASS" -alias "$KEY_ALIAS" 2>&1); then
+            if openssl pkcs12 -in android/app/mavqit-release.keystore -noout -passin env:STORE_PASS 2>/dev/null; then
+              echo "::notice::Re-wrapping OpenSSL 3 PKCS12 keystore for JDK 17 keytool compatibility."
+              TMP_PEM=$(mktemp)
+              trap 'rm -f "$TMP_PEM"' EXIT
+              openssl pkcs12 -in android/app/mavqit-release.keystore -nodes -passin env:STORE_PASS -out "$TMP_PEM"
+              openssl pkcs12 -export -in "$TMP_PEM" -out android/app/mavqit-release.keystore -name "$KEY_ALIAS" -keypbe PBE-SHA1-3DES -certpbe PBE-SHA1-3DES -macalg sha1 -passout env:STORE_PASS
+              rm -f "$TMP_PEM"
+              KT_OUT=$(keytool -list -keystore android/app/mavqit-release.keystore -storepass "$STORE_PASS" -alias "$KEY_ALIAS" 2>&1) || {
+                echo "::error::keytool still failed after re-wrap (alias_len=${#KEY_ALIAS}, keypass_eq_storepass=$([ "$KEY_PASS" = "$STORE_PASS" ] && echo yes || echo no)): $KT_OUT"
+                exit 1
+              }
+            else
+              echo "::error::ANDROID_KEYSTORE_PASSWORD does not match keystore (len=${#STORE_PASS}, expected=24)."
+              exit 1
+            fi
+          fi
+          if [ "$KEY_PASS" != "$STORE_PASS" ]; then
+            echo "::warning::ANDROID_KEY_PASSWORD differs from ANDROID_KEYSTORE_PASSWORD (len=${#KEY_PASS}, store_len=${#STORE_PASS})."
+          fi
           {
             echo ""
             echo "MAVQIT_UPLOAD_STORE_FILE=mavqit-release.keystore"
-            echo "MAVQIT_UPLOAD_STORE_PASSWORD=$ANDROID_KEYSTORE_PASSWORD"
-            echo "MAVQIT_UPLOAD_KEY_ALIAS=$ANDROID_KEY_ALIAS"
-            echo "MAVQIT_UPLOAD_KEY_PASSWORD=$ANDROID_KEY_PASSWORD"
+            echo "MAVQIT_UPLOAD_STORE_PASSWORD=$STORE_PASS"
+            echo "MAVQIT_UPLOAD_KEY_ALIAS=$KEY_ALIAS"
+            echo "MAVQIT_UPLOAD_KEY_PASSWORD=$KEY_PASS"
           } >> android/gradle.properties
           node -e '
             const fs = require("fs");
@@ -107,7 +127,10 @@ jobs:
         run: cp android/app/build/outputs/apk/release/app-release.apk Mavqit.apk
 
       - name: Verify APK signature
-        run: keytool -printcert -jarfile Mavqit.apk | grep -E "Owner:|Valid from:" || true
+        run: |
+          SIG_OWNER=$(keytool -printcert -jarfile Mavqit.apk | grep -E "Owner:" | head -n 1 || true)
+          echo "$SIG_OWNER"
+          echo "::notice::APK signature: $SIG_OWNER"
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
