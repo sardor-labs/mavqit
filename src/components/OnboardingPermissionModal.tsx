@@ -17,7 +17,7 @@ import { useTheme } from '../theme/ThemeContext';
 
 export const OnboardingPermissionModal: React.FC = () => {
   const { colors, isDark } = useTheme();
-  const { enableNotifications } = useApp();
+  const { settings, enableNotifications } = useApp();
 
   const [visible, setVisible] = useState(false);
   const [notifGranted, setNotifGranted] = useState(false);
@@ -34,7 +34,11 @@ export const OnboardingPermissionModal: React.FC = () => {
       try {
         const perm = await Notifications.getPermissionsAsync();
         if (mounted) {
-          setNotifGranted(Boolean(perm.granted));
+          const granted = Boolean(perm.granted);
+          setNotifGranted(granted);
+          if (granted && !settings.notificationsEnabled) {
+            void enableNotifications(true);
+          }
         }
       } catch {
         // Leave default false if check fails

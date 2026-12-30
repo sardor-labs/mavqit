@@ -4,6 +4,7 @@ import React, {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react';
 import { AppState, Platform } from 'react-native';
@@ -106,6 +107,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [error, setError] = useState<string | null>(null);
   const [scheduledCount, setScheduledCount] = useState(0);
   const [nextAlarmSummary, setNextAlarmSummary] = useState<string | null>(null);
+  const [appActiveTick, setAppActiveTick] = useState(0);
+  const scheduledCountRef = useRef(0);
+  const lastResumeSyncRef = useRef(0);
+
+  useEffect(() => {
+    scheduledCountRef.current = scheduledCount;
+  }, [scheduledCount]);
   const [cityPickerVisible, setCityPickerVisible] = useState(false);
   const [settingsModalVisible, setSettingsModalVisible] = useState(false);
   const [settingsInitialView, setSettingsInitialView] = useState<SettingsModalView>('main');
@@ -251,6 +259,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const sub = AppState.addEventListener('change', (state) => {
       if (state === 'active') {
         void syncCheckins();
+        if (scheduledCountRef.current === 0 || Date.now() - lastResumeSyncRef.current > 60_000) {
+          lastResumeSyncRef.current = Date.now();
+          setAppActiveTick((t) => t + 1);
+        }
       }
     });
     return () => {
@@ -293,6 +305,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     settings.jumaReminderEnabled,
     settings.fastingReminderEnabled,
     settings.postPrayerCheckEnabled,
+    appActiveTick,
   ]);
 
   // Sync 35-day offline schedule to the native Android 4x2 home screen widget
@@ -347,7 +360,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return () => {
       active = false;
     };
-  }, [hydrated, settings.livePrayerBarEnabled, settings.notificationsEnabled, monthSchedule.length]);
+  }, [hydrated, settings.livePrayerBarEnabled, settings.notificationsEnabled, monthSchedule.length, appActiveTick]);
 
   const setCity = useCallback((nextCity: City) => {
     setCityState(nextCity);
