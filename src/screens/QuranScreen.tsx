@@ -25,6 +25,8 @@ import {
   toArabicIndic,
 } from '../services/quranApi';
 import {
+  HIFZ_REPEAT_OPTIONS,
+  HifzRepeatCount,
   PLAYBACK_SPEEDS,
   quranPlayer,
   QuranPlayerState,
@@ -41,7 +43,7 @@ interface QuranPrefs {
   script: 'latin' | 'cyrillic';
   showTranslation: boolean;
   fontScale: number;
-  viewMode: 'kitob' | 'oyatlar';
+  viewMode: 'kitob' | 'oyatlar' | 'yodlash';
   paperLight: boolean;
 }
 
@@ -118,6 +120,7 @@ function normalizeSearch(s: string): string {
 
 interface SurahRowItemProps {
   item: SurahMeta;
+  memorizedCount?: number;
   surfaceColor: string;
   borderColor: string;
   goldSoftColor: string;
@@ -130,6 +133,7 @@ interface SurahRowItemProps {
 const SurahRowItem = memo<SurahRowItemProps>(
   ({
     item,
+    memorizedCount = 0,
     surfaceColor,
     borderColor,
     goldSoftColor,
@@ -158,9 +162,18 @@ const SurahRowItem = memo<SurahRowItemProps>(
       </View>
       <View style={{ flex: 1, paddingRight: 10 }}>
         <Text style={[styles.surahUzName, { color: textColor }]}>{item.uzName}</Text>
-        <Text style={[styles.surahMeta, { color: textMutedColor }]}>
-          {item.revelationType} · {item.ayahCount} oyat
-        </Text>
+        <View style={styles.surahMetaRow}>
+          <Text style={[styles.surahMeta, { color: textMutedColor }]}>
+            {item.revelationType} · {item.ayahCount} oyat
+          </Text>
+          {memorizedCount > 0 && (
+            <View style={styles.surahHifzBadge}>
+              <Text style={styles.surahHifzBadgeText}>
+                ✓ {memorizedCount}/{item.ayahCount}
+              </Text>
+            </View>
+          )}
+        </View>
       </View>
       <Text style={[styles.surahArabic, { color: goldTextColor }]}>
         {item.arabicName}
@@ -288,6 +301,269 @@ const AyahRowItem = memo<AyahRowItemProps>(
           </Text>
         ) : null}
       </TouchableOpacity>
+    );
+  }
+);
+
+interface HifzAyahRowProps {
+  item: QuranAyah;
+  index: number;
+  surahNumber: number;
+  inRange: boolean;
+  isPlayingThis: boolean;
+  isAudioPlaying: boolean;
+  currentRepeat: number;
+  repeatCount: HifzRepeatCount;
+  isMemorized: boolean;
+  visMode: 'open' | 'first' | 'hide';
+  isRevealed: boolean;
+  script: 'latin' | 'cyrillic';
+  showTranslation: boolean;
+  fontScale: number;
+  palette: ReaderPalette;
+  isDark: boolean;
+  onTogglePlay: (index: number, ayahNumberInSurah: number, isPlayingThis: boolean) => void;
+  onToggleReveal: (ayahNumberInSurah: number) => void;
+  onToggleMemorized: (ayahNumberInSurah: number) => void;
+}
+
+const HifzAyahRow = memo<HifzAyahRowProps>(
+  ({
+    item,
+    index,
+    surahNumber,
+    inRange,
+    isPlayingThis,
+    isAudioPlaying,
+    currentRepeat,
+    repeatCount,
+    isMemorized,
+    visMode,
+    isRevealed,
+    script,
+    showTranslation,
+    fontScale,
+    palette,
+    isDark,
+    onTogglePlay,
+    onToggleReveal,
+    onToggleMemorized,
+  }) => {
+    const cleanArabic = stripLeadingBismillah(item.arabic, surahNumber, item.numberInSurah);
+    const words = cleanArabic.trim().split(/\s+/);
+    const firstWord = words[0] ?? '';
+    const hasMoreWords = words.length > 1;
+    const translation = script === 'latin' ? item.uzLatin : item.uzCyrillic;
+    const arSize = Math.round(27 * fontScale);
+    const arLine = Math.round(54 * fontScale);
+    const emerald = isDark ? '#34D399' : '#059669';
+    const emeraldSoft = isDark ? 'rgba(52, 211, 153, 0.14)' : 'rgba(5, 150, 105, 0.10)';
+    const emeraldBorder = isDark ? 'rgba(52, 211, 153, 0.45)' : 'rgba(5, 150, 105, 0.38)';
+    const maskBg = isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(154, 110, 20, 0.08)';
+    const maskBorder = isDark ? 'rgba(255, 255, 255, 0.16)' : 'rgba(154, 110, 20, 0.28)';
+
+    const showFull = visMode === 'open' || isRevealed;
+
+    const repeatLabel =
+      repeatCount === 0
+        ? `∞ · ${currentRepeat}`
+        : `Takror ${currentRepeat}/${repeatCount}`;
+
+    return (
+      <View
+        style={[
+          styles.ayahCard,
+          {
+            backgroundColor: isPlayingThis
+              ? emeraldSoft
+              : isMemorized
+                ? isDark
+                  ? 'rgba(52, 211, 153, 0.06)'
+                  : 'rgba(5, 150, 105, 0.05)'
+                : palette.pageBg,
+            borderColor: isPlayingThis
+              ? emerald
+              : isMemorized
+                ? emeraldBorder
+                : palette.border,
+            borderWidth: isPlayingThis ? 1.5 : 1,
+            opacity: inRange ? 1 : 0.45,
+          },
+        ]}
+      >
+        <View style={styles.ayahTop}>
+          <View style={styles.hifzHeaderLeft}>
+            <View
+              style={[
+                styles.ayahNumPill,
+                {
+                  backgroundColor: isPlayingThis || isMemorized ? emeraldSoft : palette.badgeBg,
+                },
+              ]}
+            >
+              <Text
+                style={[
+                  styles.ayahNumText,
+                  { color: isPlayingThis || isMemorized ? emerald : palette.gold },
+                ]}
+              >
+                {item.numberInSurah}
+              </Text>
+            </View>
+
+            <TouchableOpacity
+              onPress={() => onTogglePlay(index, item.numberInSurah, isPlayingThis)}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            >
+              <Ionicons
+                name={isPlayingThis && isAudioPlaying ? 'pause-circle' : 'play-circle-outline'}
+                size={24}
+                color={isPlayingThis ? emerald : palette.gold}
+              />
+            </TouchableOpacity>
+
+            {isPlayingThis && (
+              <View
+                style={[
+                  styles.hifzRepeatBadge,
+                  { backgroundColor: emeraldSoft, borderColor: emeraldBorder },
+                ]}
+              >
+                <Ionicons name="repeat" size={11} color={emerald} />
+                <Text style={[styles.hifzRepeatBadgeText, { color: emerald }]}>
+                  {repeatLabel}
+                </Text>
+              </View>
+            )}
+          </View>
+
+          <TouchableOpacity
+            activeOpacity={0.8}
+            onPress={() => onToggleMemorized(item.numberInSurah)}
+            style={[
+              styles.hifzMarkBtn,
+              {
+                backgroundColor: isMemorized ? emerald : 'transparent',
+                borderColor: isMemorized ? emerald : palette.border,
+              },
+            ]}
+          >
+            <Ionicons
+              name={isMemorized ? 'checkmark-circle' : 'ellipse-outline'}
+              size={14}
+              color={isMemorized ? '#050507' : palette.muted}
+            />
+            <Text
+              style={[
+                styles.hifzMarkBtnText,
+                { color: isMemorized ? '#050507' : palette.muted },
+              ]}
+            >
+              {isMemorized ? 'Yodladim' : 'Belgilash'}
+            </Text>
+          </TouchableOpacity>
+        </View>
+
+        {showFull ? (
+          <TouchableOpacity
+            activeOpacity={visMode === 'open' ? 1 : 0.85}
+            disabled={visMode === 'open'}
+            onPress={() => onToggleReveal(item.numberInSurah)}
+          >
+            <Text
+              style={[
+                styles.ayahArabic,
+                {
+                  color: palette.arabic,
+                  fontSize: arSize,
+                  lineHeight: arLine,
+                },
+              ]}
+            >
+              {cleanArabic}{' '}
+              <Text style={[styles.ayahMedallion, { color: palette.gold, fontSize: arSize + 1 }]}>
+                {toArabicIndic(item.numberInSurah)}
+              </Text>
+            </Text>
+
+            {showTranslation && translation ? (
+              <Text
+                style={[
+                  styles.ayahTranslation,
+                  {
+                    color: palette.translation,
+                    fontSize: Math.round(13.5 * fontScale),
+                    lineHeight: Math.round(21 * fontScale),
+                  },
+                ]}
+              >
+                {translation}
+              </Text>
+            ) : null}
+
+            {visMode !== 'open' && isRevealed && (
+              <View style={styles.hifzHideHintRow}>
+                <Ionicons name="eye-off-outline" size={12} color={palette.muted} />
+                <Text style={[styles.hifzHideHintText, { color: palette.muted }]}>
+                  Yashirish
+                </Text>
+              </View>
+            )}
+          </TouchableOpacity>
+        ) : visMode === 'first' ? (
+          <TouchableOpacity
+            activeOpacity={0.82}
+            onPress={() => onToggleReveal(item.numberInSurah)}
+            style={styles.hifzFirstWordWrap}
+          >
+            <Text
+              style={[
+                styles.hifzFirstWordText,
+                {
+                  color: palette.arabic,
+                  fontSize: arSize,
+                  lineHeight: arLine,
+                },
+              ]}
+            >
+              {firstWord}
+            </Text>
+            {hasMoreWords && (
+              <View
+                style={[
+                  styles.hifzMaskPill,
+                  { backgroundColor: maskBg, borderColor: maskBorder },
+                ]}
+              >
+                <Ionicons name="eye-outline" size={14} color={palette.muted} />
+                <Text style={[styles.hifzMaskPillText, { color: palette.muted }]}>
+                  ••••••  Bosib tekshiring
+                </Text>
+              </View>
+            )}
+            <Text style={[styles.ayahMedallion, { color: palette.gold, fontSize: arSize }]}>
+              {toArabicIndic(item.numberInSurah)}
+            </Text>
+          </TouchableOpacity>
+        ) : (
+          <TouchableOpacity
+            activeOpacity={0.82}
+            onPress={() => onToggleReveal(item.numberInSurah)}
+            style={[
+              styles.hifzHiddenBox,
+              { backgroundColor: maskBg, borderColor: maskBorder },
+            ]}
+          >
+            <Ionicons name="eye-outline" size={18} color={palette.muted} />
+            <Text style={[styles.hifzHiddenBoxText, { color: palette.muted }]}>
+              Oyat yashirilgan · Bosib tekshiring
+            </Text>
+            <Text style={[styles.ayahMedallion, { color: palette.gold, fontSize: Math.round(22 * fontScale) }]}>
+              {toArabicIndic(item.numberInSurah)}
+            </Text>
+          </TouchableOpacity>
+        )}
+      </View>
     );
   }
 );
@@ -497,8 +773,14 @@ export const QuranScreen: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [lastRead, setLastRead] = useState<LastRead | null>(null);
   const [bookmarks, setBookmarks] = useState<string[]>([]); // "surah:ayah"
+  const [memorized, setMemorized] = useState<string[]>([]); // "surah:ayah"
   const [showBookmarksOnly, setShowBookmarksOnly] = useState(false);
   const [prefs, setPrefs] = useState<QuranPrefs>(DEFAULT_PREFS);
+  const [hifzRepeat, setHifzRepeat] = useState<HifzRepeatCount>(3);
+  const [hifzVis, setHifzVis] = useState<'open' | 'first' | 'hide'>('first');
+  const [hifzRangeFrom, setHifzRangeFrom] = useState(1);
+  const [hifzRangeTo, setHifzRangeTo] = useState(5);
+  const [hifzRevealed, setHifzRevealed] = useState<Record<number, boolean>>({});
   const [selectedKitobAyahNum, setSelectedKitobAyahNum] = useState<number | null>(null);
   const [playerState, setPlayerState] = useState<QuranPlayerState | null>(null);
   const [khatmModalVisible, setKhatmModalVisible] = useState(false);
@@ -562,15 +844,21 @@ export const QuranScreen: React.FC = () => {
     Promise.all([
       readJSON<LastRead | null>(STORAGE_KEYS.QURAN_LAST_READ, null),
       readJSON<string[]>(STORAGE_KEYS.QURAN_BOOKMARKS, []),
+      readJSON<string[]>(STORAGE_KEYS.QURAN_HIFZ, []),
       readJSON<Partial<QuranPrefs> | null>(STORAGE_KEYS.QURAN_PREFS, null),
       readJSON<{ doneJuz?: number[] } | null>(STORAGE_KEYS.QURAN_KHATM, null),
-    ]).then(([savedLast, savedBm, savedPrefs, savedKhatm]) => {
+    ]).then(([savedLast, savedBm, savedHifz, savedPrefs, savedKhatm]) => {
       if (savedLast && typeof savedLast.surahNumber === 'number') setLastRead(savedLast);
       if (Array.isArray(savedBm)) setBookmarks(savedBm);
+      if (Array.isArray(savedHifz)) setMemorized(savedHifz);
       if (savedKhatm && Array.isArray(savedKhatm.doneJuz)) {
         setKhatmDoneCount(savedKhatm.doneJuz.length);
       }
       if (savedPrefs) {
+        const vm =
+          savedPrefs.viewMode === 'kitob' || savedPrefs.viewMode === 'yodlash'
+            ? savedPrefs.viewMode
+            : 'oyatlar';
         setPrefs({
           script: savedPrefs.script === 'cyrillic' ? 'cyrillic' : 'latin',
           showTranslation:
@@ -581,7 +869,7 @@ export const QuranScreen: React.FC = () => {
             typeof savedPrefs.fontScale === 'number'
               ? Math.max(0.85, Math.min(1.5, savedPrefs.fontScale))
               : 1.0,
-          viewMode: savedPrefs.viewMode === 'kitob' ? 'kitob' : 'oyatlar',
+          viewMode: vm,
           paperLight: typeof savedPrefs.paperLight === 'boolean' ? savedPrefs.paperLight : false,
         });
       }
@@ -593,6 +881,25 @@ export const QuranScreen: React.FC = () => {
       setPlayerState(state);
     });
   }, []);
+
+  useEffect(() => {
+    if (
+      prefs.viewMode === 'yodlash' &&
+      selectedSurah &&
+      playerState?.active &&
+      playerState.surahNumber === selectedSurah.number
+    ) {
+      quranPlayer.setHifzLoop(hifzRepeat, hifzRangeFrom - 1, hifzRangeTo - 1);
+    }
+  }, [
+    prefs.viewMode,
+    selectedSurah?.number,
+    playerState?.active,
+    playerState?.surahNumber,
+    hifzRepeat,
+    hifzRangeFrom,
+    hifzRangeTo,
+  ]);
 
   const updatePrefs = useCallback((partial: Partial<QuranPrefs>) => {
     setPrefs((prev) => {
@@ -637,6 +944,9 @@ export const QuranScreen: React.FC = () => {
   const openSurah = useCallback(async (surah: SurahMeta, scrollToAyah?: number) => {
     setSelectedSurah(surah);
     setSelectedKitobAyahNum(null);
+    setHifzRangeFrom(1);
+    setHifzRangeTo(Math.min(5, surah.ayahCount));
+    setHifzRevealed({});
     setAyahs([]);
     setLoading(true);
     setError(null);
@@ -671,6 +981,62 @@ export const QuranScreen: React.FC = () => {
     });
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
   }, []);
+
+  const toggleMemorized = useCallback((surahNumber: number, ayahNumberInSurah: number) => {
+    const key = `${surahNumber}:${ayahNumberInSurah}`;
+    setMemorized((prev) => {
+      const next = prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key];
+      void writeJSON(STORAGE_KEYS.QURAN_HIFZ, next);
+      return next;
+    });
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+  }, []);
+
+  const handleToggleHifzReveal = useCallback((ayahNumberInSurah: number) => {
+    void Haptics.selectionAsync();
+    setHifzRevealed((prev) => ({
+      ...prev,
+      [ayahNumberInSurah]: !prev[ayahNumberInSurah],
+    }));
+  }, []);
+
+  const handleToggleHifzMemorized = useCallback(
+    (ayahNumberInSurah: number) => {
+      if (!selectedSurah) return;
+      toggleMemorized(selectedSurah.number, ayahNumberInSurah);
+    },
+    [selectedSurah, toggleMemorized]
+  );
+
+  const handleToggleHifzPlayAyah = useCallback(
+    (index: number, ayahNumberInSurah: number, isPlayingThis: boolean) => {
+      if (!selectedSurah) return;
+      saveLastRead(selectedSurah.number, ayahNumberInSurah);
+      if (isPlayingThis) {
+        quranPlayer.togglePlayPause();
+      } else {
+        const inSelectedRange = index >= hifzRangeFrom - 1 && index <= hifzRangeTo - 1;
+        void quranPlayer.playAyah(
+          selectedSurah.number,
+          selectedSurah.uzName,
+          ayahs,
+          index,
+          inSelectedRange
+            ? {
+                repeatCount: hifzRepeat,
+                startIndex: hifzRangeFrom - 1,
+                endIndex: hifzRangeTo - 1,
+              }
+            : {
+                repeatCount: hifzRepeat,
+                startIndex: null,
+                endIndex: null,
+              }
+        );
+      }
+    },
+    [selectedSurah, ayahs, saveLastRead, hifzRepeat, hifzRangeFrom, hifzRangeTo]
+  );
 
   const handleShareAyah = useCallback(
     async (surah: SurahMeta, item: QuranAyah) => {
@@ -769,6 +1135,18 @@ export const QuranScreen: React.FC = () => {
   );
 
   const bookmarkSet = useMemo(() => new Set(bookmarks), [bookmarks]);
+  const memorizedSet = useMemo(() => new Set(memorized), [memorized]);
+  const memorizedCountBySurah = useMemo(() => {
+    const map = new Map<number, number>();
+    for (const key of memorized) {
+      const parts = key.split(':');
+      const surahNum = Number(parts[0]);
+      if (Number.isFinite(surahNum) && surahNum > 0) {
+        map.set(surahNum, (map.get(surahNum) ?? 0) + 1);
+      }
+    }
+    return map;
+  }, [memorized]);
   const mushafPages = useMemo(() => chunkMushafPages(ayahs), [ayahs]);
 
   const filteredSurahs = useMemo(() => {
@@ -838,6 +1216,14 @@ export const QuranScreen: React.FC = () => {
             </Text>
             <Text style={[styles.playerSub, { color: accentText }]}>
               Mishary Alafasy {playerState.buffering ? '· Yuklanmoqda...' : `· ${playerState.ayahNumberInSurah}/${playerState.totalAyahs}`}
+              {playerState.repeatCount === 0
+                ? ` · 🔁 ∞ (${playerState.currentRepeat})`
+                : playerState.repeatCount > 1
+                  ? ` · 🔁 ${playerState.currentRepeat}/${playerState.repeatCount}`
+                  : ''}
+              {playerState.loopStartIndex !== null && playerState.loopEndIndex !== null
+                ? ` (${playerState.loopStartIndex + 1}–${playerState.loopEndIndex + 1})`
+                : ''}
               {sleepOn ? ` · 🌙 ${playerState.sleepTimerMinutes}d` : ''}
             </Text>
           </View>
@@ -1038,8 +1424,22 @@ export const QuranScreen: React.FC = () => {
               disabled={ayahs.length === 0}
               onPress={() => {
                 if (ayahs.length === 0) return;
-                void quranPlayer.playAyah(selectedSurah.number, selectedSurah.uzName, ayahs, 0);
-                saveLastRead(selectedSurah.number, 1);
+                if (prefs.viewMode === 'yodlash') {
+                  const startIdx = Math.max(0, Math.min(ayahs.length - 1, hifzRangeFrom - 1));
+                  const endIdx = Math.max(startIdx, Math.min(ayahs.length - 1, hifzRangeTo - 1));
+                  void quranPlayer.playAyah(
+                    selectedSurah.number,
+                    selectedSurah.uzName,
+                    ayahs,
+                    startIdx,
+                    { repeatCount: hifzRepeat, startIndex: startIdx, endIndex: endIdx }
+                  );
+                  saveLastRead(selectedSurah.number, ayahs[startIdx].numberInSurah);
+                } else {
+                  quranPlayer.clearHifzLoop();
+                  void quranPlayer.playAyah(selectedSurah.number, selectedSurah.uzName, ayahs, 0);
+                  saveLastRead(selectedSurah.number, 1);
+                }
               }}
               style={[styles.listenAllBtn, { backgroundColor: colors.gold }]}
             >
@@ -1048,7 +1448,7 @@ export const QuranScreen: React.FC = () => {
             </TouchableOpacity>
           </View>
 
-          {/* 2-Mode Segmented Control: Kitob (Mushaf) | Oyatlar */}
+          {/* 3-Mode Segmented Control: Kitob | Oyatlar | Yodlash */}
           <View
             style={[
               styles.modeSegment,
@@ -1059,6 +1459,7 @@ export const QuranScreen: React.FC = () => {
               activeOpacity={0.82}
               onPress={() => {
                 void Haptics.selectionAsync();
+                quranPlayer.clearHifzLoop();
                 updatePrefs({ viewMode: 'kitob' });
               }}
               style={[
@@ -1072,10 +1473,11 @@ export const QuranScreen: React.FC = () => {
             >
               <Ionicons
                 name="book-outline"
-                size={15}
+                size={14}
                 color={prefs.viewMode === 'kitob' ? colors.goldText : colors.textMuted}
               />
               <Text
+                numberOfLines={1}
                 style={[
                   styles.modeSegText,
                   { color: prefs.viewMode === 'kitob' ? colors.goldText : colors.textMuted },
@@ -1089,6 +1491,7 @@ export const QuranScreen: React.FC = () => {
               activeOpacity={0.82}
               onPress={() => {
                 void Haptics.selectionAsync();
+                quranPlayer.clearHifzLoop();
                 updatePrefs({ viewMode: 'oyatlar' });
               }}
               style={[
@@ -1102,16 +1505,66 @@ export const QuranScreen: React.FC = () => {
             >
               <Ionicons
                 name="list-outline"
-                size={15}
+                size={14}
                 color={prefs.viewMode === 'oyatlar' ? colors.goldText : colors.textMuted}
               />
               <Text
+                numberOfLines={1}
                 style={[
                   styles.modeSegText,
                   { color: prefs.viewMode === 'oyatlar' ? colors.goldText : colors.textMuted },
                 ]}
               >
                 Oyatlar
+              </Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              activeOpacity={0.82}
+              onPress={() => {
+                void Haptics.selectionAsync();
+                updatePrefs({ viewMode: 'yodlash' });
+                if (playerState?.active && playerState.surahNumber === selectedSurah.number) {
+                  quranPlayer.setHifzLoop(hifzRepeat, hifzRangeFrom - 1, hifzRangeTo - 1);
+                }
+              }}
+              style={[
+                styles.modeSegBtn,
+                prefs.viewMode === 'yodlash' && {
+                  backgroundColor: isDark
+                    ? 'rgba(52, 211, 153, 0.16)'
+                    : 'rgba(5, 150, 105, 0.12)',
+                  borderColor: isDark ? '#34D399' : '#059669',
+                  borderWidth: 1,
+                },
+              ]}
+            >
+              <Ionicons
+                name="repeat-outline"
+                size={14}
+                color={
+                  prefs.viewMode === 'yodlash'
+                    ? isDark
+                      ? '#34D399'
+                      : '#059669'
+                    : colors.textMuted
+                }
+              />
+              <Text
+                numberOfLines={1}
+                style={[
+                  styles.modeSegText,
+                  {
+                    color:
+                      prefs.viewMode === 'yodlash'
+                        ? isDark
+                          ? '#34D399'
+                          : '#059669'
+                        : colors.textMuted,
+                  },
+                ]}
+              >
+                Yodlash
               </Text>
             </TouchableOpacity>
           </View>
@@ -1145,7 +1598,7 @@ export const QuranScreen: React.FC = () => {
                 </Text>
               </TouchableOpacity>
 
-              {prefs.viewMode === 'oyatlar' && (
+              {(prefs.viewMode === 'oyatlar' || prefs.viewMode === 'yodlash') && (
                 <>
                   <TouchableOpacity
                     onPress={() =>
@@ -1202,6 +1655,185 @@ export const QuranScreen: React.FC = () => {
               </TouchableOpacity>
             </View>
           </View>
+
+          {/* Compact Hifz Control Panel */}
+          {prefs.viewMode === 'yodlash' && ayahs.length > 0 && (() => {
+            const emerald = isDark ? '#34D399' : '#059669';
+            const emeraldSoft = isDark
+              ? 'rgba(52, 211, 153, 0.16)'
+              : 'rgba(5, 150, 105, 0.12)';
+            const memorizedInSurah = memorizedCountBySurah.get(selectedSurah.number) ?? 0;
+
+            return (
+              <View
+                style={[
+                  styles.hifzPanel,
+                  {
+                    backgroundColor: isDark
+                      ? 'rgba(10, 26, 22, 0.85)'
+                      : 'rgba(5, 150, 105, 0.05)',
+                    borderColor: isDark
+                      ? 'rgba(52, 211, 153, 0.28)'
+                      : 'rgba(5, 150, 105, 0.22)',
+                  },
+                ]}
+              >
+                {/* Row 1: Takror */}
+                <View style={styles.hifzCtrlRow}>
+                  <Text style={[styles.hifzCtrlLabel, { color: colors.textMuted }]}>Takror</Text>
+                  <View style={styles.hifzChipsWrap}>
+                    {HIFZ_REPEAT_OPTIONS.map((opt) => {
+                      const active = hifzRepeat === opt;
+                      return (
+                        <TouchableOpacity
+                          key={opt}
+                          activeOpacity={0.8}
+                          onPress={() => {
+                            void Haptics.selectionAsync();
+                            setHifzRepeat(opt);
+                          }}
+                          style={[
+                            styles.hifzChip,
+                            {
+                              backgroundColor: active ? emeraldSoft : colors.surface,
+                              borderColor: active ? emerald : colors.border,
+                            },
+                          ]}
+                        >
+                          <Text
+                            style={[
+                              styles.hifzChipText,
+                              { color: active ? emerald : colors.textMuted },
+                            ]}
+                          >
+                            {opt === 0 ? '∞' : `${opt}×`}
+                          </Text>
+                        </TouchableOpacity>
+                      );
+                    })}
+                  </View>
+                </View>
+
+                {/* Row 2: Ko‘rinish */}
+                <View style={styles.hifzCtrlRow}>
+                  <Text style={[styles.hifzCtrlLabel, { color: colors.textMuted }]}>Ko‘rinish</Text>
+                  <View style={styles.hifzChipsWrap}>
+                    {(
+                      [
+                        { key: 'open', label: 'Ochiq' },
+                        { key: 'first', label: 'Bosh so‘z' },
+                        { key: 'hide', label: 'Yashirin' },
+                      ] as const
+                    ).map((opt) => {
+                      const active = hifzVis === opt.key;
+                      return (
+                        <TouchableOpacity
+                          key={opt.key}
+                          activeOpacity={0.8}
+                          onPress={() => {
+                            void Haptics.selectionAsync();
+                            setHifzVis(opt.key);
+                            setHifzRevealed({});
+                          }}
+                          style={[
+                            styles.hifzChip,
+                            {
+                              backgroundColor: active ? emeraldSoft : colors.surface,
+                              borderColor: active ? emerald : colors.border,
+                            },
+                          ]}
+                        >
+                          <Text
+                            style={[
+                              styles.hifzChipText,
+                              { color: active ? emerald : colors.textMuted },
+                            ]}
+                          >
+                            {opt.label}
+                          </Text>
+                        </TouchableOpacity>
+                      );
+                    })}
+                  </View>
+                </View>
+
+                {/* Row 3: Oraliq (A–B) + Progress */}
+                <View style={[styles.hifzCtrlRow, { justifyContent: 'space-between' }]}>
+                  <View style={styles.hifzRangeGroup}>
+                    <Text style={[styles.hifzCtrlLabel, { color: colors.textMuted }]}>Oraliq</Text>
+                    <View
+                      style={[
+                        styles.hifzStepper,
+                        { backgroundColor: colors.surface, borderColor: colors.border },
+                      ]}
+                    >
+                      <TouchableOpacity
+                        hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+                        onPress={() => {
+                          void Haptics.selectionAsync();
+                          setHifzRangeFrom((f) => Math.max(1, f - 1));
+                        }}
+                      >
+                        <Text style={[styles.hifzStepBtn, { color: emerald }]}>−</Text>
+                      </TouchableOpacity>
+                      <Text style={[styles.hifzStepVal, { color: colors.text }]}>
+                        {hifzRangeFrom}
+                      </Text>
+                      <TouchableOpacity
+                        hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+                        onPress={() => {
+                          void Haptics.selectionAsync();
+                          setHifzRangeFrom((f) => Math.min(hifzRangeTo, f + 1));
+                        }}
+                      >
+                        <Text style={[styles.hifzStepBtn, { color: emerald }]}>+</Text>
+                      </TouchableOpacity>
+                    </View>
+                    <Text style={[styles.hifzDash, { color: colors.textMuted }]}>—</Text>
+                    <View
+                      style={[
+                        styles.hifzStepper,
+                        { backgroundColor: colors.surface, borderColor: colors.border },
+                      ]}
+                    >
+                      <TouchableOpacity
+                        hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+                        onPress={() => {
+                          void Haptics.selectionAsync();
+                          setHifzRangeTo((t) => Math.max(hifzRangeFrom, t - 1));
+                        }}
+                      >
+                        <Text style={[styles.hifzStepBtn, { color: emerald }]}>−</Text>
+                      </TouchableOpacity>
+                      <Text style={[styles.hifzStepVal, { color: colors.text }]}>
+                        {hifzRangeTo}
+                      </Text>
+                      <TouchableOpacity
+                        hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+                        onPress={() => {
+                          void Haptics.selectionAsync();
+                          setHifzRangeTo((t) => Math.min(selectedSurah.ayahCount, t + 1));
+                        }}
+                      >
+                        <Text style={[styles.hifzStepBtn, { color: emerald }]}>+</Text>
+                      </TouchableOpacity>
+                    </View>
+                  </View>
+
+                  <View
+                    style={[
+                      styles.hifzProgressPill,
+                      { backgroundColor: emeraldSoft, borderColor: emerald },
+                    ]}
+                  >
+                    <Text style={[styles.hifzProgressPillText, { color: emerald }]}>
+                      {memorizedInSurah}/{selectedSurah.ayahCount} ✓
+                    </Text>
+                  </View>
+                </View>
+              </View>
+            );
+          })()}
         </View>
 
         {loading ? (
@@ -1253,6 +1885,64 @@ export const QuranScreen: React.FC = () => {
                 onShareAyah={handleShareCurrentAyah}
               />
             )}
+          />
+        ) : prefs.viewMode === 'yodlash' ? (
+          <FlatList
+            ref={listRef}
+            data={ayahs}
+            keyExtractor={(item) => `h-${item.number}`}
+            onScrollToIndexFailed={() => {}}
+            initialNumToRender={12}
+            maxToRenderPerBatch={10}
+            windowSize={7}
+            contentContainerStyle={{
+              paddingHorizontal: 14,
+              paddingTop: 12,
+              paddingBottom: (isPlayerVisible ? 205 : 112) + insets.bottom,
+            }}
+            ListHeaderComponent={
+              showBismillah ? (
+                <View
+                  style={[
+                    styles.bismillahCard,
+                    { backgroundColor: readerPalette.badgeBg, borderColor: readerPalette.innerBorder },
+                  ]}
+                >
+                  <Text style={[styles.bismillahText, { color: readerPalette.arabic }]}>
+                    بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ
+                  </Text>
+                </View>
+              ) : undefined
+            }
+            renderItem={({ item, index }) => {
+              const isPlayingThis = playingAyahIndexInSurah === index;
+              const isMem = memorizedSet.has(`${selectedSurah.number}:${item.numberInSurah}`);
+              const inRange =
+                item.numberInSurah >= hifzRangeFrom && item.numberInSurah <= hifzRangeTo;
+              return (
+                <HifzAyahRow
+                  item={item}
+                  index={index}
+                  surahNumber={selectedSurah.number}
+                  inRange={inRange}
+                  isPlayingThis={isPlayingThis}
+                  isAudioPlaying={Boolean(playerState?.playing)}
+                  currentRepeat={playerState?.currentRepeat ?? 1}
+                  repeatCount={playerState?.repeatCount ?? hifzRepeat}
+                  isMemorized={isMem}
+                  visMode={hifzVis}
+                  isRevealed={Boolean(hifzRevealed[item.numberInSurah])}
+                  script={prefs.script}
+                  showTranslation={prefs.showTranslation}
+                  fontScale={prefs.fontScale}
+                  palette={readerPalette}
+                  isDark={isDark}
+                  onTogglePlay={handleToggleHifzPlayAyah}
+                  onToggleReveal={handleToggleHifzReveal}
+                  onToggleMemorized={handleToggleHifzMemorized}
+                />
+              );
+            }}
           />
         ) : (
           <FlatList
@@ -1557,6 +2247,7 @@ export const QuranScreen: React.FC = () => {
             renderItem={({ item }) => (
               <SurahRowItem
                 item={item}
+                memorizedCount={memorizedCountBySurah.get(item.number) ?? 0}
                 surfaceColor={colors.surface}
                 borderColor={colors.border}
                 goldSoftColor={colors.goldSoft}
@@ -1701,7 +2392,28 @@ const styles = StyleSheet.create({
   },
   surahNumText: { fontSize: 13.5, fontWeight: '800', fontVariant: ['tabular-nums'] },
   surahUzName: { fontSize: 15.5, fontWeight: '700' },
-  surahMeta: { fontSize: 11.5, marginTop: 1 },
+  surahMetaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginTop: 1,
+    flexWrap: 'wrap',
+  },
+  surahMeta: { fontSize: 11.5 },
+  surahHifzBadge: {
+    backgroundColor: 'rgba(52, 211, 153, 0.16)',
+    borderColor: 'rgba(52, 211, 153, 0.42)',
+    borderWidth: 0.8,
+    borderRadius: 99,
+    paddingHorizontal: 6,
+    paddingVertical: 1,
+  },
+  surahHifzBadgeText: {
+    color: '#34D399',
+    fontSize: 10.5,
+    fontWeight: '800',
+    fontVariant: ['tabular-nums'],
+  },
   surahArabic: {
     fontFamily: 'UthmanicHafs',
     fontWeight: 'normal',
@@ -1752,13 +2464,177 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 6,
+    gap: 4,
     paddingVertical: 7,
+    paddingHorizontal: 4,
     borderRadius: 9,
   },
   modeSegText: {
-    fontSize: 13,
+    fontSize: 12.5,
     fontWeight: '800',
+  },
+  hifzPanel: {
+    marginTop: 8,
+    borderRadius: 12,
+    borderWidth: 1,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    gap: 7,
+  },
+  hifzCtrlRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  hifzCtrlLabel: {
+    fontSize: 11,
+    fontWeight: '700',
+    minWidth: 50,
+  },
+  hifzChipsWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    flexWrap: 'wrap',
+    flex: 1,
+  },
+  hifzChip: {
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: 8,
+    borderWidth: 1,
+  },
+  hifzChipText: {
+    fontSize: 11.5,
+    fontWeight: '800',
+    fontVariant: ['tabular-nums'],
+  },
+  hifzRangeGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  hifzStepper: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 7,
+    borderWidth: 1,
+    borderRadius: 8,
+    paddingHorizontal: 7,
+    paddingVertical: 3,
+  },
+  hifzStepBtn: {
+    fontSize: 14,
+    fontWeight: '800',
+    paddingHorizontal: 2,
+  },
+  hifzStepVal: {
+    fontSize: 12,
+    fontWeight: '800',
+    minWidth: 18,
+    textAlign: 'center',
+    fontVariant: ['tabular-nums'],
+  },
+  hifzDash: {
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  hifzProgressPill: {
+    paddingHorizontal: 9,
+    paddingVertical: 3.5,
+    borderRadius: 99,
+    borderWidth: 1,
+  },
+  hifzProgressPillText: {
+    fontSize: 11,
+    fontWeight: '800',
+    fontVariant: ['tabular-nums'],
+  },
+  hifzHeaderLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 9,
+    flexShrink: 1,
+  },
+  hifzRepeatBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 7,
+    paddingVertical: 3,
+    borderRadius: 99,
+    borderWidth: 1,
+  },
+  hifzRepeatBadgeText: {
+    fontSize: 10.5,
+    fontWeight: '800',
+    fontVariant: ['tabular-nums'],
+  },
+  hifzMarkBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 9,
+    paddingVertical: 4.5,
+    borderRadius: 99,
+    borderWidth: 1,
+  },
+  hifzMarkBtnText: {
+    fontSize: 11.5,
+    fontWeight: '800',
+  },
+  hifzFirstWordWrap: {
+    flexDirection: 'row-reverse',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 8,
+    paddingVertical: 4,
+  },
+  hifzFirstWordText: {
+    fontFamily: 'UthmanicHafs',
+    fontWeight: 'normal',
+    writingDirection: 'rtl',
+    includeFontPadding: true,
+  },
+  hifzMaskPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 11,
+    paddingVertical: 8,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+  },
+  hifzMaskPillText: {
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  hifzHiddenBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingVertical: 18,
+    paddingHorizontal: 12,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+  },
+  hifzHiddenBoxText: {
+    fontSize: 12.5,
+    fontWeight: '700',
+  },
+  hifzHideHintRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    gap: 4,
+    marginTop: 6,
+  },
+  hifzHideHintText: {
+    fontSize: 11,
+    fontWeight: '600',
   },
   toolbarRow: {
     flexDirection: 'row',
@@ -1834,6 +2710,7 @@ const styles = StyleSheet.create({
   ayahMedallion: {
     fontFamily: 'UthmanicHafs',
     fontWeight: 'normal',
+    includeFontPadding: true,
   },
   ayahTranslation: {
     fontWeight: '400',

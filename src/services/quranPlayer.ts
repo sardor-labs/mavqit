@@ -8,6 +8,15 @@ export type PlaybackSpeed = (typeof PLAYBACK_SPEEDS)[number];
 export const SLEEP_TIMER_OPTIONS = [0, 10, 15, 30] as const;
 export type SleepTimerMinutes = (typeof SLEEP_TIMER_OPTIONS)[number];
 
+export const HIFZ_REPEAT_OPTIONS = [1, 3, 5, 10, 0] as const;
+export type HifzRepeatCount = (typeof HIFZ_REPEAT_OPTIONS)[number]; // 0 = infinite
+
+export interface HifzLoopConfig {
+  repeatCount: HifzRepeatCount;
+  startIndex: number | null;
+  endIndex: number | null;
+}
+
 export interface QuranPlayerState {
   active: boolean;
   playing: boolean;
@@ -20,6 +29,10 @@ export interface QuranPlayerState {
   speed: PlaybackSpeed;
   sleepTimerMinutes: SleepTimerMinutes;
   sleepEndsAt: number | null;
+  repeatCount: HifzRepeatCount;
+  currentRepeat: number;
+  loopStartIndex: number | null;
+  loopEndIndex: number | null;
 }
 
 const INITIAL_STATE: QuranPlayerState = {
@@ -34,6 +47,10 @@ const INITIAL_STATE: QuranPlayerState = {
   speed: 1.0,
   sleepTimerMinutes: 0,
   sleepEndsAt: null,
+  repeatCount: 1,
+  currentRepeat: 1,
+  loopStartIndex: null,
+  loopEndIndex: null,
 };
 
 class QuranPlayerService {
@@ -44,6 +61,7 @@ class QuranPlayerService {
   private listeners = new Set<(s: QuranPlayerState) => void>();
   private advancing = false;
   private sleepTimeout: ReturnType<typeof setTimeout> | null = null;
+  private replayGuardTimeout: ReturnType<typeof setTimeout> | null = null;
 
   subscribe(listener: (state: QuranPlayerState) => void): () => void {
     this.listeners.add(listener);
@@ -90,19 +108,80 @@ class QuranPlayerService {
     }
   }
 
+  private clearReplayGuardTimeout(): void {
+    if (this.replayGuardTimeout) {
+      clearTimeout(this.replayGuardTimeout);
+      this.replayGuardTimeout = null;
+    }
+  }
+
+  private async replayCurrentAyah(nextRepeat: number): Promise<void> {
+    if (!this.player) {
+      this.advancing = false;
+      return;
+    }
+    const currentAyah = this.queue[this.state.ayahIndex];
+    this.emit({
+      currentRepeat: nextRepeat,
+      playing: true,
+      buffering: false,
+    });
+    try {
+      await this.player.seekTo(0);
+      this.applySpeedToPlayer(this.state.speed);
+      this.player.play();
+      this.applySpeedToPlayer(this.state.speed);
+    } catch {
+      if (currentAyah && isSafeHttpsUrl(currentAyah.audioUrl, ['cdn.islamic.network'])) {
+        try {
+          this.player.replace(currentAyah.audioUrl);
+          this.applySpeedToPlayer(this.state.speed);
+          this.player.play();
+          this.applySpeedToPlayer(this.state.speed);
+        } catch {
+          this.emit({ playing: false, buffering: false });
+        }
+      }
+    }
+    this.clearReplayGuardTimeout();
+    this.replayGuardTimeout = setTimeout(() => {
+      this.advancing = false;
+      this.replayGuardTimeout = null;
+    }, 350);
+  }
+
   async playAyah(
     surahNumber: number,
     surahName: string,
     ayahs: QuranAyah[],
-    ayahIndex: number
+    ayahIndex: number,
+    hifzLoop?: HifzLoopConfig
   ): Promise<void> {
     if (!ayahs[ayahIndex]) return;
     const ayah = ayahs[ayahIndex];
     if (!isSafeHttpsUrl(ayah.audioUrl, ['cdn.islamic.network'])) return;
 
     await this.ensureAudioMode();
+    this.clearReplayGuardTimeout();
     this.queue = ayahs;
     this.advancing = false;
+
+    const sameSurah = this.state.surahNumber === null || this.state.surahNumber === surahNumber;
+    const nextRepeatCount: HifzRepeatCount = hifzLoop
+      ? hifzLoop.repeatCount
+      : sameSurah
+        ? this.state.repeatCount
+        : 1;
+    const nextLoopStart: number | null = hifzLoop
+      ? hifzLoop.startIndex
+      : sameSurah
+        ? this.state.loopStartIndex
+        : null;
+    const nextLoopEnd: number | null = hifzLoop
+      ? hifzLoop.endIndex
+      : sameSurah
+        ? this.state.loopEndIndex
+        : null;
 
     this.emit({
       active: true,
@@ -113,6 +192,10 @@ class QuranPlayerService {
       ayahIndex,
       ayahNumberInSurah: ayah.numberInSurah,
       totalAyahs: ayahs.length,
+      repeatCount: nextRepeatCount,
+      currentRepeat: 1,
+      loopStartIndex: nextLoopStart,
+      loopEndIndex: nextLoopEnd,
     });
 
     try {
@@ -122,15 +205,42 @@ class QuranPlayerService {
         this.player.addListener('playbackStatusUpdate', (status) => {
           if (status.didJustFinish && !this.advancing) {
             this.advancing = true;
-            if (this.state.ayahIndex + 1 < this.queue.length && this.state.surahNumber !== null) {
+            if (
+              this.state.repeatCount === 0 ||
+              this.state.currentRepeat < this.state.repeatCount
+            ) {
+              void this.replayCurrentAyah(this.state.currentRepeat + 1);
+              return;
+            }
+            const minIdx =
+              this.state.loopStartIndex !== null
+                ? Math.max(0, this.state.loopStartIndex)
+                : 0;
+            const maxIdx =
+              this.state.loopEndIndex !== null
+                ? Math.min(this.queue.length - 1, this.state.loopEndIndex)
+                : this.queue.length - 1;
+            if (this.state.ayahIndex + 1 <= maxIdx && this.state.surahNumber !== null) {
               void this.playAyah(
                 this.state.surahNumber,
                 this.state.surahName,
                 this.queue,
                 this.state.ayahIndex + 1
               );
+            } else if (
+              this.state.loopStartIndex !== null &&
+              this.state.loopEndIndex !== null &&
+              this.state.surahNumber !== null &&
+              minIdx <= maxIdx
+            ) {
+              void this.playAyah(
+                this.state.surahNumber,
+                this.state.surahName,
+                this.queue,
+                minIdx
+              );
             } else {
-              this.emit({ playing: false, buffering: false });
+              this.emit({ playing: false, buffering: false, currentRepeat: 1 });
               this.advancing = false;
             }
             return;
@@ -154,6 +264,32 @@ class QuranPlayerService {
     } catch {
       this.emit({ playing: false, buffering: false });
     }
+  }
+
+  setHifzLoop(
+    repeatCount: HifzRepeatCount,
+    startIndex: number | null,
+    endIndex: number | null
+  ): void {
+    const nextCurrentRepeat =
+      repeatCount !== 0 && this.state.currentRepeat > repeatCount
+        ? 1
+        : this.state.currentRepeat;
+    this.emit({
+      repeatCount,
+      currentRepeat: nextCurrentRepeat,
+      loopStartIndex: startIndex,
+      loopEndIndex: endIndex,
+    });
+  }
+
+  clearHifzLoop(): void {
+    this.emit({
+      repeatCount: 1,
+      currentRepeat: 1,
+      loopStartIndex: null,
+      loopEndIndex: null,
+    });
   }
 
   togglePlayPause(): void {
@@ -235,6 +371,7 @@ class QuranPlayerService {
 
   stop(): void {
     this.clearSleepTimeout();
+    this.clearReplayGuardTimeout();
     try {
       if (this.player) {
         this.player.pause();
@@ -256,6 +393,10 @@ class QuranPlayerService {
       totalAyahs: 0,
       sleepTimerMinutes: 0,
       sleepEndsAt: null,
+      repeatCount: 1,
+      currentRepeat: 1,
+      loopStartIndex: null,
+      loopEndIndex: null,
     });
   }
 }
