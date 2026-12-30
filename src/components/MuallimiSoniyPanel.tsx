@@ -15,6 +15,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-audio';
 import * as Haptics from 'expo-haptics';
 import { Ionicons } from '@expo/vector-icons';
+import { LETTER_AUDIO_MAP } from '../data/letterAudio';
 import {
   ARABIC_LETTERS,
   ArabicLetter,
@@ -23,6 +24,7 @@ import {
   MUALLIM_LESSONS,
   MuallimAudioExample,
   MuallimLesson,
+  MuallimQuizMode,
   MuallimQuizQuestion,
   TAJVID_RULES,
 } from '../data/muallimiSoniy';
@@ -57,6 +59,13 @@ const LETTER_FILTERS: ReadonlyArray<{ key: LetterFilter; label: string }> = [
   { key: 'qalqala', label: 'Qalqala (5)' },
 ];
 
+const QUIZ_MODES: ReadonlyArray<{ key: MuallimQuizMode; label: string }> = [
+  { key: 'all', label: 'Aralash' },
+  { key: 'letters', label: 'Harflar' },
+  { key: 'lessons', label: 'Darslar' },
+  { key: 'tajvid', label: 'Tajvid' },
+];
+
 export const MuallimiSoniyPanel: React.FC = () => {
   const insets = useSafeAreaInsets();
   const topInset = Math.max(
@@ -67,6 +76,7 @@ export const MuallimiSoniyPanel: React.FC = () => {
 
   const [tab, setTab] = useState<MuallimTab>('harflar');
   const [letterFilter, setLetterFilter] = useState<LetterFilter>('all');
+  const [activeLetter, setActiveLetter] = useState<ArabicLetter>(ARABIC_LETTERS[0]);
   const [selectedLetter, setSelectedLetter] = useState<ArabicLetter | null>(null);
   const [selectedLesson, setSelectedLesson] = useState<MuallimLesson | null>(null);
   const [progress, setProgress] = useState<MuallimProgress>(DEFAULT_PROGRESS);
@@ -77,8 +87,9 @@ export const MuallimiSoniyPanel: React.FC = () => {
   const [audioLoading, setAudioLoading] = useState(false);
 
   // Quiz state
+  const [quizMode, setQuizMode] = useState<MuallimQuizMode>('all');
   const [quizQuestions, setQuizQuestions] = useState<MuallimQuizQuestion[]>(() =>
-    generateMuallimQuiz(10)
+    generateMuallimQuiz(10, 'all')
   );
   const [quizIndex, setQuizIndex] = useState(0);
   const [quizSelected, setQuizSelected] = useState<number | null>(null);
@@ -168,6 +179,45 @@ export const MuallimiSoniyPanel: React.FC = () => {
     [audioKey, stopAudio]
   );
 
+  const handlePlayLetterAudio = useCallback(
+    async (letterId: string) => {
+      const asset = LETTER_AUDIO_MAP[letterId];
+      if (!asset) return;
+      const key = `letter-${letterId}`;
+      stopAudio();
+      setAudioKey(key);
+      setAudioLoading(false);
+      try {
+        await setAudioModeAsync({
+          playsInSilentMode: true,
+          shouldPlayInBackground: false,
+        });
+        const player = createAudioPlayer(asset, { updateInterval: 200 });
+        audioRef.current = player;
+        player.addListener('playbackStatusUpdate', (status) => {
+          if (audioRef.current !== player) return;
+          if (status.didJustFinish) {
+            stopAudio();
+          }
+        });
+        player.volume = 1.0;
+        player.play();
+      } catch {
+        stopAudio();
+      }
+    },
+    [stopAudio]
+  );
+
+  // Auto-play letter pronunciation when an audio-listening quiz question appears
+  useEffect(() => {
+    if (tab !== 'mashq' || quizFinished) return;
+    const q = quizQuestions[quizIndex];
+    if (q?.letterAudioId && quizSelected === null) {
+      void handlePlayLetterAudio(q.letterAudioId);
+    }
+  }, [tab, quizFinished, quizQuestions, quizIndex, quizSelected, handlePlayLetterAudio]);
+
   const persistProgress = useCallback((next: MuallimProgress) => {
     setProgress(next);
     void writeJSON(STORAGE_KEYS.MUALLIM_PROGRESS, next);
@@ -199,9 +249,12 @@ export const MuallimiSoniyPanel: React.FC = () => {
       if (idx === -1) return;
       const nextIdx = (idx + delta + ARABIC_LETTERS.length) % ARABIC_LETTERS.length;
       void Haptics.selectionAsync();
-      setSelectedLetter(ARABIC_LETTERS[nextIdx]);
+      const nextLetter = ARABIC_LETTERS[nextIdx];
+      setSelectedLetter(nextLetter);
+      setActiveLetter(nextLetter);
+      void handlePlayLetterAudio(nextLetter.id);
     },
-    [selectedLetter]
+    [selectedLetter, handlePlayLetterAudio]
   );
 
   const handleStepLesson = useCallback(
@@ -242,9 +295,11 @@ export const MuallimiSoniyPanel: React.FC = () => {
     setQuizSelected(null);
   };
 
-  const handleRestartQuiz = () => {
+  const handleRestartQuiz = (nextMode: MuallimQuizMode = quizMode) => {
     void Haptics.selectionAsync();
-    setQuizQuestions(generateMuallimQuiz(10));
+    stopAudio();
+    setQuizMode(nextMode);
+    setQuizQuestions(generateMuallimQuiz(10, nextMode));
     setQuizIndex(0);
     setQuizSelected(null);
     setQuizScore(0);
@@ -392,52 +447,133 @@ export const MuallimiSoniyPanel: React.FC = () => {
               })}
             </ScrollView>
 
+            {/* Instant Letter Audio & Forms Quick Preview Bar */}
+            <View
+              style={[
+                styles.quickLetterBar,
+                {
+                  backgroundColor: isDark ? 'rgba(12, 30, 34, 0.90)' : colors.surface,
+                  borderColor: audioKey === `letter-${activeLetter.id}` ? '#34D399' : glassBorder,
+                },
+              ]}
+            >
+              <TouchableOpacity
+                activeOpacity={0.78}
+                onPress={() => {
+                  void Haptics.selectionAsync();
+                  void handlePlayLetterAudio(activeLetter.id);
+                }}
+                style={[styles.quickGlyphBtn, { backgroundColor: accentBg, borderColor: accentBorder }]}
+              >
+                <Text style={[styles.quickGlyphText, { color: accentText }]}>
+                  {activeLetter.arabic}
+                </Text>
+              </TouchableOpacity>
+              <View style={{ flex: 1, paddingHorizontal: 10 }}>
+                <Text style={[styles.quickLetterTitle, { color: colors.text }]} numberOfLines={1}>
+                  {activeLetter.order}. {activeLetter.name}
+                </Text>
+                <Text style={[styles.quickLetterSub, { color: colors.textMuted }]} numberOfLines={1}>
+                  {activeLetter.harakat.reading} · {activeLetter.makhrajGroup}
+                </Text>
+              </View>
+              <TouchableOpacity
+                activeOpacity={0.8}
+                onPress={() => {
+                  void Haptics.selectionAsync();
+                  void handlePlayLetterAudio(activeLetter.id);
+                }}
+                style={[styles.quickSpeakBtn, { backgroundColor: '#065F46', borderColor: '#34D399' }]}
+              >
+                <Ionicons
+                  name={audioKey === `letter-${activeLetter.id}` ? 'volume-high' : 'volume-medium-outline'}
+                  size={17}
+                  color="#FFFFFF"
+                />
+              </TouchableOpacity>
+              <TouchableOpacity
+                activeOpacity={0.8}
+                onPress={() => {
+                  void Haptics.selectionAsync();
+                  setSelectedLetter(activeLetter);
+                }}
+                style={[styles.quickMoreBtn, { backgroundColor: colors.goldSoft, borderColor: colors.gold }]}
+              >
+                <Text style={[styles.quickMoreText, { color: colors.goldText }]}>Batafsil</Text>
+              </TouchableOpacity>
+            </View>
+
             <View style={styles.letterGrid}>
-              {filteredLetters.map((letter) => (
-                <TouchableOpacity
-                  key={letter.id}
-                  activeOpacity={0.8}
-                  onPress={() => {
-                    void Haptics.selectionAsync();
-                    setSelectedLetter(letter);
-                  }}
-                  style={[
-                    styles.letterTile,
-                    {
-                      backgroundColor: colors.surface,
-                      borderColor: letter.nonConnector
-                        ? 'rgba(245, 158, 11, 0.42)'
-                        : letter.isHeavy
-                        ? 'rgba(229, 185, 76, 0.42)'
-                        : colors.border,
-                    },
-                  ]}
-                >
-                  <Text style={[styles.letterOrder, { color: colors.textMuted }]}>
-                    {letter.order}
-                  </Text>
-                  <Text style={[styles.letterGlyph, { color: colors.text }]}>
-                    {letter.arabic}
-                  </Text>
-                  <Text
-                    style={[styles.letterName, { color: colors.goldText }]}
-                    numberOfLines={1}
+              {filteredLetters.map((letter) => {
+                const isSelected = activeLetter.id === letter.id;
+                const isSpeaking = audioKey === `letter-${letter.id}`;
+                return (
+                  <TouchableOpacity
+                    key={letter.id}
+                    activeOpacity={0.78}
+                    onPress={() => {
+                      void Haptics.selectionAsync();
+                      setActiveLetter(letter);
+                      void handlePlayLetterAudio(letter.id);
+                    }}
+                    onLongPress={() => {
+                      void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                      setActiveLetter(letter);
+                      setSelectedLetter(letter);
+                    }}
+                    style={[
+                      styles.letterTile,
+                      {
+                        backgroundColor: isSpeaking
+                          ? isDark
+                            ? 'rgba(52, 211, 153, 0.20)'
+                            : 'rgba(6, 95, 70, 0.12)'
+                          : colors.surface,
+                        borderColor: isSpeaking || isSelected
+                          ? '#34D399'
+                          : letter.nonConnector
+                          ? 'rgba(245, 158, 11, 0.42)'
+                          : letter.isHeavy
+                          ? 'rgba(229, 185, 76, 0.42)'
+                          : colors.border,
+                        borderWidth: isSpeaking || isSelected ? 1.5 : 1,
+                      },
+                    ]}
                   >
-                    {letter.name.replace(/\s*\([^)]*\)/, '')}
-                  </Text>
-                  <View style={styles.traitDots}>
-                    {letter.nonConnector && (
-                      <View style={[styles.traitDot, { backgroundColor: '#F59E0B' }]} />
+                    <Text style={[styles.letterOrder, { color: colors.textMuted }]}>
+                      {letter.order}
+                    </Text>
+                    {isSpeaking && (
+                      <Ionicons
+                        name="volume-high"
+                        size={11}
+                        color="#34D399"
+                        style={styles.tileSpeakerIcon}
+                      />
                     )}
-                    {letter.isHeavy && (
-                      <View style={[styles.traitDot, { backgroundColor: '#E5B94C' }]} />
-                    )}
-                    {letter.isQalqala && (
-                      <View style={[styles.traitDot, { backgroundColor: '#34D399' }]} />
-                    )}
-                  </View>
-                </TouchableOpacity>
-              ))}
+                    <Text style={[styles.letterGlyph, { color: colors.text }]}>
+                      {letter.arabic}
+                    </Text>
+                    <Text
+                      style={[styles.letterName, { color: colors.goldText }]}
+                      numberOfLines={1}
+                    >
+                      {letter.name.replace(/\s*\([^)]*\)/, '')}
+                    </Text>
+                    <View style={styles.traitDots}>
+                      {letter.nonConnector && (
+                        <View style={[styles.traitDot, { backgroundColor: '#F59E0B' }]} />
+                      )}
+                      {letter.isHeavy && (
+                        <View style={[styles.traitDot, { backgroundColor: '#E5B94C' }]} />
+                      )}
+                      {letter.isQalqala && (
+                        <View style={[styles.traitDot, { backgroundColor: '#34D399' }]} />
+                      )}
+                    </View>
+                  </TouchableOpacity>
+                );
+              })}
             </View>
 
             <View
@@ -644,146 +780,231 @@ export const MuallimiSoniyPanel: React.FC = () => {
         )}
 
         {tab === 'mashq' && (
-          <View
-            style={[
-              styles.quizCard,
-              { backgroundColor: colors.surface, borderColor: glassBorder },
-            ]}
-          >
-            {quizFinished ? (
-              <View style={styles.quizDoneWrap}>
-                <View style={styles.quizTrophy}>
-                  <Ionicons name="ribbon" size={34} color="#E5B94C" />
-                </View>
-                <Text style={[styles.quizDoneTitle, { color: colors.text }]}>
-                  Barakalloh! Mashq tugadi
-                </Text>
-                <Text style={[styles.quizScoreBig, { color: colors.goldText }]}>
-                  {quizScore} / {quizQuestions.length}
-                </Text>
-                <Text style={[styles.quizDoneSub, { color: colors.textMuted }]}>
-                  {quizScore >= 8
-                    ? 'Ajoyib natija! Qoidalarni yaxshi o‘zlashtirdingiz.'
-                    : 'Yana bir marta takrorlasangiz, yanada mustahkam bo‘ladi.'}
-                </Text>
-                <TouchableOpacity
-                  activeOpacity={0.85}
-                  onPress={handleRestartQuiz}
-                  style={[styles.primaryBtn, { backgroundColor: '#065F46', borderColor: '#34D399' }]}
-                >
-                  <Ionicons name="refresh" size={16} color="#FFFFFF" />
-                  <Text style={styles.primaryBtnText}>Yangi mashq boshlash</Text>
-                </TouchableOpacity>
-              </View>
-            ) : currentQ ? (
-              <>
-                <View style={styles.quizMetaRow}>
-                  <Text style={[styles.quizStep, { color: accentText }]}>
-                    Savol {quizIndex + 1} / {quizQuestions.length}
-                  </Text>
-                  <Text style={[styles.quizStep, { color: colors.goldText }]}>
-                    To‘g‘ri: {quizScore}
-                  </Text>
-                </View>
-
-                <Text style={[styles.quizPrompt, { color: colors.text }]}>
-                  {currentQ.prompt}
-                </Text>
-
-                {currentQ.arabic ? (
-                  <View
+          <>
+            {/* 4 Quiz Modes: Aralash | Harflar | Darslar | Tajvid */}
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.filterRow}
+            >
+              {QUIZ_MODES.map((m) => {
+                const active = quizMode === m.key;
+                return (
+                  <TouchableOpacity
+                    key={m.key}
+                    activeOpacity={0.8}
+                    onPress={() => handleRestartQuiz(m.key)}
                     style={[
-                      styles.quizArabicBox,
+                      styles.filterChip,
                       {
-                        backgroundColor: isDark
-                          ? 'rgba(229, 185, 76, 0.08)'
-                          : colors.surfaceAlt,
-                        borderColor: colors.border,
+                        backgroundColor: active ? accentBg : colors.surface,
+                        borderColor: active ? accentBorder : colors.border,
                       },
                     ]}
                   >
-                    <Text style={[styles.quizArabicText, { color: colors.goldText }]}>
-                      {currentQ.arabic}
+                    <Text
+                      style={[
+                        styles.filterChipText,
+                        { color: active ? accentText : colors.textMuted },
+                      ]}
+                    >
+                      {m.label}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </ScrollView>
+
+            <View
+              style={[
+                styles.quizCard,
+                { backgroundColor: colors.surface, borderColor: glassBorder },
+              ]}
+            >
+              {quizFinished ? (
+                <View style={styles.quizDoneWrap}>
+                  <View style={styles.quizTrophy}>
+                    <Ionicons name="ribbon" size={34} color="#E5B94C" />
+                  </View>
+                  <Text style={[styles.quizDoneTitle, { color: colors.text }]}>
+                    Barakalloh! Mashq tugadi
+                  </Text>
+                  <Text style={[styles.quizScoreBig, { color: colors.goldText }]}>
+                    {quizScore} / {quizQuestions.length}
+                  </Text>
+                  <Text style={[styles.quizDoneSub, { color: colors.textMuted }]}>
+                    {quizScore >= 8
+                      ? 'Ajoyib natija! Qoidalarni yaxshi o‘zlashtirdingiz.'
+                      : 'Yana bir marta takrorlasangiz, yanada mustahkam bo‘ladi.'}
+                  </Text>
+                  <TouchableOpacity
+                    activeOpacity={0.85}
+                    onPress={() => handleRestartQuiz(quizMode)}
+                    style={[styles.primaryBtn, { backgroundColor: '#065F46', borderColor: '#34D399' }]}
+                  >
+                    <Ionicons name="refresh" size={16} color="#FFFFFF" />
+                    <Text style={styles.primaryBtnText}>Yangi mashq boshlash</Text>
+                  </TouchableOpacity>
+                </View>
+              ) : currentQ ? (
+                <>
+                  <View style={styles.quizMetaRow}>
+                    <Text style={[styles.quizStep, { color: accentText }]}>
+                      Savol {quizIndex + 1} / {quizQuestions.length}
+                    </Text>
+                    <Text style={[styles.quizStep, { color: colors.goldText }]}>
+                      To‘g‘ri: {quizScore}
                     </Text>
                   </View>
-                ) : null}
 
-                <View style={styles.quizOptions}>
-                  {currentQ.options.map((opt, idx) => {
-                    const answered = quizSelected !== null;
-                    const isPicked = quizSelected === idx;
-                    const isRight = idx === currentQ.correctIndex;
-                    let bg = isDark ? 'rgba(255,255,255,0.05)' : colors.surfaceAlt;
-                    let border = colors.border;
-                    let txtColor = colors.text;
+                  <Text style={[styles.quizPrompt, { color: colors.text }]}>
+                    {currentQ.prompt}
+                  </Text>
 
-                    if (answered && isRight) {
-                      bg = 'rgba(52, 211, 153, 0.18)';
-                      border = '#34D399';
-                      txtColor = isDark ? '#A7F3D0' : '#065F46';
-                    } else if (answered && isPicked && !isRight) {
-                      bg = 'rgba(245, 158, 11, 0.18)';
-                      border = '#F59E0B';
-                      txtColor = isDark ? '#FDE68A' : '#92400E';
-                    }
-
-                    return (
-                      <TouchableOpacity
-                        key={`${currentQ.id}-${idx}`}
-                        activeOpacity={0.8}
-                        disabled={answered}
-                        onPress={() => handleAnswerQuiz(idx)}
+                  {currentQ.letterAudioId ? (
+                    <TouchableOpacity
+                      activeOpacity={0.82}
+                      onPress={() => void handlePlayLetterAudio(currentQ.letterAudioId!)}
+                      style={[
+                        styles.quizAudioBtn,
+                        {
+                          backgroundColor:
+                            audioKey === `letter-${currentQ.letterAudioId}`
+                              ? '#065F46'
+                              : accentBg,
+                          borderColor:
+                            audioKey === `letter-${currentQ.letterAudioId}`
+                              ? '#34D399'
+                              : accentBorder,
+                        },
+                      ]}
+                    >
+                      <Ionicons
+                        name="volume-high"
+                        size={26}
+                        color={
+                          audioKey === `letter-${currentQ.letterAudioId}`
+                            ? '#FFFFFF'
+                            : accentText
+                        }
+                      />
+                      <Text
                         style={[
-                          styles.quizOptionBtn,
-                          { backgroundColor: bg, borderColor: border },
+                          styles.quizAudioBtnText,
+                          {
+                            color:
+                              audioKey === `letter-${currentQ.letterAudioId}`
+                                ? '#FFFFFF'
+                                : accentText,
+                          },
                         ]}
                       >
-                        <Text style={[styles.quizOptionText, { color: txtColor }]}>
-                          {opt}
-                        </Text>
-                        {answered && isRight && (
-                          <Ionicons name="checkmark-circle" size={18} color="#34D399" />
-                        )}
-                        {answered && isPicked && !isRight && (
-                          <Ionicons name="close-circle" size={18} color="#F59E0B" />
-                        )}
-                      </TouchableOpacity>
-                    );
-                  })}
-                </View>
+                        Talaffuzni tinglash
+                      </Text>
+                    </TouchableOpacity>
+                  ) : null}
 
-                {quizSelected !== null && (
-                  <>
+                  {currentQ.arabic ? (
                     <View
                       style={[
-                        styles.explainBox,
-                        { backgroundColor: accentBg, borderColor: accentBorder },
+                        styles.quizArabicBox,
+                        {
+                          backgroundColor: isDark
+                            ? 'rgba(229, 185, 76, 0.08)'
+                            : colors.surfaceAlt,
+                          borderColor: colors.border,
+                        },
                       ]}
                     >
-                      <Text style={[styles.explainText, { color: colors.text }]}>
-                        {currentQ.explanation}
+                      <Text style={[styles.quizArabicText, { color: colors.goldText }]}>
+                        {currentQ.arabic}
                       </Text>
                     </View>
-                    <TouchableOpacity
-                      activeOpacity={0.85}
-                      onPress={handleNextQuiz}
-                      style={[
-                        styles.primaryBtn,
-                        { backgroundColor: '#065F46', borderColor: '#34D399', marginTop: 12 },
-                      ]}
-                    >
-                      <Text style={styles.primaryBtnText}>
-                        {quizIndex + 1 >= quizQuestions.length
-                          ? 'Natijani ko‘rish'
-                          : 'Keyingi savol'}
-                      </Text>
-                      <Ionicons name="arrow-forward" size={16} color="#FFFFFF" />
-                    </TouchableOpacity>
-                  </>
-                )}
-              </>
-            ) : null}
-          </View>
+                  ) : null}
+
+                  <View style={styles.quizOptions}>
+                    {currentQ.options.map((opt, idx) => {
+                      const answered = quizSelected !== null;
+                      const isPicked = quizSelected === idx;
+                      const isRight = idx === currentQ.correctIndex;
+                      let bg = isDark ? 'rgba(255,255,255,0.05)' : colors.surfaceAlt;
+                      let border = colors.border;
+                      let txtColor = colors.text;
+
+                      if (answered && isRight) {
+                        bg = 'rgba(52, 211, 153, 0.18)';
+                        border = '#34D399';
+                        txtColor = isDark ? '#A7F3D0' : '#065F46';
+                      } else if (answered && isPicked && !isRight) {
+                        bg = 'rgba(245, 158, 11, 0.18)';
+                        border = '#F59E0B';
+                        txtColor = isDark ? '#FDE68A' : '#92400E';
+                      }
+
+                      return (
+                        <TouchableOpacity
+                          key={`${currentQ.id}-${idx}`}
+                          activeOpacity={0.8}
+                          disabled={answered}
+                          onPress={() => handleAnswerQuiz(idx)}
+                          style={[
+                            styles.quizOptionBtn,
+                            { backgroundColor: bg, borderColor: border },
+                          ]}
+                        >
+                          <Text
+                            style={[
+                              styles.quizOptionText,
+                              { color: txtColor },
+                              /[\u0600-\u06FF]/.test(opt) && styles.quizOptionArabic,
+                            ]}
+                          >
+                            {opt}
+                          </Text>
+                          {answered && isRight && (
+                            <Ionicons name="checkmark-circle" size={18} color="#34D399" />
+                          )}
+                          {answered && isPicked && !isRight && (
+                            <Ionicons name="close-circle" size={18} color="#F59E0B" />
+                          )}
+                        </TouchableOpacity>
+                      );
+                    })}
+                  </View>
+
+                  {quizSelected !== null && (
+                    <>
+                      <View
+                        style={[
+                          styles.explainBox,
+                          { backgroundColor: accentBg, borderColor: accentBorder },
+                        ]}
+                      >
+                        <Text style={[styles.explainText, { color: colors.text }]}>
+                          {currentQ.explanation}
+                        </Text>
+                      </View>
+                      <TouchableOpacity
+                        activeOpacity={0.85}
+                        onPress={handleNextQuiz}
+                        style={[
+                          styles.primaryBtn,
+                          { backgroundColor: '#065F46', borderColor: '#34D399', marginTop: 12 },
+                        ]}
+                      >
+                        <Text style={styles.primaryBtnText}>
+                          {quizIndex + 1 >= quizQuestions.length
+                            ? 'Natijani ko‘rish'
+                            : 'Keyingi savol'}
+                        </Text>
+                        <Ionicons name="arrow-forward" size={16} color="#FFFFFF" />
+                      </TouchableOpacity>
+                    </>
+                  )}
+                </>
+              ) : null}
+            </View>
+          </>
         )}
       </ScrollView>
 
@@ -821,15 +1042,28 @@ export const MuallimiSoniyPanel: React.FC = () => {
               showsVerticalScrollIndicator={false}
               contentContainerStyle={styles.modalScroll}
             >
-              <View
+              <TouchableOpacity
+                activeOpacity={0.85}
+                onPress={() => {
+                  void Haptics.selectionAsync();
+                  void handlePlayLetterAudio(selectedLetter.id);
+                }}
                 style={[
                   styles.heroGlyphCard,
-                  { backgroundColor: colors.surface, borderColor: colors.gold },
+                  {
+                    backgroundColor: colors.surface,
+                    borderColor:
+                      audioKey === `letter-${selectedLetter.id}` ? '#34D399' : colors.gold,
+                  },
                 ]}
               >
                 <Text style={[styles.heroGlyph, { color: colors.goldText }]}>
                   {selectedLetter.arabic}
                 </Text>
+                <View style={[styles.heroAudioPill, { backgroundColor: '#065F46', borderColor: '#34D399' }]}>
+                  <Ionicons name="volume-high" size={15} color="#FFFFFF" />
+                  <Text style={styles.heroAudioPillText}>Talaffuzni tinglash</Text>
+                </View>
                 <View style={styles.heroBadges}>
                   <View style={[styles.infoBadge, { backgroundColor: accentBg, borderColor: accentBorder }]}>
                     <Text style={[styles.infoBadgeText, { color: accentText }]}>
@@ -858,7 +1092,7 @@ export const MuallimiSoniyPanel: React.FC = () => {
                     </View>
                   )}
                 </View>
-              </View>
+              </TouchableOpacity>
 
               {/* 4 Positional Forms */}
               <Text style={[styles.modalSectionLbl, { color: colors.textMuted }]}>
@@ -1291,6 +1525,99 @@ const styles = StyleSheet.create({
     left: 7,
     fontSize: 9.5,
     fontWeight: '700',
+  },
+  tileSpeakerIcon: {
+    position: 'absolute',
+    top: 5,
+    right: 6,
+  },
+  quickLetterBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderRadius: 16,
+    borderWidth: 1,
+    paddingHorizontal: 10,
+    paddingVertical: 9,
+    marginBottom: 10,
+  },
+  quickGlyphBtn: {
+    width: 46,
+    height: 46,
+    borderRadius: 14,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  quickGlyphText: {
+    fontFamily: 'UthmanicHafs',
+    fontWeight: 'normal',
+    fontSize: 30,
+    lineHeight: 42,
+    includeFontPadding: true,
+  },
+  quickLetterTitle: {
+    fontSize: 14,
+    fontWeight: '800',
+  },
+  quickLetterSub: {
+    fontSize: 11.5,
+    marginTop: 1,
+  },
+  quickSpeakBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 7,
+  },
+  quickMoreBtn: {
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+    borderRadius: 11,
+    borderWidth: 1,
+  },
+  quickMoreText: {
+    fontSize: 11.5,
+    fontWeight: '800',
+  },
+  quizAudioBtn: {
+    borderRadius: 16,
+    borderWidth: 1.2,
+    paddingVertical: 14,
+    paddingHorizontal: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10,
+    marginBottom: 14,
+  },
+  quizAudioBtnText: {
+    fontSize: 14.5,
+    fontWeight: '800',
+  },
+  quizOptionArabic: {
+    fontFamily: 'UthmanicHafs',
+    fontWeight: 'normal',
+    fontSize: 28,
+    lineHeight: 44,
+    includeFontPadding: true,
+  },
+  heroAudioPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+    borderRadius: 99,
+    borderWidth: 1,
+    marginBottom: 10,
+  },
+  heroAudioPillText: {
+    color: '#FFFFFF',
+    fontSize: 12,
+    fontWeight: '800',
   },
   letterGlyph: {
     fontFamily: 'UthmanicHafs',

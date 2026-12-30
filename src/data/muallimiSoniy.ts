@@ -66,10 +66,15 @@ export interface TajvidRule {
   example: MuallimAudioExample;
 }
 
+export type MuallimQuizMode = 'all' | 'letters' | 'lessons' | 'tajvid';
+
 export interface MuallimQuizQuestion {
   id: string;
+  category: 'letters' | 'lessons' | 'tajvid';
   prompt: string;
   arabic?: string;
+  letterAudioId?: string;
+  letterKey?: string;
   options: string[];
   correctIndex: number;
   explanation: string;
@@ -583,14 +588,23 @@ export const MUALLIM_LESSONS: MuallimLesson[] = [
       { arabic: 'بَ', reading: 'ba', note: 'Fatha' },
       { arabic: 'بِ', reading: 'bi', note: 'Kasra' },
       { arabic: 'بُ', reading: 'bu', note: 'Zamma' },
+      { arabic: 'تَ', reading: 'ta', note: 'Fatha' },
+      { arabic: 'تِ', reading: 'ti', note: 'Kasra' },
+      { arabic: 'تُ', reading: 'tu', note: 'Zamma' },
       { arabic: 'قَ', reading: 'qo', note: 'Yo‘g‘on' },
       { arabic: 'قِ', reading: 'qi', note: 'Kasra' },
       { arabic: 'قُ', reading: 'qu', note: 'Zamma' },
-      { arabic: 'كَتَبَ', reading: 'kataba' },
-      { arabic: 'عَلِمَ', reading: '‘alima' },
-      { arabic: 'خُلِقَ', reading: 'xuliqo' },
+      { arabic: 'صَ', reading: 'so', note: 'Yo‘g‘on' },
+      { arabic: 'طُ', reading: 'tu', note: 'Yo‘g‘on' },
+      { arabic: 'خَ', reading: 'xo', note: 'Yo‘g‘on' },
+      { arabic: 'كَتَبَ', reading: 'kataba', note: 'Yozdi' },
+      { arabic: 'عَلِمَ', reading: '‘alima', note: 'Bildi' },
+      { arabic: 'خُلِقَ', reading: 'xuliqo', note: 'Yaratildi' },
+      { arabic: 'ذَهَبَ', reading: 'zahaba', note: 'Ketdi' },
+      { arabic: 'جَعَلَ', reading: 'ja‘ala', note: 'Qildi' },
+      { arabic: 'غَفَرَ', reading: 'g‘ofaro', note: 'Kechirdi' },
     ],
-    tip: 'Harakatlarni cho‘zmasdan, bir zarba (1 harakat) uzunligida aniq va qisqa talaffuz qiling.',
+    tip: 'Harakatlarni cho‘zmasdan, bir zarba (1 harakat) uzunligida aniq va qisqa talaffuz qiling. Yo‘g‘on harflarda (خ ص ض غ ط ق ظ) fatha «o» ga yaqin o‘qiladi.',
   },
   {
     id: 'lesson-2',
@@ -609,6 +623,15 @@ export const MUALLIM_LESSONS: MuallimLesson[] = [
       { arabic: 'دَرَسَ', reading: 'darosa' },
       { arabic: 'وَرَدَ', reading: 'varoda' },
       { arabic: 'زَرَعَ', reading: 'zaro‘a' },
+      { arabic: 'أَرَادَ', reading: 'arooda' },
+      { arabic: 'دُورٌ', reading: 'duurun' },
+      { arabic: 'وُجِدَ', reading: 'vujida' },
+      { arabic: 'نَظَرَ', reading: 'nazoro' },
+      { arabic: 'عَبَدَ', reading: '‘abada' },
+      { arabic: 'قَدَرَ', reading: 'qodaro' },
+      { arabic: 'رَزَقَ', reading: 'rozaqo' },
+      { arabic: 'ذَكَرَ', reading: 'zakaro' },
+      { arabic: 'سَجَدَ', reading: 'sajada' },
     ],
     tip: 'Bu 6 harf o‘ng tomondan ulanaveradi, faqat chap tomondan uziladi. Yodlab oling: «Ad-duruz» (ا د ذ ر ز و).',
   },
@@ -623,14 +646,32 @@ export const MUALLIM_LESSONS: MuallimLesson[] = [
       { arabic: 'أَبْ', reading: 'ab', note: 'Qalqala' },
       { arabic: 'أَجْ', reading: 'aj', note: 'Qalqala' },
       { arabic: 'أَدْ', reading: 'ad', note: 'Qalqala' },
+      { arabic: 'أَقْ', reading: 'aq', note: 'Qalqala' },
+      { arabic: 'أَطْ', reading: 'at', note: 'Qalqala' },
       { arabic: 'مِنْ', reading: 'min' },
       { arabic: 'عَنْ', reading: '‘an' },
       { arabic: 'قُلْ', reading: 'qul' },
+      { arabic: 'بَلْ', reading: 'bal' },
+      { arabic: 'كَمْ', reading: 'kam' },
+      { arabic: 'لَمْ', reading: 'lam' },
       { arabic: 'بِسْمِ', reading: 'bismi' },
       { arabic: 'الْحَمْدُ', reading: 'al-hamdu' },
       { arabic: 'يَعْلَمُ', reading: 'ya‘lamu' },
+      { arabic: 'يَخْرُجُ', reading: 'yaxruju' },
+      { arabic: 'تَطْهِيْرًا', reading: 'tathiiro' },
+      { arabic: 'مَسْجِدٌ', reading: 'masjidun' },
+      { arabic: 'أَنْعَمْتَ', reading: 'an‘amta' },
     ],
-    tip: 'Sukunli harfni o‘qiyotganda unga qo‘shimcha «i» yoki «a» qo‘shib yubormang — qalqala harflari (ق ط ب ج د) bundan mustasno.',
+    tip: 'Sukunli harfni o‘qiyotganda unga qo‘shimcha «i» yoki «a» qo‘shib yubormang — faqat 5 qalqala harfi (ق ط ب ج د) yengil tebranadi.',
+    audioExamples: [
+      {
+        label: 'Ixlos surasi, 3-oyat (sukunli misol)',
+        arabic: 'لَمْ يَلِدْ وَلَمْ يُولَدْ',
+        reading: 'Lam yalid va lam yuulad',
+        surah: 112,
+        ayah: 3,
+      },
+    ],
   },
   {
     id: 'lesson-4',
@@ -641,16 +682,32 @@ export const MUALLIM_LESSONS: MuallimLesson[] = [
       'Fathadan keyin sukunli Alif (ـَا), kasradan keyin sukunli Ya (ـِي), zammadan keyin sukunli Vov (ـُو) kelsa, tovush 2 harakat (tabiiy mad) cho‘ziladi.',
     drills: [
       { arabic: 'قَالَ', reading: 'qoola', note: 'Alif mad' },
+      { arabic: 'كَانَ', reading: 'kaana', note: 'Alif mad' },
+      { arabic: 'مَالِكِ', reading: 'maaliki', note: 'Tik fatha' },
+      { arabic: 'كِتَابٌ', reading: 'kitaabun', note: 'Alif mad' },
+      { arabic: 'سَلَامٌ', reading: 'salaamun', note: 'Alif mad' },
       { arabic: 'قِيلَ', reading: 'qiila', note: 'Ya mad' },
+      { arabic: 'فِيهَا', reading: 'fiihaa', note: 'Ya + Alif' },
+      { arabic: 'كَرِيمٌ', reading: 'kariimun', note: 'Ya mad' },
+      { arabic: 'رَحِيمٌ', reading: 'rohiimun', note: 'Ya mad' },
+      { arabic: 'عَلِيمٌ', reading: '‘aliimun', note: 'Ya mad' },
       { arabic: 'يَقُولُ', reading: 'yaquulu', note: 'Vov mad' },
-      { arabic: 'مَالِكِ', reading: 'maaliki' },
-      { arabic: 'كَرِيمٌ', reading: 'kariimun' },
-      { arabic: 'نُورٌ', reading: 'nuurun' },
-      { arabic: 'كِتَابٌ', reading: 'kitaabun' },
-      { arabic: 'رَحِيمٌ', reading: 'rohiimun' },
-      { arabic: 'سُورَةٌ', reading: 'suurotun' },
+      { arabic: 'نُورٌ', reading: 'nuurun', note: 'Vov mad' },
+      { arabic: 'سُورَةٌ', reading: 'suurotun', note: 'Vov mad' },
+      { arabic: 'غَفُورٌ', reading: 'g‘ofuurun', note: 'Vov mad' },
+      { arabic: 'قُلُوبٌ', reading: 'quluubun', note: 'Vov mad' },
+      { arabic: 'نُوحِيهَا', reading: 'nuuhiihaa', note: 'Uchala mad' },
     ],
     tip: 'Tabiiy madni na juda qisqa, na juda uzun — barmoqni bir marta ochish/yopishdek 2 zarba cho‘zing.',
+    audioExamples: [
+      {
+        label: 'Fotiha surasi, 4-oyat (mad misoli)',
+        arabic: 'مَٰلِكِ يَوْمِ ٱلدِّينِ',
+        reading: 'Maaliki yavmid-diyn',
+        surah: 1,
+        ayah: 4,
+      },
+    ],
   },
   {
     id: 'lesson-5',
@@ -663,14 +720,30 @@ export const MUALLIM_LESSONS: MuallimLesson[] = [
       { arabic: 'بًا', reading: 'ban', note: 'Fathatayn' },
       { arabic: 'بٍ', reading: 'bin', note: 'Kasratayn' },
       { arabic: 'بٌ', reading: 'bun', note: 'Zammatayn' },
+      { arabic: 'تًا', reading: 'tan', note: 'Fathatayn' },
+      { arabic: 'دٍ', reading: 'din', note: 'Kasratayn' },
+      { arabic: 'مٌ', reading: 'mun', note: 'Zammatayn' },
       { arabic: 'أَحَدٌ', reading: 'ahadun' },
       { arabic: 'كِتَابًا', reading: 'kitaaban' },
       { arabic: 'لَهَبٍ', reading: 'lahabin' },
       { arabic: 'حَقٌّ', reading: 'haqqun' },
       { arabic: 'سَلَامٌ', reading: 'salaamun' },
       { arabic: 'يَوْمٍ', reading: 'yavmin' },
+      { arabic: 'عَظِيمٌ', reading: '‘aziimun' },
+      { arabic: 'رَحْمَةً', reading: 'rohmatan' },
+      { arabic: 'حَسَنًا', reading: 'hasanan' },
+      { arabic: 'عِلْمٍ', reading: '‘ilmin' },
     ],
-    tip: 'Fathatayn (ـً) ustida to‘xtaganda «n» o‘rniga 2 harakat «a» (mad ivaz) cho‘zib to‘xtaladi.',
+    tip: 'Fathatayn (ـً) ustida to‘xtaganda «n» o‘rniga 2 harakat «a» (mad ivaz) cho‘zib to‘xtaladi. Masalan: حَسَنًا → hasanaa.',
+    audioExamples: [
+      {
+        label: 'Ixlos surasi, 4-oyat (tanvin misoli)',
+        arabic: 'وَلَمْ يَكُن لَّهُۥ كُفُوًا أَحَدٌۢ',
+        reading: 'Va lam yakul-lahu kufuvan ahad',
+        surah: 112,
+        ayah: 4,
+      },
+    ],
   },
   {
     id: 'lesson-6',
@@ -689,8 +762,24 @@ export const MUALLIM_LESSONS: MuallimLesson[] = [
       { arabic: 'تَبَّتْ', reading: 'tabbat' },
       { arabic: 'النَّاسُ', reading: 'an-naasu', note: 'G‘unna' },
       { arabic: 'الصَّمَدُ', reading: 'as-somadu' },
+      { arabic: 'الْجَنَّةِ', reading: 'al-jannati', note: 'G‘unna' },
+      { arabic: 'مُحَمَّدٌ', reading: 'muhammadun' },
+      { arabic: 'صَلَّى', reading: 'sollaa' },
+      { arabic: 'سَلَّمَ', reading: 'sallama' },
+      { arabic: 'يُحِبُّ', reading: 'yuhibbu' },
+      { arabic: 'حَقُّ', reading: 'haqqu' },
+      { arabic: 'أُمَّةً', reading: 'ummatan', note: 'G‘unna' },
     ],
     tip: 'Tashdidli نّ va مّ kelganda burundan 2 harakat g‘unna bilan ushlab turing.',
+    audioExamples: [
+      {
+        label: 'Kavsar surasi, 1-oyat (g‘unna + tashdid)',
+        arabic: 'إِنَّآ أَعْطَيْنَٰكَ ٱلْكَوْثَرَ',
+        reading: 'Innaa a‘toynaakal kavsar',
+        surah: 108,
+        ayah: 1,
+      },
+    ],
   },
   {
     id: 'lesson-7',
@@ -703,14 +792,30 @@ export const MUALLIM_LESSONS: MuallimLesson[] = [
       { arabic: 'الْقَمَرُ', reading: 'al-qomaru', note: 'Qamariy' },
       { arabic: 'الْحَمْدُ', reading: 'al-hamdu', note: 'Qamariy' },
       { arabic: 'الْبَيْتُ', reading: 'al-baytu', note: 'Qamariy' },
+      { arabic: 'الْكِتَابُ', reading: 'al-kitaabu', note: 'Qamariy' },
+      { arabic: 'الْفَلَقِ', reading: 'al-falaqi', note: 'Qamariy' },
+      { arabic: 'الْعَالَمِينَ', reading: 'al-‘aalamiina', note: 'Qamariy' },
+      { arabic: 'الْمُلْكُ', reading: 'al-mulku', note: 'Qamariy' },
+      { arabic: 'الْهُدَى', reading: 'al-hudaa', note: 'Qamariy' },
       { arabic: 'الشَّمْسُ', reading: 'ash-shamsu', note: 'Shamsiy' },
       { arabic: 'الرَّحْمَٰنِ', reading: 'ar-rohmaani', note: 'Shamsiy' },
       { arabic: 'النَّاسُ', reading: 'an-naasu', note: 'Shamsiy' },
-      { arabic: 'الْكِتَابُ', reading: 'al-kitaabu', note: 'Qamariy' },
       { arabic: 'الصَّلَاةُ', reading: 'as-solaatu', note: 'Shamsiy' },
       { arabic: 'الدِّينِ', reading: 'ad-diini', note: 'Shamsiy' },
+      { arabic: 'السَّمَاءُ', reading: 'as-samaa’u', note: 'Shamsiy' },
+      { arabic: 'الطَّارِقُ', reading: 'at-tooriqu', note: 'Shamsiy' },
+      { arabic: 'اللَّيْلُ', reading: 'al-laylu', note: 'Shamsiy' },
     ],
     tip: 'Oson belgi: Qur’onda «Lam» ustida sukun bo‘lsa — Qamariy; keyingi harf ustida tashdid bo‘lsa — Shamsiy.',
+    audioExamples: [
+      {
+        label: 'Shams surasi, 1-oyat (Shamsiy)',
+        arabic: 'وَٱلشَّمْسِ وَضُحَىٰهَا',
+        reading: 'Vash-shamsi va zuhaahaa',
+        surah: 91,
+        ayah: 1,
+      },
+    ],
   },
   {
     id: 'lesson-8',
@@ -722,15 +827,31 @@ export const MUALLIM_LESSONS: MuallimLesson[] = [
     drills: [
       { arabic: 'قُلْ هُوَ اللَّهُ', reading: 'qul huvallohu', note: 'Yo‘g‘on' },
       { arabic: 'عَبْدُ اللَّهِ', reading: '‘abdullohi', note: 'Yo‘g‘on' },
+      { arabic: 'رَسُولُ اللَّهِ', reading: 'rosuulullohi', note: 'Yo‘g‘on' },
+      { arabic: 'إِنَّ اللَّهَ', reading: 'innalloha', note: 'Yo‘g‘on' },
       { arabic: 'بِسْمِ اللَّهِ', reading: 'bismillahi', note: 'Ingichka' },
       { arabic: 'لِلَّهِ', reading: 'lillahi', note: 'Ingichka' },
+      { arabic: 'بِإِذْنِ اللَّهِ', reading: 'bi-iznillahi', note: 'Ingichka' },
+      { arabic: 'دِينِ اللَّهِ', reading: 'diinillahi', note: 'Ingichka' },
       { arabic: 'رَبِّ', reading: 'robbi', note: 'Ro yo‘g‘on' },
       { arabic: 'رُزِقُوا', reading: 'ruziquu', note: 'Ro yo‘g‘on' },
-      { arabic: 'رِزْقًا', reading: 'rizqon', note: 'Ro ingichka' },
       { arabic: 'بِرَبِّ', reading: 'birobbi', note: 'Ro yo‘g‘on' },
+      { arabic: 'أَرْضٌ', reading: 'arzun', note: 'Ro yo‘g‘on' },
+      { arabic: 'رِزْقًا', reading: 'rizqon', note: 'Ro ingichka' },
       { arabic: 'الْقَارِعَةُ', reading: 'al-qoori‘atu', note: 'Ro ingichka' },
+      { arabic: 'مَرْيَمُ', reading: 'maryamu', note: 'Ro yo‘g‘on' },
+      { arabic: 'فِرْعَوْنَ', reading: 'fir‘avna', note: 'Ro ingichka' },
     ],
     tip: '«Alloh» lafzidagi Lam tovushini ikki holatda ham ravon va chiroyli 2 harakat mad bilan talaffuz qiling.',
+    audioExamples: [
+      {
+        label: 'Fotiha surasi, 1-oyat (bismillahi — ingichka)',
+        arabic: 'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ',
+        reading: 'Bismillahir rohmanir rohiym',
+        surah: 1,
+        ayah: 1,
+      },
+    ],
   },
   {
     id: 'lesson-9',
@@ -746,8 +867,14 @@ export const MUALLIM_LESSONS: MuallimLesson[] = [
       { arabic: 'قلى', reading: 'Vaqf avlo', note: 'To‘xtash afzal' },
       { arabic: 'صلى', reading: 'Vasl avlo', note: 'Ulab o‘qish' },
       { arabic: '∴ ∴', reading: 'Mu’onaqa', note: 'Birisida to‘xtang' },
+      { arabic: 'ط', reading: 'Vaqfi mutlaq', note: 'To‘xtash yaxshi' },
+      { arabic: 'ز', reading: 'Mujavvaz', note: 'Ulab o‘qish' },
+      { arabic: 'س', reading: 'Sakta', note: 'Nafas olmasdan' },
+      { arabic: 'أَحَدٌ ۝', reading: 'ahad', note: 'Sukun bilan' },
+      { arabic: 'رَحِيمًا ۝', reading: 'rohiimaa', note: 'Mad ivaz (2h)' },
+      { arabic: 'صَلَاةً ۝', reading: 'solaah', note: 'Ta marbuta → h' },
     ],
-    tip: 'Oyat oxirida to‘xtaganda oxirgi harf harakati tashlab, sukun bilan to‘xtaladi (fathatayn bundan mustasno).',
+    tip: 'Oyat oxirida to‘xtaganda oxirgi harf harakati tashlab, sukun bilan to‘xtaladi; ة (ta marbuta) «h», fathatayn (ـً) esa 2 harakat «a» ga aylanadi.',
   },
   {
     id: 'lesson-10',
@@ -758,8 +885,14 @@ export const MUALLIM_LESSONS: MuallimLesson[] = [
       'O‘rgangan barcha qoidalaringizni qisqa suralarda qo‘llang. Quyidagi namunalarni bosib ustoz tilovatini tinglab qaytaring.',
     drills: [
       { arabic: 'الْحَمْدُ لِلَّهِ', reading: 'Al-hamdu lillahi' },
+      { arabic: 'رَبِّ الْعَالَمِينَ', reading: 'Robbil ‘aalamiyn' },
+      { arabic: 'مَالِكِ يَوْمِ الدِّينِ', reading: 'Maaliki yavmid-diyn' },
+      { arabic: 'إِيَّاكَ نَعْبُدُ', reading: 'Iyyaaka na‘budu' },
       { arabic: 'قُلْ هُوَ اللَّهُ', reading: 'Qul huvallohu' },
+      { arabic: 'اللَّهُ الصَّمَدُ', reading: 'Allohus-somad' },
       { arabic: 'رَبِّ الْفَلَقِ', reading: 'Robbil falaq' },
+      { arabic: 'مِنْ شَرِّ مَا خَلَقَ', reading: 'Min sharri maa xolaq' },
+      { arabic: 'رَبِّ النَّاسِ', reading: 'Robbin-naas' },
     ],
     tip: 'Har bir oyatni avval sekin, harakat va maxrajlarga e’tibor berib, so‘ngra qorining tilovatiga qo‘shilib takrorlang.',
     audioExamples: [
@@ -771,11 +904,25 @@ export const MUALLIM_LESSONS: MuallimLesson[] = [
         ayah: 1,
       },
       {
+        label: 'Fotiha surasi, 5-oyat',
+        arabic: 'إِيَّاكَ نَعْبُدُ وَإِيَّاكَ نَسْتَعِينُ',
+        reading: 'Iyyaaka na‘budu va iyyaaka nasta‘iyn',
+        surah: 1,
+        ayah: 5,
+      },
+      {
         label: 'Ixlos surasi, 1-oyat',
         arabic: 'قُلْ هُوَ ٱللَّهُ أَحَدٌ',
         reading: 'Qul huvallohu ahad',
         surah: 112,
         ayah: 1,
+      },
+      {
+        label: 'Ixlos surasi, 2-oyat',
+        arabic: 'ٱللَّهُ ٱلصَّمَدُ',
+        reading: 'Allohus-somad',
+        surah: 112,
+        ayah: 2,
       },
       {
         label: 'Falaq surasi, 1-oyat',
@@ -934,17 +1081,64 @@ export const TAJVID_RULES: TajvidRule[] = [
   },
 ];
 
-const QUIZ_POOL: MuallimQuizQuestion[] = [
+const RULE_QUIZ_POOL: MuallimQuizQuestion[] = [
+  // Lessons questions
   {
-    id: 'q1',
-    prompt: 'Bu qaysi arab harfi?',
-    arabic: 'ح',
-    options: ['Ha (mayin)', 'Xo', 'Jim', 'Ayn'],
+    id: 'ls-1',
+    category: 'lessons',
+    prompt: 'Fatha (ـَ) belgisi oddiy harflarda qanday unli beradi?',
+    arabic: 'بَ · تَ · مَ',
+    options: ['Qisqa «a»', 'Qisqa «i»', 'Qisqa «u»', 'Cho‘ziq «aa»'],
     correctIndex: 0,
-    explanation: '«ح» nuqtasiz mayin Ha — xalqum o‘rtasidan mayin havo bilan chiqadi.',
+    explanation: 'Fatha (ـَ) ustidagi qisqa chiziq bo‘lib, oddiy harflarda «a», yo‘g‘on harflarda «o» tovushini beradi.',
   },
   {
-    id: 'q2',
+    id: 'ls-2',
+    category: 'lessons',
+    prompt: 'Bu so‘z qanday o‘qiladi?',
+    arabic: 'كَتَبَ',
+    options: ['kataba', 'kutiba', 'kitaaba', 'katiba'],
+    correctIndex: 0,
+    explanation: 'Uchala harfda ham fatha bor: ka-ta-ba (yozdi).',
+  },
+  {
+    id: 'ls-3',
+    category: 'lessons',
+    prompt: 'Bu so‘z qanday o‘qiladi?',
+    arabic: 'خُلِقَ',
+    options: ['xuliqo', 'xolaqo', 'xaliqu', 'xuliqa'],
+    correctIndex: 0,
+    explanation: 'خُ (xu) + لِ (li) + قَ (yo‘g‘on qo) → xuliqo (yaratildi).',
+  },
+  {
+    id: 'ls-4',
+    category: 'lessons',
+    prompt: 'Qaysi harf chap tomondan ULANMAYDI?',
+    options: ['د (Dol)', 'ب (Ba)', 'س (Sin)', 'م (Mim)'],
+    correctIndex: 0,
+    explanation: '6 ta ulanmaydigan harf: ا · د · ذ · ر · ز · و.',
+  },
+  {
+    id: 'ls-5',
+    category: 'lessons',
+    prompt: 'Chap tomondan ulanmaydigan harflar nechta?',
+    arabic: 'ا د ذ ر ز و',
+    options: ['6 ta', '5 ta', '7 ta', '8 ta'],
+    correctIndex: 0,
+    explanation: 'Ular 6 ta: Alif, Dol, Zol, Ro, Za, Vov («Ad-duruz»).',
+  },
+  {
+    id: 'ls-6',
+    category: 'lessons',
+    prompt: 'Bu so‘zda qaysi harflar o‘zidan keyingisiga ulanmaydi?',
+    arabic: 'دَرَسَ',
+    options: ['د va ر', 'Faqat س', 'Faqat د', 'Barchasi ulanadi'],
+    correctIndex: 0,
+    explanation: 'د (Dol) va ر (Ro) ikkalasi ham chap tomondan ulanmaydi.',
+  },
+  {
+    id: 'ls-7',
+    category: 'lessons',
     prompt: 'Bu so‘z qanday o‘qiladi?',
     arabic: 'قُلْ',
     options: ['qul', 'kal', 'qal', 'kul'],
@@ -952,22 +1146,53 @@ const QUIZ_POOL: MuallimQuizQuestion[] = [
     explanation: '«قُ» yo‘g‘on «qu», «لْ» sukunli «l» → qul (aytgil).',
   },
   {
-    id: 'q3',
-    prompt: 'Qaysi harf chap tomondan ULANMAYDI?',
-    options: ['د (Dol)', 'ب (Ba)', 'س (Sin)', 'م (Mim)'],
+    id: 'ls-8',
+    category: 'lessons',
+    prompt: 'Sukun (ـْ) belgisi nimani bildiradi?',
+    arabic: 'أَمْ · مِنْ',
+    options: ['Harf unlisiz, bog‘lab o‘qiladi', 'Harf ikki marta o‘qiladi', 'Harf 2 zarba cho‘ziladi', 'Oxiriga «n» qo‘shiladi'],
     correctIndex: 0,
-    explanation: '6 ta ulanmaydigan harf: ا · د · ذ · ر · ز · و.',
+    explanation: 'Sukun harfda unli yo‘qligini bildiradi — oldingi harakatli harfga qo‘shib o‘qiladi.',
   },
   {
-    id: 'q4',
-    prompt: 'Qalqala harflari nechta?',
-    arabic: 'ق ط ب ج د',
-    options: ['5 ta', '6 ta', '7 ta', '4 ta'],
+    id: 'ls-9',
+    category: 'lessons',
+    prompt: 'Tabiiy mad (ـَا / ـِي / ـُو) necha harakat cho‘ziladi?',
+    arabic: 'قَالَ · قِيلَ · يَقُولُ',
+    options: ['2 harakat', '1 harakat', '4 harakat', '6 harakat'],
     correctIndex: 0,
-    explanation: 'Qalqala — 5 ta harf: ق ط ب ج د («Qutbu jaddin»).',
+    explanation: 'Tabiiy mad barmoqni bir marta ochish/yopishdek 2 harakat cho‘ziladi.',
   },
   {
-    id: 'q5',
+    id: 'ls-10',
+    category: 'lessons',
+    prompt: '«كَرِيمٌ» so‘zida qaysi mad harfi bor?',
+    arabic: 'كَرِيمٌ',
+    options: ['Ya (ـِي)', 'Alif (ـَا)', 'Vov (ـُو)', 'Mad yo‘q'],
+    correctIndex: 0,
+    explanation: 'Kasradan (رِ) keyin sukunli Ya (ي) kelgani uchun «rii» 2 harakat cho‘ziladi.',
+  },
+  {
+    id: 'ls-11',
+    category: 'lessons',
+    prompt: 'Tanvin (ـً ـٍ ـٌ) so‘z oxiriga qaysi tovushni qo‘shadi?',
+    arabic: 'أَحَدٌ · كِتَابًا',
+    options: ['«n» tovushini', '«m» tovushini', '«h» tovushini', '«l» tovushini'],
+    correctIndex: 0,
+    explanation: 'Tanvin oxiriga sukunli «n» qo‘shadi: an, in, un.',
+  },
+  {
+    id: 'ls-12',
+    category: 'lessons',
+    prompt: 'Fathatayn (ـً) ustida to‘xtaganda qanday o‘qiladi?',
+    arabic: 'رَحِيمًا ۝',
+    options: ['2 harakat «a» (mad ivaz)', '«n» bilan to‘xtaladi', 'Sukun bilan «m»', 'Ikkilantirib'],
+    correctIndex: 0,
+    explanation: 'Fathataynda to‘xtaganda «n» tashlab, 2 harakat «a» cho‘ziladi: rohiimaa.',
+  },
+  {
+    id: 'ls-13',
+    category: 'lessons',
     prompt: 'Bu belgi nimani anglatadi?',
     arabic: 'ـّ',
     options: ['Tashdid (ikkilantirish)', 'Sukun (to‘xtash)', 'Tanvin (n qo‘shish)', 'Kasra (i)'],
@@ -975,22 +1200,8 @@ const QUIZ_POOL: MuallimQuizQuestion[] = [
     explanation: 'Tashdid harfni ikki marta (biri sukunli, biri harakatli) bosib o‘qishni bildiradi.',
   },
   {
-    id: 'q6',
-    prompt: 'Sukunli نْ dan keyin «ع» kelsa, bu qaysi qoida?',
-    arabic: 'مِنْ عِلْمٍ',
-    options: ['Izhor', 'Iqlob', 'Idg‘om', 'Ixfo'],
-    correctIndex: 0,
-    explanation: '«ع» xalqum harfi bo‘lgani uchun «n» aniq (Izhor) o‘qiladi.',
-  },
-  {
-    id: 'q7',
-    prompt: 'Qaysi harf doim YO‘G‘ON (Tafxim) o‘qiladi?',
-    options: ['ص (Sod)', 'س (Sin)', 'ت (Ta)', 'ذ (Zol)'],
-    correctIndex: 0,
-    explanation: '7 ta yo‘g‘on harf: خ ص ض غ ط ق ظ.',
-  },
-  {
-    id: 'q8',
+    id: 'ls-14',
+    category: 'lessons',
     prompt: '«الشَّمْسُ» so‘zida Lam qanday o‘qiladi?',
     arabic: 'الشَّمْسُ',
     options: ['O‘qilmaydi (Shamsiy)', 'Aniq o‘qiladi (Qamariy)', 'G‘unna bilan', 'Qalqala bilan'],
@@ -998,23 +1209,17 @@ const QUIZ_POOL: MuallimQuizQuestion[] = [
     explanation: 'Shamsiy harflarda (ش) «ال» dagi Lam o‘qilmaydi, keyingi harf tashdid bilan o‘qiladi.',
   },
   {
-    id: 'q9',
-    prompt: 'Vaqf belgilarida «مـ» nimani bildiradi?',
-    arabic: 'مـ',
-    options: ['To‘xtash shart (Vaqfi lozim)', 'To‘xtamaslik kerak', 'Ikki xil ham mumkin', 'Ulab o‘qish afzal'],
+    id: 'ls-15',
+    category: 'lessons',
+    prompt: '«الْقَمَرُ» so‘zida Lam qanday o‘qiladi?',
+    arabic: 'الْقَمَرُ',
+    options: ['Aniq o‘qiladi (Qamariy)', 'O‘qilmaydi (Shamsiy)', 'Cho‘zib o‘qiladi', 'Qalqala bilan'],
     correctIndex: 0,
-    explanation: '«مـ» belgisi — ma’no buzilmasligi uchun to‘xtash shart (Vaqfi lozim).',
+    explanation: 'Lam ustida sukun bo‘lgani uchun «al-qomaru» deb aniq o‘qiladi (Qamariy).',
   },
   {
-    id: 'q10',
-    prompt: 'Iqlob qoidasi qaysi harfga tegishli?',
-    arabic: 'نْ + ...',
-    options: ['ب (Ba)', 'ر (Ro)', 'ل (Lam)', 'م (Mim)'],
-    correctIndex: 0,
-    explanation: 'Sukunli نْ yoki tanvindan keyin faqat «ب» kelsa «m» ga aylanib Iqlob bo‘ladi.',
-  },
-  {
-    id: 'q11',
+    id: 'ls-16',
+    category: 'lessons',
     prompt: '«بِسْمِ اللَّهِ» da «Alloh» lafzi qanday o‘qiladi?',
     arabic: 'بِسْمِ اللَّهِ',
     options: ['Ingichka (kasradan keyin)', 'Yo‘g‘on', 'Qalqala bilan', 'Mad siz'],
@@ -1022,28 +1227,372 @@ const QUIZ_POOL: MuallimQuizQuestion[] = [
     explanation: '«الله» lafzidan oldin kasra (بِسْمِ) kelsa, Lam ingichka o‘qiladi.',
   },
   {
-    id: 'q12',
-    prompt: 'Bu qaysi arab harfi?',
-    arabic: 'ض',
-    options: ['Zod', 'Sod', 'To', 'Zo'],
+    id: 'ls-17',
+    category: 'lessons',
+    prompt: '«عَبْدُ اللَّهِ» da «Alloh» lafzi qanday o‘qiladi?',
+    arabic: 'عَبْدُ اللَّهِ',
+    options: ['Yo‘g‘on (zammadan keyin)', 'Ingichka', 'G‘unna bilan', 'Sukun bilan'],
     correctIndex: 0,
-    explanation: '«ض» — bir nuqtali yo‘g‘on Zod harfi.',
+    explanation: '«الله» lafzidan oldin fatha yoki zamma (عَبْدُ) kelsa, Lam yo‘g‘on o‘qiladi.',
+  },
+  {
+    id: 'ls-18',
+    category: 'lessons',
+    prompt: 'Vaqf belgilarida «مـ» nimani bildiradi?',
+    arabic: 'مـ',
+    options: ['To‘xtash shart (Vaqfi lozim)', 'To‘xtamaslik kerak', 'Ikki xil ham mumkin', 'Ulab o‘qish afzal'],
+    correctIndex: 0,
+    explanation: '«مـ» belgisi — ma’no buzilmasligi uchun to‘xtash shart (Vaqfi lozim).',
+  },
+  {
+    id: 'ls-19',
+    category: 'lessons',
+    prompt: 'Vaqf belgilarida «لا» nimani bildiradi?',
+    arabic: 'لا',
+    options: ['To‘xtamaslik (davom etish)', 'To‘xtash shart', 'Nafas olmasdan to‘xtash', 'Birisida to‘xtash'],
+    correctIndex: 0,
+    explanation: '«لا» belgisi kelganda ma’no tugamagan — to‘xtamasdan davom ettiriladi.',
+  },
+  {
+    id: 'ls-20',
+    category: 'lessons',
+    prompt: 'Vaqf belgilarida «ج» nimani anglatadi?',
+    arabic: 'ج',
+    options: ['Joiz (to‘xtash ham, davom ham mumkin)', 'To‘xtash shart', 'To‘xtash mumkin emas', 'Sakta'],
+    correctIndex: 0,
+    explanation: '«ج» (Joiz) — to‘xtash ham, ulab o‘qish ham birdek joiz.',
+  },
+  {
+    id: 'ls-21',
+    category: 'lessons',
+    prompt: '«قلى» va «صلى» dan qaysi birida TO‘XTASH afzal?',
+    arabic: 'قلى · صلى',
+    options: ['قلى (Vaqf avlo)', 'صلى (Vasl avlo)', 'Ikkisida ham shart', 'Ikkisida ham mumkin emas'],
+    correctIndex: 0,
+    explanation: '«قلى» — to‘xtash afzal (Vaqf avlo); «صلى» — ulab o‘qish afzal (Vasl avlo).',
+  },
+  {
+    id: 'ls-22',
+    category: 'lessons',
+    prompt: 'Ro (ر) harfi kasra bilan kelsa qanday o‘qiladi?',
+    arabic: 'رِزْقًا',
+    options: ['Ingichka (Tarqiq)', 'Yo‘g‘on (Tafxim)', 'Qalqala bilan', 'G‘unna bilan'],
+    correctIndex: 0,
+    explanation: 'Ro harfi fatha/zammada yo‘g‘on, kasrada (رِ) esa ingichka o‘qiladi.',
+  },
+
+  // Tajvid questions
+  {
+    id: 'tj-1',
+    category: 'tajvid',
+    prompt: 'Qalqala harflari nechta?',
+    arabic: 'ق ط ب ج د',
+    options: ['5 ta', '6 ta', '7 ta', '4 ta'],
+    correctIndex: 0,
+    explanation: 'Qalqala — 5 ta harf: ق ط ب ج د («Qutbu jaddin»).',
+  },
+  {
+    id: 'tj-2',
+    category: 'tajvid',
+    prompt: 'Qalqala qoidasi qachon ishlaydi?',
+    arabic: 'أَحَدْ · يَلِدْ',
+    options: ['Harf sukunli yoki vaqfda bo‘lsa', 'Faqat fathada', 'Faqat tashdidda', 'Faqat boshida'],
+    correctIndex: 0,
+    explanation: 'Qalqala harflari sukunli kelganda (yoki oxirida to‘xtaganda) yengil tebratib o‘qiladi.',
+  },
+  {
+    id: 'tj-3',
+    category: 'tajvid',
+    prompt: 'Sukunli نْ dan keyin «ع» kelsa, bu qaysi qoida?',
+    arabic: 'مِنْ عِلْمٍ',
+    options: ['Izhor', 'Iqlob', 'Idg‘om', 'Ixfo'],
+    correctIndex: 0,
+    explanation: '«ع» xalqum harfi bo‘lgani uchun «n» aniq, g‘unnasiz (Izhor) o‘qiladi.',
+  },
+  {
+    id: 'tj-4',
+    category: 'tajvid',
+    prompt: 'Izhor harflari qayerdan chiqadi?',
+    arabic: 'ء ه ع ح غ خ',
+    options: ['Xalqumdan (6 harf)', 'Lablardan (4 harf)', 'Til uchidan (5 harf)', 'Burundan (2 harf)'],
+    correctIndex: 0,
+    explanation: 'Izhorning 6 harfi (ء ه ع ح غ خ) — barchasi xalqum harflari.',
+  },
+  {
+    id: 'tj-5',
+    category: 'tajvid',
+    prompt: 'Iqlob qoidasi qaysi harfga tegishli?',
+    arabic: 'نْ + ...',
+    options: ['ب (Ba)', 'ر (Ro)', 'ل (Lam)', 'م (Mim)'],
+    correctIndex: 0,
+    explanation: 'Sukunli نْ yoki tanvindan keyin faqat «ب» kelsa «m» ga aylanib Iqlob bo‘ladi.',
+  },
+  {
+    id: 'tj-6',
+    category: 'tajvid',
+    prompt: '«مِنْ بَعْدِ» qanday o‘qiladi?',
+    arabic: 'مِنۢ بَعْدِ',
+    options: ['mim-ba‘di (Iqlob)', 'min-ba‘di (Izhor)', 'mi-ba‘di (Idg‘om)', 'miv-ba‘di'],
+    correctIndex: 0,
+    explanation: 'نْ dan keyin ب kelgani uchun «n» yumshoq «m» ga aylanadi va 2 harakat g‘unna qilinadi.',
+  },
+  {
+    id: 'tj-7',
+    category: 'tajvid',
+    prompt: 'Idg‘om (Yarmalun) harflari nechta?',
+    arabic: 'ي ر م ل و ن',
+    options: ['6 ta', '5 ta', '15 ta', '7 ta'],
+    correctIndex: 0,
+    explanation: 'Idg‘om — 6 harf (ي ر م ل و ن): ي م و ن g‘unnali, ر ل g‘unnasiz.',
+  },
+  {
+    id: 'tj-8',
+    category: 'tajvid',
+    prompt: 'Qaysi 2 Idg‘om harfi g‘unnasiz qo‘shib o‘qiladi?',
+    arabic: 'ي ر م ل و ن',
+    options: ['ر va ل', 'ي va و', 'م va ن', 'ن va ل'],
+    correctIndex: 0,
+    explanation: 'Sukunli نْ dan keyin ر yoki ل kelsa, to‘liq va g‘unnasiz qo‘shib o‘qiladi.',
+  },
+  {
+    id: 'tj-9',
+    category: 'tajvid',
+    prompt: 'Ixfo harflari nechta?',
+    options: ['15 ta', '6 ta', '5 ta', '7 ta'],
+    correctIndex: 0,
+    explanation: 'Izhor (6), Idg‘om (6) va Iqlob (1) dan qolgan 15 harf — Ixfo harflari.',
+  },
+  {
+    id: 'tj-10',
+    category: 'tajvid',
+    prompt: '«عَنْ صَلَاتِهِمْ» da qaysi qoida bor?',
+    arabic: 'عَن صَلَاتِهِمْ',
+    options: ['Ixfo (yashirib o‘qish)', 'Izhor', 'Iqlob', 'Qalqala'],
+    correctIndex: 0,
+    explanation: 'نْ dan keyin ص (Ixfo harfi) kelgani uchun burundan yashirib 2 harakat g‘unna bilan o‘qiladi.',
+  },
+  {
+    id: 'tj-11',
+    category: 'tajvid',
+    prompt: 'Qaysi harf doim YO‘G‘ON (Tafxim) o‘qiladi?',
+    options: ['ص (Sod)', 'س (Sin)', 'ت (Ta)', 'ذ (Zol)'],
+    correctIndex: 0,
+    explanation: '7 ta yo‘g‘on harf: خ ص ض غ ط ق ظ («Xusso zog‘tin qiz»).',
+  },
+  {
+    id: 'tj-12',
+    category: 'tajvid',
+    prompt: 'G‘unna (burun tovushi) qaysi harflarda 2 harakat ushlab turiladi?',
+    arabic: 'إِنَّ · ثُمَّ',
+    options: ['Tashdidli نّ va مّ', 'Har qanday ر va ل', 'Faqat ق va ط', 'Faqat ا va و'],
+    correctIndex: 0,
+    explanation: 'Tashdidli نّ va مّ kelganda xayshumdan (burun bo‘shlig‘idan) 2 harakat g‘unna qilinadi.',
+  },
+  {
+    id: 'tj-13',
+    category: 'tajvid',
+    prompt: '«وَلَا الضَّآلِّينَ» da mad necha harakat cho‘ziladi?',
+    arabic: 'وَلَا ٱلضَّآلِّينَ',
+    options: ['6 harakat (Mad lozim)', '2 harakat', '1 harakat', 'Cho‘zilmaydi'],
+    correctIndex: 0,
+    explanation: 'Mad harfidan keyin tashdid (لّ) kelgani uchun Mad lozim 6 harakat cho‘ziladi.',
+  },
+  {
+    id: 'tj-14',
+    category: 'tajvid',
+    prompt: '28 arab harfi nechta asosiy maxraj hududidan chiqadi?',
+    options: ['5 ta hudud', '3 ta hudud', '7 ta hudud', '10 ta hudud'],
+    correctIndex: 0,
+    explanation: '5 asosiy hudud: Bo‘shliq (Al-Javf), Xalqum, Til, Lablar va Burun (Al-Xayshum).',
   },
 ];
 
-export function generateMuallimQuiz(count = 10): MuallimQuizQuestion[] {
-  const pool = [...QUIZ_POOL];
-  for (let i = pool.length - 1; i > 0; i--) {
+function shuffleArray<T>(arr: T[]): T[] {
+  const out = [...arr];
+  for (let i = out.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
-    [pool[i], pool[j]] = [pool[j], pool[i]];
+    [out[i], out[j]] = [out[j], out[i]];
   }
-  return pool.slice(0, Math.min(count, pool.length)).map((q) => {
-    const correctText = q.options[q.correctIndex];
-    const shuffled = [...q.options];
-    for (let i = shuffled.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+  return out;
+}
+
+function pickDistractors<T>(
+  pool: T[],
+  exclude: T,
+  count: number,
+  keyFn: (item: T) => string
+): T[] {
+  const used = new Set<string>([keyFn(exclude)]);
+  const candidates = shuffleArray(pool);
+  const out: T[] = [];
+  for (const c of candidates) {
+    const k = keyFn(c);
+    if (used.has(k)) continue;
+    used.add(k);
+    out.push(c);
+    if (out.length >= count) break;
+  }
+  return out;
+}
+
+function buildDynamicLetterQuestions(): MuallimQuizQuestion[] {
+  const generated: MuallimQuizQuestion[] = [];
+  const formLabels: Array<{ key: 'initial' | 'medial' | 'final'; name: string }> = [
+    { key: 'initial', name: 'boshida' },
+    { key: 'medial', name: 'o‘rtasida' },
+    { key: 'final', name: 'oxirida' },
+  ];
+  const harakatTypes: Array<{
+    key: 'fatha' | 'kasra' | 'zamma';
+    idx: number;
+    label: string;
+  }> = [
+    { key: 'fatha', idx: 0, label: 'Fatha' },
+    { key: 'kasra', idx: 1, label: 'Kasra' },
+    { key: 'zamma', idx: 2, label: 'Zamma' },
+  ];
+  const makhrajChoices: MakhrajGroup[] = ['Bo‘shliq', 'Xalqum', 'Til', 'Lablar'];
+
+  for (const letter of ARABIC_LETTERS) {
+    const distractors = pickDistractors(ARABIC_LETTERS, letter, 3, (l) => l.name);
+
+    // 1. Isolated glyph -> name
+    generated.push({
+      id: `dl-iso-${letter.id}`,
+      category: 'letters',
+      letterKey: letter.id,
+      prompt: 'Bu qaysi arab harfi?',
+      arabic: letter.arabic,
+      options: [letter.name, ...distractors.map((d) => d.name)],
+      correctIndex: 0,
+      explanation: `«${letter.arabic}» — ${letter.name} (${letter.makhrajGroup} maxraji).`,
+    });
+
+    // 2. Audio listening -> name
+    generated.push({
+      id: `dl-aud-${letter.id}`,
+      category: 'letters',
+      letterKey: letter.id,
+      letterAudioId: letter.id,
+      prompt: 'Ovozni tinglang: bu qaysi harf?',
+      options: [letter.name, ...distractors.map((d) => d.name)],
+      correctIndex: 0,
+      explanation: `To‘g‘ri javob: ${letter.name} (${letter.arabic}).`,
+    });
+
+    // 3. Random positional form -> name
+    const fMeta = formLabels[Math.floor(Math.random() * formLabels.length)];
+    generated.push({
+      id: `dl-frm-${letter.id}`,
+      category: 'letters',
+      letterKey: letter.id,
+      prompt: `So‘z ${fMeta.name} yozilgan bu qaysi harf?`,
+      arabic: letter[fMeta.key],
+      options: [letter.name, ...distractors.map((d) => d.name)],
+      correctIndex: 0,
+      explanation: `«${letter[fMeta.key]}» — ${letter.name} (${letter.arabic}) harfining ${fMeta.name} yozilish shakli.`,
+    });
+
+    // 4. Letter name -> Arabic glyph
+    generated.push({
+      id: `dl-gly-${letter.id}`,
+      category: 'letters',
+      letterKey: letter.id,
+      prompt: `«${letter.name}» harfi qaysi?`,
+      options: [letter.arabic, ...distractors.map((d) => d.arabic)],
+      correctIndex: 0,
+      explanation: `${letter.name} harfi — «${letter.arabic}». Misol: ${letter.example.arabic} (${letter.example.reading}).`,
+    });
+
+    // 5. Harakat reading (skip Alif because it takes hamza)
+    if (letter.id !== 'alif') {
+      const parts = letter.harakat.reading.split('·').map((s) => s.trim());
+      if (parts.length >= 3) {
+        const hMeta = harakatTypes[Math.floor(Math.random() * harakatTypes.length)];
+        const correctRead = parts[hMeta.idx];
+        const otherReads = parts.filter((_, i) => i !== hMeta.idx);
+        const extra = `${parts[0]}n`;
+        const opts = Array.from(new Set([correctRead, ...otherReads, extra])).slice(0, 4);
+        if (opts.length === 4) {
+          generated.push({
+            id: `dl-hrk-${letter.id}`,
+            category: 'letters',
+            letterKey: letter.id,
+            prompt: `${hMeta.label} bilan bu harf qanday o‘qiladi?`,
+            arabic: letter.harakat[hMeta.key],
+            options: opts,
+            correctIndex: 0,
+            explanation: `«${letter.harakat[hMeta.key]}» (${letter.name} + ${hMeta.label}) → «${correctRead}».`,
+          });
+        }
+      }
     }
+
+    // 6. Makhraj group (subset: Xalqum, Lablar, Bo'shliq + sample Til)
+    if (letter.makhrajGroup !== 'Til' || letter.order % 4 === 0) {
+      generated.push({
+        id: `dl-mkh-${letter.id}`,
+        category: 'letters',
+        letterKey: letter.id,
+        prompt: `«${letter.name}» harfi qaysi maxraj hududidan chiqadi?`,
+        arabic: letter.arabic,
+        options: [
+          letter.makhrajGroup,
+          ...makhrajChoices.filter((m) => m !== letter.makhrajGroup),
+        ],
+        correctIndex: 0,
+        explanation: `${letter.name} (${letter.arabic}): ${letter.makhrajUz}`,
+      });
+    }
+  }
+
+  return generated;
+}
+
+export function generateMuallimQuiz(
+  count = 10,
+  mode: MuallimQuizMode = 'all'
+): MuallimQuizQuestion[] {
+  const letterPool = buildDynamicLetterQuestions();
+  const lessonPool = RULE_QUIZ_POOL.filter((q) => q.category === 'lessons');
+  const tajvidPool = RULE_QUIZ_POOL.filter((q) => q.category === 'tajvid');
+
+  let candidates: MuallimQuizQuestion[];
+  if (mode === 'letters') {
+    candidates = shuffleArray(letterPool);
+  } else if (mode === 'lessons') {
+    candidates = shuffleArray(lessonPool);
+  } else if (mode === 'tajvid') {
+    candidates = shuffleArray(tajvidPool);
+  } else {
+    // Balanced mix across letters (incl. audio!), lessons, and tajvid
+    const audioLetters = shuffleArray(letterPool.filter((q) => Boolean(q.letterAudioId))).slice(0, 2);
+    const otherLetters = shuffleArray(letterPool.filter((q) => !q.letterAudioId)).slice(0, 3);
+    const pickedLessons = shuffleArray(lessonPool).slice(0, 3);
+    const pickedTajvid = shuffleArray(tajvidPool).slice(0, 3);
+    candidates = shuffleArray([
+      ...audioLetters,
+      ...otherLetters,
+      ...pickedLessons,
+      ...pickedTajvid,
+    ]);
+  }
+
+  // Deduplicate by letterKey so the same letter doesn't repeat in one round
+  const selected: MuallimQuizQuestion[] = [];
+  const usedLetters = new Set<string>();
+  for (const q of candidates) {
+    if (q.letterKey) {
+      if (usedLetters.has(q.letterKey)) continue;
+      usedLetters.add(q.letterKey);
+    }
+    selected.push(q);
+    if (selected.length >= count) break;
+  }
+
+  return selected.map((q) => {
+    const correctText = q.options[q.correctIndex];
+    const shuffled = shuffleArray(q.options);
     return {
       ...q,
       options: shuffled,
