@@ -15,6 +15,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from 'expo-haptics';
 import { Ionicons } from '@expo/vector-icons';
+import { MuallimiSoniyPanel } from '../components/MuallimiSoniyPanel';
 import { QuranKhatmModal } from '../components/QuranKhatmModal';
 import { SURAHS, SurahMeta } from '../data/surahs';
 import {
@@ -488,6 +489,7 @@ export const QuranScreen: React.FC = () => {
   const insets = useSafeAreaInsets();
   const { colors, isDark } = useTheme();
 
+  const [section, setSection] = useState<'quran' | 'muallim'>('quran');
   const [query, setQuery] = useState('');
   const [selectedSurah, setSelectedSurah] = useState<SurahMeta | null>(null);
   const [ayahs, setAyahs] = useState<QuranAyah[]>([]);
@@ -1310,181 +1312,270 @@ export const QuranScreen: React.FC = () => {
     );
   }
 
+  const shishaActiveBg = isDark ? 'rgba(52, 211, 153, 0.18)' : 'rgba(6, 95, 70, 0.12)';
+  const shishaActiveBorder = isDark ? 'rgba(153, 246, 228, 0.45)' : 'rgba(6, 95, 70, 0.35)';
+  const shishaAccent = isDark ? '#99F6E4' : '#065F46';
+
   return (
     <View style={[styles.root, { backgroundColor: colors.bg }]}>
       <View style={[styles.topArea, { paddingTop: insets.top + 14 }]}>
         <View style={styles.headerRow}>
-          <View>
-            <Text style={[styles.title, { color: colors.text }]}>Qur’on</Text>
-            <Text style={[styles.subtitle, { color: colors.textMuted }]}>
-              114 sura · Shayx Muhammad Sodiq tarjimasi
+          <View style={{ flex: 1, paddingRight: 8 }}>
+            <Text style={[styles.title, { color: colors.text }]}>
+              {section === 'muallim' ? 'Muallimi soniy' : 'Qur’on'}
+            </Text>
+            <Text style={[styles.subtitle, { color: colors.textMuted }]} numberOfLines={1}>
+              {section === 'muallim'
+                ? 'Arab alifbosi · 10 dars · Tajvid qoidalari'
+                : '114 sura · Shayx Muhammad Sodiq tarjimasi'}
             </Text>
           </View>
-          <View style={styles.headerActions}>
-            <TouchableOpacity
-              activeOpacity={0.8}
-              onPress={() => void handleDownloadEssentials()}
-              disabled={downloadingOffline}
-              style={[
-                styles.offlineBtn,
-                {
-                  backgroundColor:
+          {section === 'quran' && (
+            <View style={styles.headerActions}>
+              <TouchableOpacity
+                activeOpacity={0.8}
+                onPress={() => void handleDownloadEssentials()}
+                disabled={downloadingOffline}
+                style={[
+                  styles.offlineBtn,
+                  {
+                    backgroundColor:
+                      offlineCachedCount >= ESSENTIAL_OFFLINE_SURAHS.length
+                        ? isDark
+                          ? 'rgba(52, 211, 153, 0.16)'
+                          : 'rgba(6, 95, 70, 0.10)'
+                        : colors.surface,
+                    borderColor:
+                      offlineCachedCount >= ESSENTIAL_OFFLINE_SURAHS.length
+                        ? '#34D399'
+                        : colors.border,
+                  },
+                ]}
+              >
+                <Ionicons
+                  name={
                     offlineCachedCount >= ESSENTIAL_OFFLINE_SURAHS.length
-                      ? isDark
-                        ? 'rgba(52, 211, 153, 0.16)'
-                        : 'rgba(6, 95, 70, 0.10)'
-                      : colors.surface,
-                  borderColor:
+                      ? 'checkmark-circle'
+                      : 'cloud-download-outline'
+                  }
+                  size={14}
+                  color={
                     offlineCachedCount >= ESSENTIAL_OFFLINE_SURAHS.length
                       ? '#34D399'
-                      : colors.border,
-                },
-              ]}
-            >
-              <Ionicons
-                name={
-                  offlineCachedCount >= ESSENTIAL_OFFLINE_SURAHS.length
-                    ? 'checkmark-circle'
-                    : 'cloud-download-outline'
-                }
-                size={14}
-                color={
-                  offlineCachedCount >= ESSENTIAL_OFFLINE_SURAHS.length
-                    ? '#34D399'
-                    : colors.gold
-                }
-              />
-              {downloadingOffline && (
+                      : colors.gold
+                  }
+                />
+                {downloadingOffline && (
+                  <Text style={[styles.bmFilterText, { color: colors.goldText }]}>
+                    {offlineProgress}
+                  </Text>
+                )}
+              </TouchableOpacity>
+              <TouchableOpacity
+                activeOpacity={0.8}
+                onPress={() => setKhatmModalVisible(true)}
+                style={[
+                  styles.khatmBtn,
+                  {
+                    backgroundColor: isDark ? '#1D1A12' : colors.goldSoft,
+                    borderColor: colors.gold,
+                  },
+                ]}
+              >
+                <Ionicons name="ribbon-outline" size={14} color={colors.gold} />
                 <Text style={[styles.bmFilterText, { color: colors.goldText }]}>
-                  {offlineProgress}
+                  {khatmDoneCount > 0 ? `Xatm · ${khatmDoneCount}/30` : 'Xatm'}
                 </Text>
-              )}
-            </TouchableOpacity>
-            <TouchableOpacity
-              activeOpacity={0.8}
-              onPress={() => setKhatmModalVisible(true)}
-              style={[
-                styles.khatmBtn,
-                {
-                  backgroundColor: isDark ? '#1D1A12' : colors.goldSoft,
-                  borderColor: colors.gold,
-                },
-              ]}
-            >
-              <Ionicons name="ribbon-outline" size={14} color={colors.gold} />
-              <Text style={[styles.bmFilterText, { color: colors.goldText }]}>
-                {khatmDoneCount > 0 ? `Xatm · ${khatmDoneCount}/30` : 'Xatm'}
-              </Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              onPress={() => setShowBookmarksOnly((v) => !v)}
-              style={[
-                styles.bmFilterBtn,
-                {
-                  backgroundColor: showBookmarksOnly ? colors.goldSoft : colors.surface,
-                  borderColor: showBookmarksOnly ? colors.gold : colors.border,
-                },
-              ]}
-            >
-              <Ionicons
-                name={showBookmarksOnly ? 'bookmark' : 'bookmark-outline'}
-                size={15}
-                color={colors.gold}
-              />
-              <Text style={[styles.bmFilterText, { color: colors.goldText }]}>
-                {bookmarks.length}
-              </Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-
-        <View
-          style={[
-            styles.searchWrap,
-            { backgroundColor: colors.surface, borderColor: colors.border },
-          ]}
-        >
-          <Ionicons name="search" size={17} color={colors.textMuted} />
-          <TextInput
-            value={query}
-            onChangeText={setQuery}
-            placeholder="Sura nomi yoki raqami (masalan: Yosin, 36)..."
-            placeholderTextColor={colors.textMuted}
-            style={[styles.searchInput, { color: colors.text }]}
-          />
-          {query.length > 0 && (
-            <TouchableOpacity onPress={() => setQuery('')}>
-              <Ionicons name="close-circle" size={17} color={colors.textMuted} />
-            </TouchableOpacity>
+              </TouchableOpacity>
+              <TouchableOpacity
+                onPress={() => setShowBookmarksOnly((v) => !v)}
+                style={[
+                  styles.bmFilterBtn,
+                  {
+                    backgroundColor: showBookmarksOnly ? colors.goldSoft : colors.surface,
+                    borderColor: showBookmarksOnly ? colors.gold : colors.border,
+                  },
+                ]}
+              >
+                <Ionicons
+                  name={showBookmarksOnly ? 'bookmark' : 'bookmark-outline'}
+                  size={15}
+                  color={colors.gold}
+                />
+                <Text style={[styles.bmFilterText, { color: colors.goldText }]}>
+                  {bookmarks.length}
+                </Text>
+              </TouchableOpacity>
+            </View>
           )}
         </View>
-      </View>
 
-      <FlatList
-        data={filteredSurahs}
-        keyExtractor={(item) => String(item.number)}
-        initialNumToRender={12}
-        maxToRenderPerBatch={10}
-        windowSize={7}
-        contentContainerStyle={{
-          paddingHorizontal: 16,
-          paddingBottom: (isPlayerVisible ? 205 : 112) + insets.bottom,
-        }}
-        ListHeaderComponent={
-          !query.trim() && !showBookmarksOnly && lastReadSurah ? (
-            <TouchableOpacity
-              activeOpacity={0.85}
-              onPress={() => void openSurah(lastReadSurah, lastRead?.ayahNumberInSurah)}
+        {/* Top Shisha Segmented Control: Qur’on | Muallimi soniy */}
+        <View
+          style={[
+            styles.sectionSegment,
+            {
+              backgroundColor: isDark ? 'rgba(10, 24, 28, 0.85)' : colors.surface,
+              borderColor: isDark ? 'rgba(153, 246, 228, 0.18)' : colors.border,
+            },
+          ]}
+        >
+          <TouchableOpacity
+            activeOpacity={0.82}
+            onPress={() => {
+              void Haptics.selectionAsync();
+              setSection('quran');
+            }}
+            style={[
+              styles.sectionSegBtn,
+              section === 'quran' && {
+                backgroundColor: shishaActiveBg,
+                borderColor: shishaActiveBorder,
+                borderWidth: 1,
+              },
+            ]}
+          >
+            <Ionicons
+              name="book-outline"
+              size={14}
+              color={section === 'quran' ? shishaAccent : colors.textMuted}
+            />
+            <Text
               style={[
-                styles.lastReadCard,
-                { backgroundColor: colors.goldSoft, borderColor: colors.gold },
+                styles.sectionSegText,
+                { color: section === 'quran' ? shishaAccent : colors.textMuted },
               ]}
             >
-              <View style={{ flex: 1 }}>
-                <Text style={[styles.lastReadLabel, { color: colors.goldText }]}>
-                  Davom ettirish
-                </Text>
-                <Text style={[styles.lastReadTitle, { color: colors.text }]}>
-                  {lastReadSurah.number}. {lastReadSurah.uzName} · {lastRead?.ayahNumberInSurah}-oyat
+              Qur’on
+            </Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            activeOpacity={0.82}
+            onPress={() => {
+              void Haptics.selectionAsync();
+              quranPlayer.stop();
+              setSection('muallim');
+            }}
+            style={[
+              styles.sectionSegBtn,
+              section === 'muallim' && {
+                backgroundColor: shishaActiveBg,
+                borderColor: shishaActiveBorder,
+                borderWidth: 1,
+              },
+            ]}
+          >
+            <Ionicons
+              name="school-outline"
+              size={14}
+              color={section === 'muallim' ? shishaAccent : colors.textMuted}
+            />
+            <Text
+              style={[
+                styles.sectionSegText,
+                { color: section === 'muallim' ? shishaAccent : colors.textMuted },
+              ]}
+            >
+              Muallimi soniy
+            </Text>
+          </TouchableOpacity>
+        </View>
+
+        {section === 'quran' && (
+          <View
+            style={[
+              styles.searchWrap,
+              { backgroundColor: colors.surface, borderColor: colors.border },
+            ]}
+          >
+            <Ionicons name="search" size={17} color={colors.textMuted} />
+            <TextInput
+              value={query}
+              onChangeText={setQuery}
+              placeholder="Sura nomi yoki raqami (masalan: Yosin, 36)..."
+              placeholderTextColor={colors.textMuted}
+              style={[styles.searchInput, { color: colors.text }]}
+            />
+            {query.length > 0 && (
+              <TouchableOpacity onPress={() => setQuery('')}>
+                <Ionicons name="close-circle" size={17} color={colors.textMuted} />
+              </TouchableOpacity>
+            )}
+          </View>
+        )}
+      </View>
+
+      {section === 'muallim' ? (
+        <MuallimiSoniyPanel />
+      ) : (
+        <>
+          <FlatList
+            data={filteredSurahs}
+            keyExtractor={(item) => String(item.number)}
+            initialNumToRender={12}
+            maxToRenderPerBatch={10}
+            windowSize={7}
+            contentContainerStyle={{
+              paddingHorizontal: 16,
+              paddingBottom: (isPlayerVisible ? 205 : 112) + insets.bottom,
+            }}
+            ListHeaderComponent={
+              !query.trim() && !showBookmarksOnly && lastReadSurah ? (
+                <TouchableOpacity
+                  activeOpacity={0.85}
+                  onPress={() => void openSurah(lastReadSurah, lastRead?.ayahNumberInSurah)}
+                  style={[
+                    styles.lastReadCard,
+                    { backgroundColor: colors.goldSoft, borderColor: colors.gold },
+                  ]}
+                >
+                  <View style={{ flex: 1 }}>
+                    <Text style={[styles.lastReadLabel, { color: colors.goldText }]}>
+                      Davom ettirish
+                    </Text>
+                    <Text style={[styles.lastReadTitle, { color: colors.text }]}>
+                      {lastReadSurah.number}. {lastReadSurah.uzName} · {lastRead?.ayahNumberInSurah}-oyat
+                    </Text>
+                  </View>
+                  <Text style={[styles.lastReadArabic, { color: colors.goldText }]}>
+                    {lastReadSurah.arabicName}
+                  </Text>
+                  <Ionicons name="chevron-forward" size={19} color={colors.gold} />
+                </TouchableOpacity>
+              ) : undefined
+            }
+            ListEmptyComponent={
+              <View style={styles.centerWrap}>
+                <Ionicons name="book-outline" size={38} color={colors.textMuted} />
+                <Text style={[styles.loadingText, { color: colors.textMuted }]}>
+                  {showBookmarksOnly
+                    ? 'Hali xatcho‘p qo‘yilgan oyat yo‘q.'
+                    : 'Sura topilmadi.'}
                 </Text>
               </View>
-              <Text style={[styles.lastReadArabic, { color: colors.goldText }]}>
-                {lastReadSurah.arabicName}
-              </Text>
-              <Ionicons name="chevron-forward" size={19} color={colors.gold} />
-            </TouchableOpacity>
-          ) : undefined
-        }
-        ListEmptyComponent={
-          <View style={styles.centerWrap}>
-            <Ionicons name="book-outline" size={38} color={colors.textMuted} />
-            <Text style={[styles.loadingText, { color: colors.textMuted }]}>
-              {showBookmarksOnly
-                ? 'Hali xatcho‘p qo‘yilgan oyat yo‘q.'
-                : 'Sura topilmadi.'}
-            </Text>
-          </View>
-        }
-        renderItem={({ item }) => (
-          <SurahRowItem
-            item={item}
-            surfaceColor={colors.surface}
-            borderColor={colors.border}
-            goldSoftColor={colors.goldSoft}
-            goldTextColor={colors.goldText}
-            textColor={colors.text}
-            textMutedColor={colors.textMuted}
-            onPress={handleSelectSurahRow}
+            }
+            renderItem={({ item }) => (
+              <SurahRowItem
+                item={item}
+                surfaceColor={colors.surface}
+                borderColor={colors.border}
+                goldSoftColor={colors.goldSoft}
+                goldTextColor={colors.goldText}
+                textColor={colors.text}
+                textMutedColor={colors.textMuted}
+                onPress={handleSelectSurahRow}
+              />
+            )}
           />
-        )}
-      />
 
-      {renderFloatingPlayer()}
-      <QuranKhatmModal
-        visible={khatmModalVisible}
-        onClose={() => setKhatmModalVisible(false)}
-        onProgressChange={setKhatmDoneCount}
-      />
+          {renderFloatingPlayer()}
+          <QuranKhatmModal
+            visible={khatmModalVisible}
+            onClose={() => setKhatmModalVisible(false)}
+            onProgressChange={setKhatmDoneCount}
+          />
+        </>
+      )}
     </View>
   );
 };
@@ -1544,6 +1635,27 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     height: 44,
     gap: 8,
+  },
+  sectionSegment: {
+    flexDirection: 'row',
+    borderRadius: 14,
+    borderWidth: 1,
+    padding: 4,
+    gap: 5,
+    marginBottom: 10,
+  },
+  sectionSegBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 8,
+    borderRadius: 10,
+  },
+  sectionSegText: {
+    fontSize: 13,
+    fontWeight: '800',
   },
   searchInput: { flex: 1, fontSize: 13.5 },
   lastReadCard: {

@@ -15,6 +15,7 @@ export const STORAGE_KEYS = {
   QURAN_BOOKMARKS: '@namoz/quran_bookmarks_v1',
   QURAN_PREFS: '@namoz/quran_prefs_v1',
   QURAN_KHATM: '@namoz/quran_khatm_v1',
+  MUALLIM_PROGRESS: '@namoz/muallim_progress_v1',
   QAZO_COUNTS: '@namoz/qazo_counts_v1',
   PERMISSIONS_ONBOARDED: '@namoz/permissions_onboarded_v1',
 };
