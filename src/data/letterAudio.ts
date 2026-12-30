@@ -1,6 +1,6 @@
 /**
  * Offline bundled pronunciation audio for all 28 Arabic letters.
- * Source: kholmatov/alfathon (MIT License).
+ * Voice: Elifba Qori male teacher recordings (unalcan123/kuran-okuma-rehberi).
  */
 export const LETTER_AUDIO_MAP: Record<string, number> = {
   alif: require('../../assets/sounds/letters/alif.mp3'),
