@@ -8,6 +8,7 @@
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
+    "backgroundColor": "#041A1D",
     "splash": {
       "image": "./assets/splash-icon.png",
       "resizeMode": "contain",
@@ -22,7 +23,8 @@
     },
     "android": {
       "package": "com.mavqit.app",
-      "versionCode": 11,
+      "versionCode": 12,
+      "backgroundColor": "#041A1D",
       "adaptiveIcon": {
         "backgroundColor": "#041A1D",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -78,6 +80,18 @@
         "expo-audio",
         {
           "microphonePermission": false
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#041A1D",
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 180,
+          "dark": {
+            "backgroundColor": "#041A1D",
+            "image": "./assets/splash-icon.png"
+          }
         }
       ]
     ],

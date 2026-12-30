@@ -50,7 +50,7 @@ export default function App() {
   });
 
   return (
-    <SafeAreaProvider>
+    <SafeAreaProvider style={{ flex: 1, backgroundColor: '#041A1D' }}>
       <ThemeProvider>
         <AppContent />
       </ThemeProvider>
