@@ -54,8 +54,14 @@ jobs:
             echo "::error::Incomplete Android release signing secrets."
             exit 1
           fi
-          echo "$ANDROID_KEYSTORE_BASE64" | tr -d '\r\n ' | base64 -d > android/app/mavqit-release.keystore
-          keytool -list -keystore android/app/mavqit-release.keystore -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >/dev/null
+          if ! echo "$ANDROID_KEYSTORE_BASE64" | tr -d '\r\n ' | base64 -d > android/app/mavqit-release.keystore; then
+            echo "::error::ANDROID_KEYSTORE_BASE64 base64 decode failed (len=${#ANDROID_KEYSTORE_BASE64})."
+            exit 1
+          fi
+          KT_OUT=$(keytool -list -keystore android/app/mavqit-release.keystore -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" 2>&1) || {
+            echo "::error::keytool verification failed (ks_bytes=$(wc -c < android/app/mavqit-release.keystore)): $KT_OUT"
+            exit 1
+          }
           {
             echo ""
             echo "MAVQIT_UPLOAD_STORE_FILE=mavqit-release.keystore"
@@ -67,18 +73,26 @@ jobs:
             const fs = require("fs");
             const p = "android/app/build.gradle";
             let src = fs.readFileSync(p, "utf8");
-            const sigBlock = `signingConfigs {\n        release {\n            storeFile file(MAVQIT_UPLOAD_STORE_FILE)\n            storePassword MAVQIT_UPLOAD_STORE_PASSWORD\n            keyAlias MAVQIT_UPLOAD_KEY_ALIAS\n            keyPassword MAVQIT_UPLOAD_KEY_PASSWORD\n        }`;
-            if (!src.includes("signingConfigs {")) {
-              console.error("Could not find signingConfigs { in android/app/build.gradle");
+            const btIdx = src.indexOf("buildTypes {");
+            if (btIdx === -1) {
+              console.error("::error::Could not find buildTypes { in android/app/build.gradle");
               process.exit(1);
             }
-            src = src.replace("signingConfigs {", sigBlock);
+            const beforeBt = src.slice(0, btIdx);
+            let btPart = src.slice(btIdx);
             const relRe = /(release\s*\{[\s\S]*?)signingConfig\s+signingConfigs\.debug/;
-            if (!relRe.test(src)) {
-              console.error("Could not find release signingConfig signingConfigs.debug in android/app/build.gradle");
+            if (!relRe.test(btPart)) {
+              console.error("::error::Could not find buildTypes.release signingConfig signingConfigs.debug in android/app/build.gradle");
               process.exit(1);
             }
-            src = src.replace(relRe, "$1signingConfig signingConfigs.release");
+            btPart = btPart.replace(relRe, "$1signingConfig signingConfigs.release");
+            src = beforeBt + btPart;
+            if (!src.includes("signingConfigs {")) {
+              console.error("::error::Could not find signingConfigs { in android/app/build.gradle");
+              process.exit(1);
+            }
+            const sigBlock = `signingConfigs {\n        release {\n            storeFile file(MAVQIT_UPLOAD_STORE_FILE)\n            storePassword MAVQIT_UPLOAD_STORE_PASSWORD\n            keyAlias MAVQIT_UPLOAD_KEY_ALIAS\n            keyPassword MAVQIT_UPLOAD_KEY_PASSWORD\n        }`;
+            src = src.replace("signingConfigs {", sigBlock);
             fs.writeFileSync(p, src, "utf8");
             console.log("Patched android/app/build.gradle with release signingConfig.");
           '
