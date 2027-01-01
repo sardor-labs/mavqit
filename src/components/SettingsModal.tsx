@@ -26,7 +26,11 @@ import {
   PreviewSoundKey,
   previewVibration,
 } from '../services/adhanPlayer';
-import { requestNotificationPermission } from '../services/notifications';
+import {
+  openAppNotificationSettings,
+  requestNotificationPermission,
+  sendTestNotification,
+} from '../services/notifications';
 import { checkUpdateManually, getOtaMeta } from '../services/otaUpdates';
 import { getTahajjudInfo } from '../services/prayerApi';
 import { useTheme } from '../theme/ThemeContext';
@@ -750,6 +754,55 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ visible, onClose }
                   trackColor={{ false: colors.border, true: colors.primaryLight }}
                   thumbColor="#FFFFFF"
                 />
+              </View>
+
+              <View style={[styles.divider, { backgroundColor: colors.border }]} />
+              <View style={styles.notifActionRow}>
+                <TouchableOpacity
+                  activeOpacity={0.82}
+                  onPress={() => {
+                    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                    void sendTestNotification(city.uzName).then((ok) => {
+                      if (ok) {
+                        Alert.alert(
+                          'Tekshiruv yuborildi',
+                          '3 soniyada bildirishnoma keladi. Kelmasa, «Tizim sozlamasi» dan «Suzuvchi bildirishnoma» va «Avtoishga tushish» ni yoqing.'
+                        );
+                      } else {
+                        Alert.alert(
+                          'Ruxsat kerak',
+                          'Avval bildirishnoma ruxsatini yoqing.'
+                        );
+                      }
+                    });
+                  }}
+                  style={[
+                    styles.notifActionBtn,
+                    { backgroundColor: colors.goldSoft, borderColor: colors.gold },
+                  ]}
+                >
+                  <Ionicons name="paper-plane-outline" size={14} color={colors.goldText} />
+                  <Text style={[styles.notifActionText, { color: colors.goldText }]}>
+                    Tekshirish (3 son)
+                  </Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  activeOpacity={0.82}
+                  onPress={() => {
+                    void Haptics.selectionAsync();
+                    void openAppNotificationSettings();
+                  }}
+                  style={[
+                    styles.notifActionBtn,
+                    { backgroundColor: colors.surfaceAlt, borderColor: colors.border },
+                  ]}
+                >
+                  <Ionicons name="settings-outline" size={14} color={colors.text} />
+                  <Text style={[styles.notifActionText, { color: colors.text }]}>
+                    Tizim sozlamasi
+                  </Text>
+                </TouchableOpacity>
               </View>
             </View>
 
@@ -1769,5 +1822,24 @@ const styles = StyleSheet.create({
   otaCheckPillText: {
     fontSize: 12,
     fontWeight: '800',
+  },
+  notifActionRow: {
+    flexDirection: 'row',
+    gap: 8,
+    paddingTop: 10,
+  },
+  notifActionBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 9,
+    borderRadius: 12,
+    borderWidth: 1,
+  },
+  notifActionText: {
+    fontSize: 12.5,
+    fontWeight: '700',
   },
 });
