@@ -58,8 +58,8 @@ class MavqitAlarmReceiver : BroadcastReceiver() {
           }
 
           val cleanSound = normalizeSoundName(soundName)
-          val needsForegroundService =
-            loop || fullScreen || cleanSound == "adhan_modern" || cleanSound == "alarm_clock"
+          val hasAudio = cleanSound != "vibrate" && cleanSound != "silent"
+          val needsForegroundService = loop || fullScreen || hasAudio
 
           if (!needsForegroundService) {
             postDirectNotification(context, id, title, body, cleanSound, mode, vibrate, fullScreen)
@@ -163,7 +163,8 @@ class MavqitAlarmReceiver : BroadcastReceiver() {
     val isSilent = cleanSound == "silent"
     val isVibrateOnly = cleanSound == "vibrate"
     val isAlarm = mode == "alarm" || cleanSound == "alarm_clock" || fullScreen
-    val channelId = "mavqit-direct-$cleanSound-v1"
+    val useAlarmUsage = isAlarm || mode == "prayer"
+    val channelId = "mavqit-direct-$cleanSound-v2"
 
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && nm.getNotificationChannel(channelId) == null) {
       val channelLabel = when (cleanSound) {
@@ -182,6 +183,9 @@ class MavqitAlarmReceiver : BroadcastReceiver() {
       }
       val channel = NotificationChannel(channelId, channelLabel, importance).apply {
         lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
+        if (useAlarmUsage) {
+          setBypassDnd(true)
+        }
         if (isSilent) {
           setSound(null, null)
           enableVibration(false)
@@ -208,7 +212,7 @@ class MavqitAlarmReceiver : BroadcastReceiver() {
               .build()
             val attrs = AudioAttributes.Builder()
               .setUsage(
-                if (isAlarm) AudioAttributes.USAGE_ALARM else AudioAttributes.USAGE_NOTIFICATION
+                if (useAlarmUsage) AudioAttributes.USAGE_ALARM else AudioAttributes.USAGE_NOTIFICATION
               )
               .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
               .build()

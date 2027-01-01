@@ -23,7 +23,7 @@
     },
     "android": {
       "package": "com.mavqit.app",
-      "versionCode": 13,
+      "versionCode": 14,
       "backgroundColor": "#041A1D",
       "adaptiveIcon": {
         "backgroundColor": "#041A1D",
