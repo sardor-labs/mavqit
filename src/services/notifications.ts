@@ -19,14 +19,14 @@ import {
   TahajjudSoundKey,
 } from '../types';
 
-const ADHAN_CHANNEL_ID = 'adhan-channel-v4';
-const DROP_CHANNEL_ID = 'notif-drop-channel-v4';
-const CHIME_CHANNEL_ID = 'notif-chime-channel-v4';
-const SOFT_CHANNEL_ID = 'notif-soft-channel-v4';
+const ADHAN_CHANNEL_ID = 'adhan-channel-v5';
+const DROP_CHANNEL_ID = 'notif-drop-channel-v5';
+const CHIME_CHANNEL_ID = 'notif-chime-channel-v5';
+const SOFT_CHANNEL_ID = 'notif-soft-channel-v5';
 const VIBRATE_CHANNEL_ID = 'vibrate-channel';
 const SILENT_CHANNEL_ID = 'silent-channel';
 const TAHAJJUD_ALARM_CHANNEL_ID = 'tahajjud-alarm-channel-v4';
-const REMINDER_CHANNEL_ID = 'reminder-channel-v5';
+const REMINDER_CHANNEL_ID = 'reminder-channel-v6';
 
 const TAHAJJUD_ALARM_CATEGORY = 'tahajjud-alarm';
 const STOP_ALARM_ACTION_ID = 'STOP_ALARM';
@@ -38,20 +38,25 @@ const DEPRECATED_CHANNELS = [
   'adhan-channel',
   'adhan-channel-v2',
   'adhan-channel-v3',
+  'adhan-channel-v4',
   'tone-channel',
   'reminder-channel',
   'reminder-channel-v2',
   'reminder-channel-v3',
   'reminder-channel-v4',
+  'reminder-channel-v5',
   'notif-drop-channel',
   'notif-drop-channel-v2',
   'notif-drop-channel-v3',
+  'notif-drop-channel-v4',
   'notif-chime-channel',
   'notif-chime-channel-v2',
   'notif-chime-channel-v3',
+  'notif-chime-channel-v4',
   'notif-soft-channel',
   'notif-soft-channel-v2',
   'notif-soft-channel-v3',
+  'notif-soft-channel-v4',
   'tahajjud-alarm-channel',
   'tahajjud-alarm-channel-v2',
   'tahajjud-alarm-channel-v3',
@@ -96,6 +101,10 @@ export async function ensureNotificationChannels(): Promise<void> {
     enableLights: true,
     enableVibrate: true,
     lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
+    audioAttributes: {
+      usage: Notifications.AndroidAudioUsage.NOTIFICATION,
+      contentType: Notifications.AndroidAudioContentType.SONIFICATION,
+    },
   });
 
   await Notifications.setNotificationChannelAsync(DROP_CHANNEL_ID, {
@@ -108,6 +117,10 @@ export async function ensureNotificationChannels(): Promise<void> {
     enableLights: true,
     enableVibrate: true,
     lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
+    audioAttributes: {
+      usage: Notifications.AndroidAudioUsage.NOTIFICATION,
+      contentType: Notifications.AndroidAudioContentType.SONIFICATION,
+    },
   });
 
   await Notifications.setNotificationChannelAsync(CHIME_CHANNEL_ID, {
@@ -120,6 +133,10 @@ export async function ensureNotificationChannels(): Promise<void> {
     enableLights: true,
     enableVibrate: true,
     lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
+    audioAttributes: {
+      usage: Notifications.AndroidAudioUsage.NOTIFICATION,
+      contentType: Notifications.AndroidAudioContentType.SONIFICATION,
+    },
   });
 
   await Notifications.setNotificationChannelAsync(SOFT_CHANNEL_ID, {
@@ -132,6 +149,10 @@ export async function ensureNotificationChannels(): Promise<void> {
     enableLights: true,
     enableVibrate: true,
     lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
+    audioAttributes: {
+      usage: Notifications.AndroidAudioUsage.NOTIFICATION,
+      contentType: Notifications.AndroidAudioContentType.SONIFICATION,
+    },
   });
 
   await Notifications.setNotificationChannelAsync(TAHAJJUD_ALARM_CHANNEL_ID, {
@@ -182,6 +203,10 @@ export async function ensureNotificationChannels(): Promise<void> {
     enableLights: true,
     enableVibrate: true,
     lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
+    audioAttributes: {
+      usage: Notifications.AndroidAudioUsage.NOTIFICATION,
+      contentType: Notifications.AndroidAudioContentType.SONIFICATION,
+    },
   });
 
   try {
@@ -423,41 +448,29 @@ async function runSchedulePrayerNotifications(
           }
         }
 
-        // 30-minute post-prayer check-in ("O'qidingizmi?" with Ha / Yo'q)
+        // 30-minute post-prayer check-in ("O'qidingizmi?" with Ha / Yo'q directly in top notification)
         if (settings.postPrayerCheckEnabled) {
           const checkinDate = new Date(prayerDate.getTime() + 30 * 60 * 1000);
           if (checkinDate.getTime() > nowMs + 5000) {
             try {
-              if (useNative) {
-                await scheduleNativeAlarm({
-                  id: `checkin-${day.dateKey}-${prayerKey}`,
-                  timestamp: checkinDate.getTime(),
+              await Notifications.scheduleNotificationAsync({
+                identifier: `checkin-${day.dateKey}-${prayerKey}`,
+                content: {
                   title: `${prayerName} namozini o‘qidingizmi?`,
                   body: `${cityName} · ${prayerTimeStr}`,
-                  soundName: 'notif_soft',
-                  mode: 'checkin',
-                  vibrate: true,
-                  loop: false,
-                  fullScreen: false,
-                });
-              } else {
-                await Notifications.scheduleNotificationAsync({
-                  identifier: `checkin-${day.dateKey}-${prayerKey}`,
-                  content: {
-                    title: `${prayerName} namozini o‘qidingizmi?`,
-                    body: `${cityName} · ${prayerTimeStr}`,
-                    sound: 'notif_soft.ogg',
-                    color: '#E5B94C',
-                    categoryIdentifier: CHECKIN_CATEGORY,
-                    data: { type: 'checkin', prayerKey, dateKey: day.dateKey },
-                  },
-                  trigger: {
-                    type: Notifications.SchedulableTriggerInputTypes.DATE,
-                    date: checkinDate,
-                    channelId: REMINDER_CHANNEL_ID,
-                  },
-                });
-              }
+                  sound: 'notif_soft.ogg',
+                  color: '#E5B94C',
+                  priority: Notifications.AndroidNotificationPriority.HIGH,
+                  categoryIdentifier: CHECKIN_CATEGORY,
+                  data: { type: 'checkin', prayerKey, dateKey: day.dateKey },
+                },
+                trigger: {
+                  type: Notifications.SchedulableTriggerInputTypes.DATE,
+                  date: checkinDate,
+                  channelId: REMINDER_CHANNEL_ID,
+                  delivery: 'alarmClock',
+                },
+              });
               scheduledCount++;
             } catch (err) {
               console.warn('[Mavqit] Failed to schedule post-prayer check-in:', prayerKey, err);
@@ -661,37 +674,55 @@ export async function cancelTahajjudBackupWaves(dateKey?: string): Promise<void>
   }
 }
 
+const handledResponseIds = new Set<string>();
+
+function handleNotificationResponse(
+  response: Notifications.NotificationResponse,
+  onCheckinApplied?: () => void
+): void {
+  const req = response.notification.request;
+  const responseKey = `${req.identifier}:${response.actionIdentifier}`;
+  if (handledResponseIds.has(responseKey)) return;
+  handledResponseIds.add(responseKey);
+
+  const data = req.content.data as Record<string, unknown> | undefined;
+  const actionId = response.actionIdentifier;
+  const isAlarmType = data?.type === 'tahajjud' || data?.type === 'test-alarm';
+  const isStopAction = actionId === STOP_ALARM_ACTION_ID;
+
+  if (actionId === CHECKIN_YES_ACTION_ID || actionId === CHECKIN_NO_ACTION_ID) {
+    const dateKey = typeof data?.dateKey === 'string' ? data.dateKey : '';
+    const prayerKey = typeof data?.prayerKey === 'string' ? data.prayerKey : '';
+    const status = actionId === CHECKIN_YES_ACTION_ID ? 'yes' : 'no';
+    if (dateKey && prayerKey) {
+      void applyNativeCheckins([{ dateKey, prayerKey, status }]).then((changed) => {
+        if (changed) onCheckinApplied?.();
+      });
+    }
+    void Notifications.dismissNotificationAsync(req.identifier).catch(() => {});
+    return;
+  }
+
+  if (isStopAction || isAlarmType) {
+    const dateKey = typeof data?.dateKey === 'string' ? data.dateKey : undefined;
+    void cancelTahajjudBackupWaves(dateKey);
+    void Notifications.dismissNotificationAsync(req.identifier).catch(() => {});
+  }
+}
+
 export function setupAlarmResponseListener(
   onCheckinApplied?: () => void
 ): () => void {
   if (Platform.OS === 'web') return () => {};
   configureNotifications();
   const sub = Notifications.addNotificationResponseReceivedListener((response) => {
-    const req = response.notification.request;
-    const data = req.content.data as Record<string, unknown> | undefined;
-    const actionId = response.actionIdentifier;
-    const isAlarmType = data?.type === 'tahajjud' || data?.type === 'test-alarm';
-    const isStopAction = actionId === STOP_ALARM_ACTION_ID;
-
-    if (actionId === CHECKIN_YES_ACTION_ID || actionId === CHECKIN_NO_ACTION_ID) {
-      const dateKey = typeof data?.dateKey === 'string' ? data.dateKey : '';
-      const prayerKey = typeof data?.prayerKey === 'string' ? data.prayerKey : '';
-      const status = actionId === CHECKIN_YES_ACTION_ID ? 'yes' : 'no';
-      if (dateKey && prayerKey) {
-        void applyNativeCheckins([{ dateKey, prayerKey, status }]).then((changed) => {
-          if (changed) onCheckinApplied?.();
-        });
-      }
-      void Notifications.dismissNotificationAsync(req.identifier).catch(() => {});
-      return;
-    }
-
-    if (isStopAction || isAlarmType) {
-      const dateKey = typeof data?.dateKey === 'string' ? data.dateKey : undefined;
-      void cancelTahajjudBackupWaves(dateKey);
-      void Notifications.dismissNotificationAsync(req.identifier).catch(() => {});
-    }
+    handleNotificationResponse(response, onCheckinApplied);
   });
+  void Notifications.getLastNotificationResponseAsync()
+    .then((last) => {
+      if (last) handleNotificationResponse(last, onCheckinApplied);
+    })
+    .catch(() => {});
   return () => {
     sub.remove();
   };
