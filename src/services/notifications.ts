@@ -389,17 +389,17 @@ async function runSchedulePrayerNotifications(
               ? 'Bomdod vaqti · Uyg‘oning!'
               : `${prayerName} vaqti kirdi`;
             const body = `${cityName} · ${prayerTimeStr}. Alloh namozlaringizni qabul qilsin.`;
-            if (useNative && isFajrAlarm) {
+            if (useNative) {
               await scheduleNativeAlarm({
                 id: `prayer-${day.dateKey}-${prayerKey}`,
                 timestamp: prayerDate.getTime(),
                 title,
                 body,
                 soundName: rawName,
-                mode: 'alarm',
-                vibrate: true,
-                loop: true,
-                fullScreen: true,
+                mode: isFajrAlarm ? 'alarm' : 'prayer',
+                vibrate: isFajrAlarm ? true : alertMode !== 'silent',
+                loop: isFajrAlarm,
+                fullScreen: isFajrAlarm,
               });
             } else {
               await Notifications.scheduleNotificationAsync({
@@ -432,23 +432,37 @@ async function runSchedulePrayerNotifications(
           );
           if (reminderDate.getTime() > nowMs + 5000) {
             try {
-              await Notifications.scheduleNotificationAsync({
-                identifier: `pre-${day.dateKey}-${prayerKey}`,
-                content: {
+              if (useNative) {
+                await scheduleNativeAlarm({
+                  id: `pre-${day.dateKey}-${prayerKey}`,
+                  timestamp: reminderDate.getTime(),
                   title: `${prayerName} namoziga ${settings.preReminderMinutes} daqiqa qoldi`,
                   body: `${cityName} · Namoz vaqti: ${prayerTimeStr}`,
-                  sound: 'notif_soft.ogg',
-                  color: '#C9962B',
-                  priority: Notifications.AndroidNotificationPriority.HIGH,
-                  data: { prayerKey, dateKey: day.dateKey, type: 'reminder' },
-                },
-                trigger: {
-                  type: Notifications.SchedulableTriggerInputTypes.DATE,
-                  date: reminderDate,
-                  channelId: REMINDER_CHANNEL_ID,
-                  delivery: 'alarmClock',
-                },
-              });
+                  soundName: 'notif_soft',
+                  mode: 'reminder',
+                  vibrate: true,
+                  loop: false,
+                  fullScreen: false,
+                });
+              } else {
+                await Notifications.scheduleNotificationAsync({
+                  identifier: `pre-${day.dateKey}-${prayerKey}`,
+                  content: {
+                    title: `${prayerName} namoziga ${settings.preReminderMinutes} daqiqa qoldi`,
+                    body: `${cityName} · Namoz vaqti: ${prayerTimeStr}`,
+                    sound: 'notif_soft.ogg',
+                    color: '#C9962B',
+                    priority: Notifications.AndroidNotificationPriority.HIGH,
+                    data: { prayerKey, dateKey: day.dateKey, type: 'reminder' },
+                  },
+                  trigger: {
+                    type: Notifications.SchedulableTriggerInputTypes.DATE,
+                    date: reminderDate,
+                    channelId: REMINDER_CHANNEL_ID,
+                    delivery: 'alarmClock',
+                  },
+                });
+              }
               scheduledCount++;
             } catch (err) {
               console.warn('[Mavqit] Failed to schedule pre-reminder:', prayerKey, err);
@@ -461,24 +475,38 @@ async function runSchedulePrayerNotifications(
           const checkinDate = new Date(prayerDate.getTime() + 30 * 60 * 1000);
           if (checkinDate.getTime() > nowMs + 5000) {
             try {
-              await Notifications.scheduleNotificationAsync({
-                identifier: `checkin-${day.dateKey}-${prayerKey}`,
-                content: {
+              if (useNative) {
+                await scheduleNativeAlarm({
+                  id: `checkin-${day.dateKey}-${prayerKey}`,
+                  timestamp: checkinDate.getTime(),
                   title: `${prayerName} namozini o‘qidingizmi?`,
                   body: `${cityName} · ${prayerTimeStr}`,
-                  sound: 'notif_soft.ogg',
-                  color: '#E5B94C',
-                  priority: Notifications.AndroidNotificationPriority.HIGH,
-                  categoryIdentifier: CHECKIN_CATEGORY,
-                  data: { type: 'checkin', prayerKey, dateKey: day.dateKey },
-                },
-                trigger: {
-                  type: Notifications.SchedulableTriggerInputTypes.DATE,
-                  date: checkinDate,
-                  channelId: REMINDER_CHANNEL_ID,
-                  delivery: 'alarmClock',
-                },
-              });
+                  soundName: 'notif_soft',
+                  mode: 'checkin',
+                  vibrate: true,
+                  loop: false,
+                  fullScreen: false,
+                });
+              } else {
+                await Notifications.scheduleNotificationAsync({
+                  identifier: `checkin-${day.dateKey}-${prayerKey}`,
+                  content: {
+                    title: `${prayerName} namozini o‘qidingizmi?`,
+                    body: `${cityName} · ${prayerTimeStr}`,
+                    sound: 'notif_soft.ogg',
+                    color: '#E5B94C',
+                    priority: Notifications.AndroidNotificationPriority.HIGH,
+                    categoryIdentifier: CHECKIN_CATEGORY,
+                    data: { type: 'checkin', prayerKey, dateKey: day.dateKey },
+                  },
+                  trigger: {
+                    type: Notifications.SchedulableTriggerInputTypes.DATE,
+                    date: checkinDate,
+                    channelId: REMINDER_CHANNEL_ID,
+                    delivery: 'alarmClock',
+                  },
+                });
+              }
               scheduledCount++;
             } catch (err) {
               console.warn('[Mavqit] Failed to schedule post-prayer check-in:', prayerKey, err);
@@ -518,7 +546,7 @@ async function runSchedulePrayerNotifications(
           const soundKey = settings.tahajjudSound ?? 'alarm';
           const tSound = mapTahajjudSound(soundKey);
           try {
-            if (useNative && tSound.loop) {
+            if (useNative) {
               await scheduleNativeAlarm({
                 id: `tahajjud-${day.dateKey}`,
                 timestamp: tahajjudDate.getTime(),
@@ -527,7 +555,7 @@ async function runSchedulePrayerNotifications(
                 soundName: tSound.rawName,
                 mode: 'alarm',
                 vibrate: true,
-                loop: true,
+                loop: tSound.loop,
                 fullScreen: true,
               });
             } else {
@@ -569,23 +597,37 @@ async function runSchedulePrayerNotifications(
         const jumaDate = new Date(dhuhrDate.getTime() - 60 * 60 * 1000);
         if (jumaDate.getTime() > nowMs + 5000) {
           try {
-            await Notifications.scheduleNotificationAsync({
-              identifier: `juma-${day.dateKey}`,
-              content: {
+            if (useNative) {
+              await scheduleNativeAlarm({
+                id: `juma-${day.dateKey}`,
+                timestamp: jumaDate.getTime(),
                 title: 'Juma muborak!',
                 body: `Juma namoziga 1 soat qoldi (${day.timings.Dhuhr}). Kahf surasi va salavotni unutmang.`,
-                sound: 'notif_soft.ogg',
-                color: '#34D399',
-                priority: Notifications.AndroidNotificationPriority.HIGH,
-                data: { type: 'juma', dateKey: day.dateKey },
-              },
-              trigger: {
-                type: Notifications.SchedulableTriggerInputTypes.DATE,
-                date: jumaDate,
-                channelId: REMINDER_CHANNEL_ID,
-                delivery: 'alarmClock',
-              },
-            });
+                soundName: 'notif_soft',
+                mode: 'reminder',
+                vibrate: true,
+                loop: false,
+                fullScreen: false,
+              });
+            } else {
+              await Notifications.scheduleNotificationAsync({
+                identifier: `juma-${day.dateKey}`,
+                content: {
+                  title: 'Juma muborak!',
+                  body: `Juma namoziga 1 soat qoldi (${day.timings.Dhuhr}). Kahf surasi va salavotni unutmang.`,
+                  sound: 'notif_soft.ogg',
+                  color: '#34D399',
+                  priority: Notifications.AndroidNotificationPriority.HIGH,
+                  data: { type: 'juma', dateKey: day.dateKey },
+                },
+                trigger: {
+                  type: Notifications.SchedulableTriggerInputTypes.DATE,
+                  date: jumaDate,
+                  channelId: REMINDER_CHANNEL_ID,
+                  delivery: 'alarmClock',
+                },
+              });
+            }
             scheduledCount++;
           } catch (err) {
             console.warn('[Mavqit] Failed to schedule Juma reminder:', err);
@@ -601,23 +643,37 @@ async function runSchedulePrayerNotifications(
           const saharDate = new Date(fajrDate.getTime() - 30 * 60 * 1000);
           if (saharDate.getTime() > nowMs + 5000) {
             try {
-              await Notifications.scheduleNotificationAsync({
-                identifier: `fasting-${day.dateKey}`,
-                content: {
+              if (useNative) {
+                await scheduleNativeAlarm({
+                  id: `fasting-${day.dateKey}`,
+                  timestamp: saharDate.getTime(),
                   title: `Saharlik eslatmasi · ${fInfo.label}`,
                   body: `Saharlik tugashiga 30 daqiqa qoldi (Bomdod: ${day.timings.Fajr}).`,
-                  sound: 'notif_soft.ogg',
-                  color: '#E5B94C',
-                  priority: Notifications.AndroidNotificationPriority.HIGH,
-                  data: { type: 'fasting', dateKey: day.dateKey },
-                },
-                trigger: {
-                  type: Notifications.SchedulableTriggerInputTypes.DATE,
-                  date: saharDate,
-                  channelId: REMINDER_CHANNEL_ID,
-                  delivery: 'alarmClock',
-                },
-              });
+                  soundName: 'notif_soft',
+                  mode: 'reminder',
+                  vibrate: true,
+                  loop: false,
+                  fullScreen: false,
+                });
+              } else {
+                await Notifications.scheduleNotificationAsync({
+                  identifier: `fasting-${day.dateKey}`,
+                  content: {
+                    title: `Saharlik eslatmasi · ${fInfo.label}`,
+                    body: `Saharlik tugashiga 30 daqiqa qoldi (Bomdod: ${day.timings.Fajr}).`,
+                    sound: 'notif_soft.ogg',
+                    color: '#E5B94C',
+                    priority: Notifications.AndroidNotificationPriority.HIGH,
+                    data: { type: 'fasting', dateKey: day.dateKey },
+                  },
+                  trigger: {
+                    type: Notifications.SchedulableTriggerInputTypes.DATE,
+                    date: saharDate,
+                    channelId: REMINDER_CHANNEL_ID,
+                    delivery: 'alarmClock',
+                  },
+                });
+              }
               scheduledCount++;
             } catch (err) {
               console.warn('[Mavqit] Failed to schedule Saharlik reminder:', err);
@@ -853,6 +909,21 @@ export async function sendTestNotification(cityName: string): Promise<boolean> {
   if (!granted) return false;
 
   try {
+    if (isNativeAlarmAvailable()) {
+      await cancelNativeAlarm('test-notif-w1').catch(() => {});
+      return await scheduleNativeAlarm({
+        id: 'test-notif-w1',
+        timestamp: Date.now() + 3_000,
+        title: 'Mavqit · Sinov',
+        body: `${cityName} uchun bildirishnomalar muvaffaqiyatli ishlayapti.`,
+        soundName: 'notif_chime',
+        mode: 'prayer',
+        vibrate: true,
+        loop: false,
+        fullScreen: false,
+      });
+    }
+
     await Notifications.cancelScheduledNotificationAsync('test-notif-w1').catch(() => {});
     await Notifications.scheduleNotificationAsync({
       identifier: 'test-notif-w1',

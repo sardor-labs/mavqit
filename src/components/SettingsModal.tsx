@@ -29,6 +29,7 @@ import {
 import {
   openAppNotificationSettings,
   requestNotificationPermission,
+  sendClosedScreenAlarmTest,
   sendTestNotification,
 } from '../services/notifications';
 import { checkUpdateManually, getOtaMeta } from '../services/otaUpdates';
@@ -766,7 +767,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ visible, onClose }
                       if (ok) {
                         Alert.alert(
                           'Tekshiruv yuborildi',
-                          '3 soniyada bildirishnoma keladi. Kelmasa, «Tizim sozlamasi» dan «Suzuvchi bildirishnoma» va «Avtoishga tushish» ni yoqing.'
+                          '3 soniyada ovozli bildirishnoma keladi. Kelmasa, pastdagi «Tizim sozlamasi» dan Avtoishga tushish va Batareyani yoqing.'
                         );
                       } else {
                         Alert.alert(
@@ -781,7 +782,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ visible, onClose }
                     { backgroundColor: colors.goldSoft, borderColor: colors.gold },
                   ]}
                 >
-                  <Ionicons name="paper-plane-outline" size={14} color={colors.goldText} />
+                  <Ionicons name="volume-high-outline" size={14} color={colors.goldText} />
                   <Text style={[styles.notifActionText, { color: colors.goldText }]}>
                     Tekshirish (3 son)
                   </Text>
@@ -790,20 +791,54 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ visible, onClose }
                 <TouchableOpacity
                   activeOpacity={0.82}
                   onPress={() => {
-                    void Haptics.selectionAsync();
-                    void openAppNotificationSettings();
+                    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+                    void sendClosedScreenAlarmTest(city.uzName).then((ok) => {
+                      if (ok) {
+                        Alert.alert(
+                          'Uyg‘otgich sinovi',
+                          '10 soniya ichida chalinadi — hozir ekranni qulflab sinab ko‘ring.'
+                        );
+                      } else {
+                        Alert.alert(
+                          'Ruxsat kerak',
+                          'Avval bildirishnoma ruxsatini yoqing.'
+                        );
+                      }
+                    });
                   }}
                   style={[
                     styles.notifActionBtn,
                     { backgroundColor: colors.surfaceAlt, borderColor: colors.border },
                   ]}
                 >
-                  <Ionicons name="settings-outline" size={14} color={colors.text} />
+                  <Ionicons name="alarm-outline" size={14} color={colors.text} />
                   <Text style={[styles.notifActionText, { color: colors.text }]}>
-                    Tizim sozlamasi
+                    O‘chiq ekran (10 son)
                   </Text>
                 </TouchableOpacity>
               </View>
+
+              <TouchableOpacity
+                activeOpacity={0.82}
+                onPress={() => {
+                  void Haptics.selectionAsync();
+                  void openAppNotificationSettings();
+                }}
+                style={[
+                  styles.notifActionBtn,
+                  {
+                    backgroundColor: colors.surfaceAlt,
+                    borderColor: colors.border,
+                    marginTop: 8,
+                    flex: undefined,
+                  },
+                ]}
+              >
+                <Ionicons name="settings-outline" size={14} color={colors.textMuted} />
+                <Text style={[styles.notifActionText, { color: colors.textMuted }]}>
+                  Tizim sozlamasi (Avtoishga tushish / Batareya)
+                </Text>
+              </TouchableOpacity>
             </View>
 
             {/* Per-Prayer Alert Modes */}
