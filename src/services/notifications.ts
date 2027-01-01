@@ -19,10 +19,10 @@ import {
   TahajjudSoundKey,
 } from '../types';
 
-const ADHAN_CHANNEL_ID = 'adhan-channel-v5';
-const DROP_CHANNEL_ID = 'notif-drop-channel-v5';
-const CHIME_CHANNEL_ID = 'notif-chime-channel-v5';
-const SOFT_CHANNEL_ID = 'notif-soft-channel-v5';
+const ADHAN_CHANNEL_ID = 'adhan-channel-v6';
+const DROP_CHANNEL_ID = 'notif-drop-channel-v6';
+const CHIME_CHANNEL_ID = 'notif-chime-channel-v6';
+const SOFT_CHANNEL_ID = 'notif-soft-channel-v6';
 const VIBRATE_CHANNEL_ID = 'vibrate-channel';
 const SILENT_CHANNEL_ID = 'silent-channel';
 const TAHAJJUD_ALARM_CHANNEL_ID = 'tahajjud-alarm-channel-v4';
@@ -39,6 +39,7 @@ const DEPRECATED_CHANNELS = [
   'adhan-channel-v2',
   'adhan-channel-v3',
   'adhan-channel-v4',
+  'adhan-channel-v5',
   'tone-channel',
   'reminder-channel',
   'reminder-channel-v2',
@@ -49,14 +50,17 @@ const DEPRECATED_CHANNELS = [
   'notif-drop-channel-v2',
   'notif-drop-channel-v3',
   'notif-drop-channel-v4',
+  'notif-drop-channel-v5',
   'notif-chime-channel',
   'notif-chime-channel-v2',
   'notif-chime-channel-v3',
   'notif-chime-channel-v4',
+  'notif-chime-channel-v5',
   'notif-soft-channel',
   'notif-soft-channel-v2',
   'notif-soft-channel-v3',
   'notif-soft-channel-v4',
+  'notif-soft-channel-v5',
   'tahajjud-alarm-channel',
   'tahajjud-alarm-channel-v2',
   'tahajjud-alarm-channel-v3',
@@ -96,13 +100,14 @@ export async function ensureNotificationChannels(): Promise<void> {
     description: 'Har bir namoz vaqti kirganda zamonaviy azon bilan eslatadi',
     importance: Notifications.AndroidImportance.HIGH,
     sound: 'adhan_modern.mp3',
+    bypassDnd: true,
     vibrationPattern: [0, 250, 250, 250],
     lightColor: '#065F46',
     enableLights: true,
     enableVibrate: true,
     lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
     audioAttributes: {
-      usage: Notifications.AndroidAudioUsage.NOTIFICATION,
+      usage: Notifications.AndroidAudioUsage.ALARM,
       contentType: Notifications.AndroidAudioContentType.SONIFICATION,
     },
   });
@@ -112,13 +117,14 @@ export async function ensureNotificationChannels(): Promise<void> {
     description: 'Klassik MIUI bildirishnoma ovozi',
     importance: Notifications.AndroidImportance.HIGH,
     sound: 'notif_drop.ogg',
+    bypassDnd: true,
     vibrationPattern: [0, 180, 120, 180],
     lightColor: '#C9962B',
     enableLights: true,
     enableVibrate: true,
     lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
     audioAttributes: {
-      usage: Notifications.AndroidAudioUsage.NOTIFICATION,
+      usage: Notifications.AndroidAudioUsage.ALARM,
       contentType: Notifications.AndroidAudioContentType.SONIFICATION,
     },
   });
@@ -128,13 +134,14 @@ export async function ensureNotificationChannels(): Promise<void> {
     description: 'Ravshan ksilofon bildirishnoma ovozi',
     importance: Notifications.AndroidImportance.HIGH,
     sound: 'notif_chime.ogg',
+    bypassDnd: true,
     vibrationPattern: [0, 180, 120, 180],
     lightColor: '#C9962B',
     enableLights: true,
     enableVibrate: true,
     lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
     audioAttributes: {
-      usage: Notifications.AndroidAudioUsage.NOTIFICATION,
+      usage: Notifications.AndroidAudioUsage.ALARM,
       contentType: Notifications.AndroidAudioContentType.SONIFICATION,
     },
   });
@@ -144,13 +151,14 @@ export async function ensureNotificationChannels(): Promise<void> {
     description: 'Yorqin zamonaviy bildirishnoma ovozi',
     importance: Notifications.AndroidImportance.HIGH,
     sound: 'notif_soft.ogg',
+    bypassDnd: true,
     vibrationPattern: [0, 180, 120, 180],
     lightColor: '#C9962B',
     enableLights: true,
     enableVibrate: true,
     lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
     audioAttributes: {
-      usage: Notifications.AndroidAudioUsage.NOTIFICATION,
+      usage: Notifications.AndroidAudioUsage.ALARM,
       contentType: Notifications.AndroidAudioContentType.SONIFICATION,
     },
   });
